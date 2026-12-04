@@ -1009,6 +1009,15 @@ namespace Horse.Core.Tests
             Play(s, MarkBot(50, 85));
             profile.RecordRun(s);
             Throws<InvalidOperationException>(() => profile.RecordRun(s), "повторная запись");
+
+            // Вторая память (Глаз за кампанию) учит тот же забег, не мешая основному профилю.
+            var eyeMemory = new PlayerProfile();
+            eyeMemory.Absorb(s);
+            Eq(1, eyeMemory.RunsPlayed, "память Глаза: забегов");
+            Eq(profile.TotalMoves, eyeMemory.TotalMoves, "память Глаза: ходов столько же");
+            Check(eyeMemory.PredictorGlobal != null && eyeMemory.PredictorGlobal.SequenceEqual(profile.PredictorGlobal),
+                "память Глаза: та же статистика предсказателя");
+            Throws<InvalidOperationException>(() => eyeMemory.Absorb(new GameSession(51)), "память Глаза: только законченный забег");
             string json = profile.ToJson();
             PlayerProfile back = PlayerProfile.FromJson(json);
             Eq(json, back.ToJson(), "JSON туда-обратно");
