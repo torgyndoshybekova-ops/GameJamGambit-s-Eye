@@ -51,7 +51,7 @@ namespace Horse.Gameplay.Story
             skip = Line("Skip", "Любая клавиша — пропустить", 16, StoryUiStyle.MutedText, .6f, .02f, .98f, .07f);
             skip.alignment = TextAnchor.MiddleRight;
             var glow = title.gameObject.AddComponent<Outline>();
-            glow.effectColor = new Color(1f, .35f, .2f, .45f);
+            glow.effectColor = NordPalette.WithAlpha(NordPalette.Fire, .4f); // ember halo, the one warm colour
             glow.effectDistance = new Vector2(3f, -3f);
             BuildDice();
             voice = gameObject.AddComponent<AudioSource>();

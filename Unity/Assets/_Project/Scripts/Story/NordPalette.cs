@@ -51,6 +51,8 @@ namespace Horse.Gameplay.Story
         public static Color Gold => WhiterunStraw;
         public static Color Cold => WinterholdIce;
         public static Color Danger => Step(SolitudeBlood, 2.2f);
+        /// <summary>Neutral panel grey: half Dawnstar night, half Windhelm stone (no olive, no blue under the grade).</summary>
+        public static Color Slate => Color.Lerp(DawnstarNight, WindhelmStone, .5f);
 
         /// <summary>A darker (k &lt; 1) or lighter (k &gt; 1) step of a palette colour, alpha kept.</summary>
         public static Color Step(Color c, float k) => new Color(Mathf.Clamp01(c.r * k), Mathf.Clamp01(c.g * k), Mathf.Clamp01(c.b * k), c.a);

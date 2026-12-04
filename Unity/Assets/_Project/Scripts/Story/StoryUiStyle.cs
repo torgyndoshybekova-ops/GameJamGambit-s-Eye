@@ -16,9 +16,9 @@ namespace Horse.Gameplay.Story
         // Northern palette (NordPalette, after the public "skyrim" palettes on color-hex.com): soot and night panels,
         // snow text, one pale straw gold; ember, ice and dried blood only where a state has to read.
         public static readonly Color BackdropDim = NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, .1f), 0.86f);
-        public static readonly Color CardBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, .42f), 0.95f);
-        public static readonly Color CardInnerBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, .27f), 0.94f);
-        public static readonly Color TopBarBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, .28f), 0.90f);
+        public static readonly Color CardBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.Slate, .34f), 0.95f);
+        public static readonly Color CardInnerBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.Slate, .22f), 0.94f);
+        public static readonly Color TopBarBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.Slate, .2f), 0.90f);
         public static readonly Color ButtonBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthLeather, .5f), 0.97f);
         public static readonly Color ButtonHoverBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthBronze, .45f), 0.98f);
         public static readonly Color ButtonDisabledBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, .3f), 0.72f);
@@ -174,6 +174,11 @@ namespace Horse.Gameplay.Story
 
         public static Outline AddBorder(Graphic target, Color color, float thickness = 1.5f)
         {
+            // Outline draws four shifted copies of the whole panel under it. Through a 5 % translucent card those
+            // copies show, and in linear blending 5 % of the gold rim tints the slab olive, so near-opaque cards
+            // with a border become fully opaque. Deliberately see-through panels (alpha below .85) are left alone.
+            if (target is Image slab && slab.color.a >= .85f && slab.color.a < 1f)
+                slab.color = NordPalette.WithAlpha(slab.color, 1f);
             var outline = target.gameObject.AddComponent<Outline>();
             outline.effectColor = color;
             outline.effectDistance = new Vector2(thickness, -thickness);
