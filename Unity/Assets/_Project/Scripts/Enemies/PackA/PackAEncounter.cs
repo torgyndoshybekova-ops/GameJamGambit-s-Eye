@@ -97,11 +97,13 @@ namespace Horse.Gameplay.Enemies
             foreach (var unit in units) unit.TickVisuals(dt);
         }
 
-        public void Despawn(PackAEnemy unit)
+        /// <summary>dramatic: a living unit plays its death before it leaves (the sweep swallowed its row).</summary>
+        public void Despawn(PackAEnemy unit, bool dramatic = false)
         {
             if (!units.Remove(unit) || !unit) return;
             unit.Effect -= Resolve;
-            Object.Destroy(unit.gameObject);
+            if (dramatic) EnemyMotion.Retire(unit.gameObject);
+            else Object.Destroy(unit.gameObject);
         }
 
         public void Dispose()

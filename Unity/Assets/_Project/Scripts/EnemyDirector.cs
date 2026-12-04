@@ -81,14 +81,14 @@ namespace Horse.Gameplay
                 if (jumped) encounter.Land(player);
                 encounter.EndTurn();
                 if (row >= sweepRow && player.Row <= row + PackBTerritory) continue;
-                encounter.Dispose();
+                encounter.Retire();
                 packB.RemoveAt(i);
             }
             jumped = false;
             for (int i = units.Count - 1; i >= 0; i--)
             {
                 if (units[i].Cell.Row >= sweepRow) continue;
-                packA.Despawn(units[i]);
+                packA.Despawn(units[i], dramatic: true);
                 units.RemoveAt(i);
             }
             foreach (var (type, cell) in queue)
@@ -107,6 +107,43 @@ namespace Horse.Gameplay
             if (!packA.TryBeginJump()) return false;
             foreach (var (encounter, _) in packB) encounter.TryBeginJump();
             jumped = true;
+            return true;
+        }
+
+        /// <summary>
+        /// The captain strikes back: after landing next to a living enemy it can see, one D20 roll (+4) against
+        /// that enemy's armour class, 1d8+3 damage, double on a natural 20. The roll depends only on the seed and
+        /// the landing cell, so a replayed run strikes the same way. Returns true when the blow connected.
+        /// </summary>
+        public bool StrikeAround(Cell player)
+        {
+            if (packA == null || !enabled) return false;
+            foreach (PackAEnemy unit in units)
+                if (Strike(unit, unit.Stats, player, out bool hit, (roll, damage) => unit.TryHit(roll, damage))) return hit;
+            foreach (var (encounter, _) in packB)
+                foreach (PackBEnemy unit in encounter.Units)
+                    if (Strike(unit, unit.Stats, player, out bool hit, (roll, damage) => unit.TryHit(roll, damage))) return hit;
+            return false;
+        }
+
+        bool Strike(IEnemyUnit unit, EnemyStats stats, Cell player, out bool hit, Func<int, int, bool> tryHit)
+        {
+            hit = false;
+            if (unit == null || !unit.IsAlive) return false;
+            int distance = Mathf.Max(Mathf.Abs(unit.Cell.Col - player.Col), Mathf.Abs(unit.Cell.Row - player.Row));
+            // A chest, a statue or a shadow is not a target until it shows itself.
+            if (distance != 1 || unit.IsDisguised && unit.Type != EnemyType.WillOWisp) return false;
+            uint h = Hash(seed ^ 0x2545F491, player.Row * 131 + player.Col);
+            int d20 = 1 + (int)(h % 20u);
+            int damage = (4 + (int)((h >> 8) % 8u)) * (d20 == 20 ? 2 : 1);
+            int total = d20 + 4;
+            hit = tryHit(total, damage);
+            string name = EnemyLook.NameRu(unit.Type);
+            string roll = $"Капитан бьёт: d20 {d20} + 4 = {total} против КД {stats.ac}";
+            string fallen = unit.Type == EnemyType.Gargoyle ? "повержена" : "повержен";
+            showEvent(!hit ? roll + $" · {name}: промах"
+                : !unit.IsAlive ? roll + $" · {name} {fallen}"
+                : roll + (d20 == 20 ? " · крит! " : " · ") + $"{name} −{damage}");
             return true;
         }
 
@@ -164,7 +201,7 @@ namespace Horse.Gameplay
             switch (effect)
             {
                 case PackBEffect.Ambush: return GameStrings.EnemyAmbush;
-                case PackBEffect.Dagger: return GameStrings.EnemyDagger;
+                case PackBEffect.Dagger: return GameStrings.EnemyShadowDagger;
                 case PackBEffect.DeathFlash: return GameStrings.EnemyDeathFlash;
                 case PackBEffect.Bite: return GameStrings.EnemyStoneBite;
                 case PackBEffect.Claws: return GameStrings.EnemyClaws;

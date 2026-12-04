@@ -18,9 +18,11 @@ namespace Horse.Gameplay.Jam.Editor
         {
             Run("Pack A", PackAChecks.Run);
             Run("Pack B", PackBContractChecks.Run);
+            Run("Enemy look", EnemyLookChecks.Run);
             Run("Auction and Alibi", StoryMechanicsChecks.Run);
             Run("Cutscene assets and skip", StoryCutsceneChecks.Run);
             Run("Story screens", StoryScreenChecks.Run);
+            Run("Descent kit", Horse.Gameplay.Descent.Editor.DescentKitWiring.Check);
             Debug.Log("[JamChecks] All checks passed.");
         }
 

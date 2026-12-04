@@ -5,7 +5,7 @@ namespace Horse.Gameplay.Enemies
     public sealed class DarklingEnemy : PackBEnemy
     {
         public const int StealthBonus = 7;
-        public override EnemyStats Stats => new(EnemyType.Darkling, "Дарклинг", 14, 13, 1, 2);
+        public override EnemyStats Stats => new(EnemyType.Darkling, "Тенегран", 14, 13, 1, 2);
         public override bool IsDisguised => IsAlive && !Bright(Cell);
 
         protected override void EnterRange(Cell playerCell)

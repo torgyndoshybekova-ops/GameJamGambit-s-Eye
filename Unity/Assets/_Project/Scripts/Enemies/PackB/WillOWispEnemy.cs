@@ -33,6 +33,7 @@ namespace Horse.Gameplay.Enemies
         {
             if (invisible || Cell != playerCell || !BeginAttack(playerCell)) return;
             bool drain = Energy() <= DrainThreshold;
+            if (Motion) Motion.Lightning(new Vector3(playerCell.Col - Cell.Col, 0f, playerCell.Row - Cell.Row));
             Emit(PackBEffect.Shock);
             if (!drain) return;
             Heal(4);
@@ -61,6 +62,8 @@ namespace Horse.Gameplay.Enemies
 
         void SetInvisible(bool state)
         {
+            // Fades out and leaves only sparks behind.
+            if (state && !invisible && Motion && visual && visual.gameObject.activeInHierarchy) Motion.Sparkle(14);
             invisible = state;
             if (visual) visual.gameObject.SetActive(!state);
             if (sparks) sparks.SetActive(state);

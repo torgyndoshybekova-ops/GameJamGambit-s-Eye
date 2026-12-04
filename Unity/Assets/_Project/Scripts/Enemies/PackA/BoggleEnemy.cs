@@ -5,7 +5,7 @@ namespace Horse.Gameplay.Enemies
 {
     public sealed class BoggleEnemy : PackAEnemy
     {
-        public override EnemyStats Stats => new(EnemyType.Boggle, "Боггл", 14, 18, 1, 1);
+        public override EnemyStats Stats => new(EnemyType.Boggle, "Смазень", 14, 18, 1, 1);
         public Cell PoolCell { get; private set; }
         public bool IsGlue { get; private set; }
         public bool HasPool { get; private set; }
@@ -13,15 +13,16 @@ namespace Horse.Gameplay.Enemies
         Renderer surface;
         MaterialPropertyBlock tint;
         Vector3 portalOrigin;
-        float pulse, spin;
+        float pulse, spin, sink;
         int turn;
 
         protected override void ResetVisual()
         {
-            pool = Model.Find("Pool");
+            pool = Part("Pool");
+            sink = 0;
             if (!portal)
             {
-                portal = Model.Find("Portal");
+                portal = Part("Portal");
                 portalOrigin = portal.localPosition;
             }
             surface = pool.GetComponent<Renderer>();
@@ -61,6 +62,7 @@ namespace Horse.Gameplay.Enemies
             if (!HasPool || PoolCell != Cell) Pour(!IsGlue);
             if (turn % 2 == 0)
             {
+                if (Motion) Motion.Kick(2.5f);
                 // Forward on the same file: valid even on a narrow ribbon.
                 TransferPool(new Cell(Cell.Col, Cell.Row + (player.Row > Cell.Row ? 3 : 2)));
             }
@@ -71,6 +73,7 @@ namespace Horse.Gameplay.Enemies
             if (!HasPool || player != PoolCell) return;
             HasPool = false;
             pool.gameObject.SetActive(false);
+            if (Motion) Motion.Strike(ToPlayer);
             Apply(IsGlue ? PlayerEffect.Glue : PlayerEffect.Slip);
         }
 
@@ -82,7 +85,16 @@ namespace Horse.Gameplay.Enemies
 
         public override void TickVisuals(float dt)
         {
-            if (!IsAlive) return;
+            if (!IsAlive)
+            {
+                // The portal whirls faster and closes over the body falling into it.
+                if (!portal || !portal.gameObject.activeInHierarchy) return;
+                sink = Mathf.Min(1, sink + dt / .95f);
+                spin = (spin + dt * (540 + 1400 * sink)) % 360;
+                portal.localRotation = Quaternion.AngleAxis(spin, new Vector3(0, .605f, -.796f));
+                portal.localScale = Vector3.one * Mathf.Max(.01f, (1 + .25f * Mathf.Sin(sink * Mathf.PI)) * (1 - sink * sink));
+                return;
+            }
             pulse = Mathf.Max(0, pulse - dt * 2);
             spin = (spin + dt * (85 + 460 * pulse)) % 360;
             portal.localRotation = Quaternion.AngleAxis(spin, new Vector3(0, .605f, -.796f));

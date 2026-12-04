@@ -78,20 +78,21 @@ namespace Horse.Gameplay
         public const string FeedbackBluff = "БЛЕФ!";
 
         // ---- Враги на доске (Пак A)
-        public const string EnemySlip = "Масло: поскользнулся";
-        public const string EnemyGlue = "Клей: следующий ход дороже";
-        public const string EnemyGrab = "Захват!";
-        public const string EnemyBurn = "Горишь!";
-        public const string EnemyDagger = "Удар кинжалом";
-        public const string EnemyLavaBlast = "Взрыв лавы";
-        public const string EnemyPseudopod = "Удар псевдоподией";
-        public const string EnemyAcidBite = "Кислотный укус";
-        public const string EnemyAmbush = "Удар из тени";
-        public const string EnemyDeathFlash = "Вспышка Дарклинга";
-        public const string EnemyStoneBite = "Статуя ожила и укусила";
-        public const string EnemyClaws = "Удар когтями";
-        public const string EnemyShock = "Удар током";
-        public const string EnemyLifeDrain = "Огонёк вытянул энергию";
+        public const string EnemySlip = "Смазень: масло, вы поскользнулись";
+        public const string EnemyGlue = "Смазень: клей, следующий ход дороже";
+        public const string EnemyGrab = "Мимик: захват!";
+        public const string EnemyBurn = "Магмин: вы горите!";
+        public const string EnemyDagger = "Скокрень: вихрь кинжалов";
+        public const string EnemyShadowDagger = "Тенегран: кинжал на свету";
+        public const string EnemyLavaBlast = "Магмин: взрыв лавы";
+        public const string EnemyPseudopod = "Мимик: удар псевдоподией";
+        public const string EnemyAcidBite = "Мимик: кислотный укус";
+        public const string EnemyAmbush = "Тенегран: удар из тени";
+        public const string EnemyDeathFlash = "Тенегран: вспышка ослепила прогноз";
+        public const string EnemyStoneBite = "Горгулья: статуя ожила и укусила";
+        public const string EnemyClaws = "Горгулья: удар когтями";
+        public const string EnemyShock = "Блуждающий огонёк: удар молнией";
+        public const string EnemyLifeDrain = "Блуждающий огонёк вытянул энергию";
         public const string EnemyStatusHeld = "Удержан";
         public const string EnemyStatusGlueFormat = "Клей: −{0} за ход";
         public const string EnemyStatusBurnFormat = "Горение, ходов: {0}";
