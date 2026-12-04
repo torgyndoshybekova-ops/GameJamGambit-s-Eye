@@ -29,6 +29,7 @@ namespace Horse.Gameplay.Story.Editor
             CheckLens();
             CheckLineBook();
             CheckDirectorOnRealSession();
+            CheckWorldEye();
             CheckCampaignReactions();
             CheckFinalEyeRun(win: true);
             CheckFinalEyeRun(win: false);
@@ -185,6 +186,44 @@ namespace Horse.Gameplay.Story.Editor
             {
                 UnityEngine.Object.DestroyImmediate(host);
             }
+        }
+
+        static void CheckWorldEye()
+        {
+            var shader = Resources.Load<Shader>("GambitEye/EyeLens");
+            Require(shader && !ShaderUtil.ShaderHasError(shader), "The board eye has its URP Shader Graph");
+            var host = new GameObject("EyeWorldCheck") { hideFlags = HideFlags.HideAndDontSave };
+            try
+            {
+                var camera = host.AddComponent<Camera>();
+                GambitEyeView eye = GambitEyeView.Create(host.transform, camera, cell => new Vector3(cell.Col, 0f, cell.Row));
+                Require(eye != null && !eye.gameObject.activeSelf, "The board owns the eye and shows it when the run starts");
+                eye.Begin();
+                var renderers = eye.GetComponentsInChildren<MeshRenderer>(true);
+                var iris = renderers.Single(r => r.name == "Iris");
+                Require(iris.enabled && iris.sharedMaterial.shader == shader, "The iris is a world-space mesh");
+                Require(renderers.Count(r => r.name.StartsWith("Heart ring ", StringComparison.Ordinal)) == 7,
+                    "Exactly seven metal rings");
+                Require(eye.GetComponentsInChildren<ParticleSystem>().Length == 2, "Fire and sparks use two particle systems");
+                eye.SetConfidence(.88f);
+                eye.LookAt(new Cell(4, 2));
+                eye.React(EyeReaction.Read);
+                eye.React(EyeReaction.Fooled);
+                eye.Crack(4);
+                eye.Shatter();
+                Require(!iris.enabled && !eye.FinishedBreaking && renderers.Any(r =>
+                    r.name.StartsWith("Fragment ", StringComparison.Ordinal) && r.gameObject.activeSelf),
+                    "Shatter replaces the iris with flying fragments before the scene can close");
+                eye.End();
+                eye.Begin();
+                Require(iris.enabled && eye.FinishedBreaking && renderers.All(r =>
+                    !r.name.StartsWith("Fragment ", StringComparison.Ordinal) || !r.gameObject.activeSelf),
+                    "Retry resets the lens and fragments");
+                eye.End();
+                Require(!eye.gameObject.activeSelf, "Ending the run hides the board eye");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(host); }
+            Debug.Log("GambitEyeView: Shader Graph, seven rings, both particle systems, shatter and reset passed.");
         }
 
         static void CheckCampaignReactions()
