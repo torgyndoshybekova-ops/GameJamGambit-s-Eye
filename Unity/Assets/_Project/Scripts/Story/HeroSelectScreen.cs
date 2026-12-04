@@ -127,7 +127,7 @@ namespace Horse.Gameplay.Story
                 }
                 else
                 {
-                    _stateMetaText.text = "Клавиши 1–7 выбирают героя, Enter назначает капитаном";
+                    _stateMetaText.text = string.Empty;
                     _stateMetaText.color = StoryUiStyle.MutedText;
                 }
             }
@@ -192,7 +192,7 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(title.rectTransform, 0.14f, 0.36f, 0.86f, 0.94f);
 
             Text sub = StoryUiStyle.CreateText(header.transform, "Subtitle",
-                "Семь героев-D20 спускаются в петлю Глаза. Выберите того, чьи воспоминания поведут партию.",
+                string.Empty,
                 14, StoryUiStyle.MutedText, TextAnchor.MiddleCenter);
             StoryUiStyle.SetAnchors(sub.rectTransform, 0.12f, 0.06f, 0.88f, 0.42f);
 

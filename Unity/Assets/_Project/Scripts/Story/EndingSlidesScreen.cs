@@ -192,9 +192,7 @@ namespace Horse.Gameplay.Story
                 string alibiStr = CurrentEvaluation.AlibiContradictionFound ? "Алиби вскрыто" : "Алиби не вскрыто";
                 _verdictStatsText.text =
                     "Свидетель " + CurrentEvaluation.SharedTestimonyCards + " из 4, " +
-                    alibiStr.ToLowerInvariant() + ", улик " + CurrentEvaluation.ClueCount +
-                    ", сплочённость " + CurrentEvaluation.TeamUnity + "%" +
-                    ", среднее безумие " + CurrentEvaluation.AverageMadness + "%";
+                    alibiStr.ToLowerInvariant() + ", улик " + CurrentEvaluation.ClueCount;
             }
 
             _prevBtn.gameObject.SetActive(idx > 0);

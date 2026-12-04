@@ -59,7 +59,7 @@ namespace Horse.Gameplay.Story
                 testimony.Add((card, button.GetComponentInChildren<Text>()));
             }
 
-            detail = MechanicsUi.Label(frame, "Выберите дверь и решите, открывать ли показание.", .05f, .24f, .90f, .12f);
+            detail = MechanicsUi.Label(frame, string.Empty, .05f, .24f, .90f, .12f);
             primary = MechanicsUi.Button(frame, "Рассказать всем", .05f, .10f, .43f, .10f, PublishTestimony);
             proceed = MechanicsUi.Button(frame, "К голосу капитана", .52f, .10f, .43f, .10f, Close);
             RefreshTestimony();

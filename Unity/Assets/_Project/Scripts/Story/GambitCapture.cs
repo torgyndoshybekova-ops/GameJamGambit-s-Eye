@@ -90,6 +90,7 @@ namespace Horse.Gameplay.Story
 
             // Intro.
             yield return Hold(1.4f, "01_intro_eye");
+            yield return Without("Shaft L3", "01p_without_back_wall");
             yield return Hold(3.2f, "02_intro_fall");
             yield return Hold(3.3f, "03_intro_title");
             yield return Hold(3.6f, "04_intro_inscription");
@@ -125,6 +126,7 @@ namespace Horse.Gameplay.Story
                     yield return Hold(.35f, $"{11 + c:00}_chapter_{(DescentChapter)c}");
                 }
                 yield return Endings(entry);
+                yield return HeartCutscene(entry);
             }
             Debug.Log("[GambitCapture] done: " + outDir);
             Application.Quit(0);
@@ -156,6 +158,42 @@ namespace Horse.Gameplay.Story
                 view.Hide();
                 yield return Hold(.3f, null);
             }
+        }
+
+        // Hides the shaft pieces whose name starts with the prefix for one still, to see what each one draws.
+        IEnumerator Without(string prefix, string shot)
+        {
+            var hidden = new System.Collections.Generic.List<Renderer>();
+            foreach (MeshRenderer renderer in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                if (renderer.enabled && renderer.name.StartsWith(prefix, StringComparison.Ordinal)) { renderer.enabled = false; hidden.Add(renderer); }
+            yield return Hold(.05f, shot);
+            foreach (Renderer renderer in hidden) if (renderer) renderer.enabled = true;
+        }
+
+        // ---- The Heart cutscene, played the way the campaign plays it before chapter V
+
+        IEnumerator HeartCutscene(CampaignDirector entry)
+        {
+            var play = typeof(CampaignDirector).GetMethod("PlayCutsceneOrContinue",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (play == null) yield break;
+            bool over = false;
+            play.Invoke(entry, new object[] { Horse.Gameplay.Gambit.GambitCutscene.Chapter.Heart, (Action)(() => over = true) });
+            Horse.Gameplay.Gambit.GambitCutscene cutscene = null;
+            for (float wait = 0f; !cutscene && wait < 10f; wait += Time.unscaledDeltaTime)
+            {
+                yield return Tick();
+                cutscene = FindFirstObjectByType<Horse.Gameplay.Gambit.GambitCutscene>();
+            }
+            if (!cutscene) yield break;
+            float[] at = { .6f, 3.5f, 8.2f, 11f, 15f, 20f, 24f, 27f, 28.6f };
+            for (int i = 0; i < at.Length; i++)
+            {
+                cutscene.CaptureSeek(at[i]);
+                yield return Hold(.25f, $"22_heart_{i}_{at[i]:0.0}s".Replace(',', '.'));
+            }
+            cutscene.Skip();
+            for (float wait = 0f; !over && wait < 5f; wait += Time.unscaledDeltaTime) yield return Tick();
         }
 
         // ---- Bestiary: seven heroes against seven enemies -------------------------------------------------

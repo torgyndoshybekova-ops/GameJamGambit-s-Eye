@@ -285,7 +285,7 @@ namespace Horse.Gameplay.Story.Eye
             moodText.text = "Глаз Гамбита: " + EyeMind.MoodTitleRu(Mind.Mood);
             moodText.color = MoodColor(Mind.Mood);
             bool deciding = Mind.Confidence > 0;
-            confidenceText.text = deciding ? "Уверенность " + Mind.Confidence + "%" : "Алгоритм ждёт развилку";
+            confidenceText.text = deciding ? "Уверенность " + Mind.Confidence + "%" : string.Empty;
             confidenceFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(Mind.Confidence / 100f), 1f);
             confidenceFill.color = Mind.Confidence >= 70 ? StoryUiStyle.DangerAccent : StoryUiStyle.EyeViolet;
             lineText.text = lineTimer > 0f || !IsAttached ? CurrentLine : string.Empty;

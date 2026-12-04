@@ -278,6 +278,10 @@ namespace Horse.Gameplay.Descent
             if (depthLayer < 2)
                 for (float z = zFrom + 4f; z < zTo; z += 8f)
                     b.Box(new Vector3(face - side * .25f, (friezeBottom + plinthTop) * .5f, z), new Vector3(depth + .1f, friezeBottom - plinthTop, .7f), DescentMesh.Shade(light, .92f));
+            // A torch on every other pilaster of the near wall, warm in every chapter.
+            if (depthLayer == 0)
+                for (float z = zFrom + 4f + (index % 2) * 8f; z < zTo; z += 16f)
+                    FireTorch(b, new Vector3(face - side * (depth * .5f + .3f), 3.4f, z), side);
             // Faint amber runes cut into some blocks, as before.
             for (int i = 0; i < 5; i++)
             {
@@ -328,13 +332,21 @@ namespace Horse.Gameplay.Descent
         void BackWall(DescentMesh b, DescentLevel level, System.Random r, int index)
         {
             const float z = 38f;
-            Color stone = DescentMesh.Shade(level.Stone, .55f);
-            for (float x = -34f; x < 34f; x += Range(r, 4f, 7f))
-            {
-                float h = Range(r, 3f, SegmentHeight);
-                b.Box(new Vector3(x, Range(r, 0f, SegmentHeight - h) + h * .5f, z + Range(r, -1f, 1.5f)),
-                    new Vector3(Range(r, 3.6f, 7f), h, 2f), DescentMesh.Shade(stone, Range(r, .8f, 1.15f)));
-            }
+            // One continuous wall of dressed stone, in the side walls' colour, faintly self-lit so the fog at the far
+            // end of the shaft greys it instead of swallowing it into a black hole.
+            Color stone = DescentMesh.Shade(Color.Lerp(level.Stone, Horse.Gameplay.Story.NordPalette.Stone, .5f), .85f);
+            b.Box(new Vector3(0f, SegmentHeight * .5f, z + .6f), new Vector3(70f, SegmentHeight, 1f), DescentMesh.Shade(stone, .5f));
+            const float course = 1.1f;
+            int row = 0;
+            for (float y = 0f; y + course <= SegmentHeight + .01f; y += course, row++)
+                for (float x = -35f - (row % 2) * 1.2f; x < 35f;)
+                {
+                    float len = Range(r, 2f, 2.8f);
+                    Color c = DescentMesh.Shade(stone, Range(r, .85f, 1.1f));
+                    c.a = .22f;
+                    b.Box(new Vector3(x + len * .5f, y + course * .5f, z), new Vector3(len - .1f, course - .1f, .8f), c);
+                    x += len;
+                }
             DescentProps props = level.Props;
             // Gallery fresco: seven figures and one enormous eye above them.
             if ((props & DescentProps.Frescoes) != 0 && index % 2 == 0)
@@ -383,6 +395,19 @@ namespace Horse.Gameplay.Descent
             b.Box(at + outward * .25f + Vector3.up * .25f, new Vector3(.36f, .12f, .36f), iron);
             b.Ball(at + outward * .25f + Vector3.up * .55f, new Vector3(.34f, .6f, .34f), DescentMesh.Glow(flame));
             b.Ball(at + outward * .25f + Vector3.up * .5f, new Vector3(.2f, .32f, .2f), DescentMesh.Glow(Color.white * .95f));
+        }
+
+        // A warm torch: the glow is brightened about twice by the shader, so the colours stay deep orange here.
+        static void FireTorch(DescentMesh b, Vector3 at, int side)
+        {
+            Color iron = new(.22f, .22f, .24f, 0);
+            Vector3 outward = Vector3.left * side;
+            b.Box(at, new Vector3(.14f, .42f, .14f), iron);
+            b.Box(at + outward * .2f + Vector3.up * .22f, new Vector3(.26f, .1f, .26f), iron);
+            b.Ball(at + outward * .2f + Vector3.up * .45f, new Vector3(.2f, .38f, .2f), DescentMesh.Glow(new Color(.6f, .2f, .04f)));
+            b.Ball(at + outward * .26f + Vector3.up * .4f, new Vector3(.11f, .2f, .11f), DescentMesh.Glow(new Color(.55f, .38f, .12f)));
+            // Warm light on the stone behind the flame.
+            b.Box(at - outward * .06f + Vector3.up * .5f, new Vector3(.02f, 1.3f, 1.1f), DescentMesh.Glow(new Color(.16f, .08f, .03f), .35f));
         }
 
         static void Door(DescentMesh b, Vector3 at, int side, DescentLevel level, System.Random r)

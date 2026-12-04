@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace Horse.Gameplay.Gambit
 {
-    public sealed class GambitCutscene : MonoBehaviour
+    public sealed partial class GambitCutscene : MonoBehaviour
     {
         public enum Chapter { Prologue, Heart }
 
@@ -44,6 +44,7 @@ namespace Horse.Gameplay.Gambit
         Material oath, warning;
         RectTransform captionBand, progress;
         Text captionText;
+        Image fade;
         CutsceneCaptionTrack captions;
         float elapsed;
         bool finished;
@@ -79,7 +80,8 @@ namespace Horse.Gameplay.Gambit
                 Skip();
                 return;
             }
-            elapsed = Mathf.Min(Duration, elapsed + Time.unscaledDeltaTime);
+            // The first frame after loading the scene is long: clamp it so the fade from black is not skipped.
+            elapsed = Mathf.Min(Duration, elapsed + Mathf.Min(Time.unscaledDeltaTime, 1f / 20f));
             RenderFrame(elapsed);
             if (elapsed >= Duration) Finish();
         }
@@ -92,6 +94,24 @@ namespace Horse.Gameplay.Gambit
             captionText.text = caption;
             captionBand.gameObject.SetActive(!string.IsNullOrEmpty(caption));
             progress.anchorMax = new Vector2(t / Duration, 0f);
+            fade.color = new Color(0f, 0f, 0f, FadeAt(t));
+        }
+
+        // Out of black at the start, a dip to black at each cut into and out of the vision, into black at the end.
+        float FadeAt(float t)
+        {
+            float a = 1f - Ease(.1f, 1.8f, t);
+            if (chapter == Chapter.Heart) a = Mathf.Max(a, Mathf.Max(Dip(t, 9f), Dip(t, 25.4f)));
+            return Mathf.Max(a, Ease(Duration - 1f, Duration, t));
+        }
+
+        static float Dip(float t, float at) => 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(t - at) / .5f);
+
+        /// <summary>Capture only: jump the cutscene to a moment.</summary>
+        public void CaptureSeek(float seconds)
+        {
+            elapsed = Mathf.Clamp(seconds, 0f, Duration - .05f);
+            RenderFrame(elapsed);
         }
 
         public void Skip() => Finish();
@@ -276,20 +296,11 @@ namespace Horse.Gameplay.Gambit
 
         void BuildHeart()
         {
-            var stone = stage.Surface("#344251");
-            var bronze = stage.Surface("#8b6247", .11f, .53f);
-            var night = stage.Surface("#131d2c");
+            HeartPalette();
             oath = stage.Surface("#93d7d9", .34f);
             warning = stage.Surface("#e58b5b", .44f);
             pavilion = GambitStage.Group(transform, "Heart chamber", Vector3.zero);
-            Box(pavilion, "Dais", new Vector3(0, .18f, .45f), new Vector3(6.9f, .36f, 4.1f), stone);
-            Box(pavilion, "Foundation", new Vector3(0, -.26f, 1), new Vector3(14f, .45f, 18f), night);
-            for (int i = -4; i <= 4; ++i)
-            {
-                Box(pavilion, "Column", new Vector3(i * 1.5f, 3.1f, 2.9f), new Vector3(.43f, 6.2f, .52f),
-                    i % 2 == 0 ? stone : night);
-                Box(pavilion, "Copper gutter", new Vector3(i * 1.5f, 1.92f, 2.6f), new Vector3(.03f, 3.3f, .03f), bronze);
-            }
+            BuildChamber(pavilion);
             heart = GambitStage.Group(pavilion, "Heart mechanism", new Vector3(0, 2.62f, -.15f));
             heart.localScale = Vector3.one * 1.44f;
             heart.localRotation = Quaternion.Euler(0f, 180f, 0f);
@@ -301,19 +312,17 @@ namespace Horse.Gameplay.Gambit
             lens = Find(heart, "Lens");
 
             memory = GambitStage.Group(transform, "First expedition reconstruction", Vector3.zero);
-            Box(memory, "Sealing plinth", new Vector3(0, .3f, .68f), new Vector3(2.6f, .59f, 2.14f), stone);
-            Box(memory, "Seal", new Vector3(0, 1.19f, 1.27f), new Vector3(2.45f, 1.3f, .22f), bronze);
-            Box(memory, "Memory floor", new Vector3(0, -.16f, 0), new Vector3(11f, .31f, 10f), night);
-            Box(memory, "Seal feature", new Vector3(0, 1.33f, 1.138f), new Vector3(.12f, .94f, .027f), warning);
+            BuildVision(memory);
+            Box(memory, "Seal feature", new Vector3(0, 1.22f, 1.17f), new Vector3(.1f, 1.0f, .03f), warning);
             var captain = stage.Surface("#c29763", .31f);
             for (int i = 0; i < 7; ++i)
             {
                 float angle = i * 2f * Mathf.PI / 7f;
                 var p = new Vector3(3f * Mathf.Sin(angle), .35f, -2.2f * Mathf.Cos(angle));
-                echoes[i] = Icosa(memory, "Expedition member " + (i + 1), p, i == 0 ? .37f : .31f, i == 0 ? captain : oath);
-                Box(memory, "Record of a throw", p - .34f * Vector3.up, new Vector3(.63f, .09f, .61f), stone);
-                WorldText(echoes[i], i == 0 ? "◆" : "·", new Vector3(0, 0, -.94f), .33f);
+                Pedestal(memory, new Vector3(p.x, .3f, p.z));
+                echoes[i] = Icosa(memory, "Expedition member " + (i + 1), p + Vector3.up * .3f, i == 0 ? .3f : .25f, i == 0 ? captain : oath);
             }
+            BuildDust();
             memory.gameObject.SetActive(false);
         }
 
@@ -333,9 +342,11 @@ namespace Horse.Gameplay.Gambit
                     float collapse = Ease(17.7f + (i == 0 ? 6.3f : .77f * i),
                         18.3f + (i == 0 ? 6.3f : .77f * i), t);
                     var position = echoes[i].localPosition;
-                    position.y = Mathf.Lerp(.39f, .053f, collapse);
+                    float hover = .06f * Mathf.Sin(t * 1.7f + i * .9f) * (1f - collapse);
+                    position.y = Mathf.Lerp(.68f + hover, .36f, collapse);
                     echoes[i].localPosition = position;
-                    echoes[i].localRotation = Quaternion.Euler(52f * collapse, i * 10f + 17f * collapse, 0);
+                    echoes[i].localRotation = Quaternion.Euler(52f * collapse + 8f * Mathf.Sin(t + i), i * 10f + t * 24f * (1f - collapse), 0);
+                    echoes[i].localScale = Vector3.one * (i == 0 ? .3f : .25f) * (1f - .6f * collapse);
                     echoes[i].gameObject.SetActive(collapse < .999f);
                 }
                 warning.SetColor("_EmissionColor", GambitStage.Hex("#e57e42") * Mathf.Lerp(.42f, 1.85f, choice - .7f * last));
@@ -352,16 +363,20 @@ namespace Horse.Gameplay.Gambit
                 }
                 if (lens) lens.localRotation = Quaternion.Euler(0f, 0f, 12f * Mathf.Sin(t * 1.8f));
                 eye.localRotation = Quaternion.Euler(0, 180f + Mathf.Lerp(-16f, 11f, close), 0);
+                heart.localPosition = new Vector3(0, 2.62f + .06f * Mathf.Sin(t * 1.3f), -.15f);
             }
+            AnimateFire(t);
         }
 
         void CreateInterface()
         {
             var root = GambitHud.Create(transform);
             var topLeft = new Vector2(0, 1);
-            GambitHud.Label(root, "Chapter", chapter == Chapter.Prologue ? "ПРОЛОГ" : "СЕРДЦЕ ГЛАЗА",
+            GambitHud.Label(root, "Chapter", chapter == Chapter.Prologue ? "Пролог" : "Сердце Глаза",
                 topLeft, new Vector2(28, -24), new Vector2(370, 42), 19, GambitHud.Brass);
             GambitHud.Action(root, "Пропустить", Vector2.one, new Vector2(-28, -24), new Vector2(154, 42), Skip);
+            fade = GambitHud.Box(root, "Fade", Vector2.zero, Vector2.one, new Vector2(.5f, .5f), Vector2.zero, Vector2.zero, Color.black)
+                .GetComponent<Image>();
             var black = new Color(.05f, .08f, .12f, .91f);
             captionBand = GambitHud.Box(root, "Subtitles", Vector2.zero, Vector2.right, Vector2.zero,
                 Vector2.zero, new Vector2(0, 140), black);
@@ -414,6 +429,7 @@ namespace Horse.Gameplay.Gambit
             foreach (var graph in transforms)
                 if (graph.IsValid()) graph.Destroy();
             stage?.Release();
+            ReleaseBaked();
         }
     }
 }

@@ -458,7 +458,8 @@ namespace Horse.Gameplay.Story
                 _choiceMainLabels[i].text = ev.Choice.Text;
                 _choiceMainLabels[i].color = ev.IsEnabled ? StoryUiStyle.IvoryText : StoryUiStyle.MutedText;
 
-                string sub = ev.IsEnabled ? ev.Choice.Hint : ("Недоступно: " + ev.LockedReason);
+                // The choice speaks for itself; only a closed one says why.
+                string sub = ev.IsEnabled ? string.Empty : ev.LockedReason;
                 _choiceSubLabels[i].text = sub;
                 _choiceSubLabels[i].color = ev.IsEnabled ? StoryUiStyle.MutedText : StoryUiStyle.DangerAccent;
 
