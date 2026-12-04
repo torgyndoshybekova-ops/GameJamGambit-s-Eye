@@ -28,6 +28,9 @@ namespace Horse.Core
         public event Action<RowData> OnRowSpawned;
         /// <summary>Ход разрешён (в т.ч. таймаут окна: Outcome == Timeout, Landed == false).</summary>
         public event Action<MoveResult> OnMoved;
+
+        /// <summary>Energy actually spent by a board enemy or another external caller, before a possible game over.</summary>
+        public event Action<int> OnExternalEnergySpent;
         /// <summary>Забег окончен.</summary>
         public event Action<RunSummary> OnGameOver;
         /// <summary>Открылось новое окно решения (развилка/Мимик/кураж — в WindowInfo).</summary>
@@ -427,6 +430,7 @@ namespace Horse.Core
         {
             if (_state != SessionState.Running || amount <= 0 || (_level != null && !_level.Mechanics.Energy)) return 0;
             int spent = -ApplyEnergy(-amount);
+            if (spent > 0) OnExternalEnergySpent?.Invoke(spent);
             if (_energy <= 0) EndGame(GameOverReason.Exhausted);
             return spent;
         }

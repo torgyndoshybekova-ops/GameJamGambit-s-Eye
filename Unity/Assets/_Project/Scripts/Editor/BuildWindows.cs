@@ -13,8 +13,7 @@ internal static class BuildWindows
 {
     static readonly string[] Scenes =
     {
-        "Assets/_Project/Scenes/Intro.unity",
-        "Assets/_Project/Scenes/Ride.unity",
+        "Assets/_Project/Scripts/Story/Scenes/StoryCampaign.unity",
         "Assets/_Project/Scenes/Cutscene_Prologue.unity",
         "Assets/_Project/Scenes/Cutscene_Heart.unity"
     };

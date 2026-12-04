@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Horse.Gameplay.Story;
+using Horse.Core;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Events;
@@ -16,6 +16,7 @@ namespace Horse.Gameplay.Gambit
 
         [SerializeField] Chapter chapter;
         [SerializeField] Shader surface;
+        [SerializeField] TextAsset captionChapter;
         [SerializeField] GameObject eyeModel, heartModel;
         [SerializeField] bool continueExpedition = true;
         [SerializeField] UnityEvent onCutsceneFinished = new();
@@ -47,11 +48,16 @@ namespace Horse.Gameplay.Gambit
         float elapsed;
         bool finished;
 
+        public CutsceneCaptionTrack LoadCaptionTrack()
+        {
+            if (!captionChapter) throw new InvalidOperationException("Missing authored caption chapter: " + chapter);
+            var source = StoryChapter.FromJson(captionChapter.text);
+            return chapter == Chapter.Prologue ? CutsceneCaptionTrack.Prologue(source) : CutsceneCaptionTrack.Heart(source);
+        }
+
         void Start()
         {
-            captions = chapter == Chapter.Prologue
-                ? CutsceneCaptionTrack.Prologue(StoryCatalogLoader.LoadChapter("prologue"))
-                : CutsceneCaptionTrack.Heart(StoryCatalogLoader.LoadChapter("chapter5"));
+            captions = LoadCaptionTrack();
 #if UNITY_EDITOR
             if (chapter == Chapter.Prologue && (DiceModels == null || DiceModels.Length == 0))
                 GambitDiceBindings.Resolve(this);
