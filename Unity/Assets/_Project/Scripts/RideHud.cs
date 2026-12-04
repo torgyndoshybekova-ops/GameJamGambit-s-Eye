@@ -26,7 +26,7 @@ namespace Horse.Gameplay
 
     internal sealed class RideHud : IDisposable
     {
-        const float ReferenceWidth = 390, HeaderBottom = 92, EyeDeckHeight = 52;
+        const float ReferenceWidth = 390, ReferenceHeight = 844, HeaderBottom = 92, EyeDeckHeight = 52;
         const float TopZoneHeight = HeaderBottom + EyeDeckHeight + 8;
         const float FeedbackSeconds = .66f;
 
@@ -40,6 +40,10 @@ namespace Horse.Gameplay
         readonly Image settingsBtnBg, gearInnerHole, tutorialBg, cardBg, cardDivider, exportBg, endlessMenuBg, flash;
         readonly Text energyLabel, scoreLabel, counter, streak, tutorialLabel;
         readonly Text titleLabel, guessedHeading, bluffsHeading, exportLabel, endlessMenuLabel;
+        readonly Text eyeLabel, enemyLabel;
+        string enemyEvent = "", enemyStatus = "";
+        float enemyEventTime;
+        int displayedEye = -1;
         readonly Text result, total, guessed, bluffs, style, exportStatus;
         readonly GameObject card;
 
@@ -114,8 +118,9 @@ namespace Horse.Gameplay
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvasRect.gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(ReferenceWidth, 844);
-            scaler.matchWidthOrHeight = 0;
+            scaler.referenceResolution = new Vector2(ReferenceWidth, ReferenceHeight);
+            // Portrait fits the width, landscape (Windows 16:9) fits the height.
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
             flash = Panel(canvasRect, "Impact", theme.danger);
             Stretch(flash.rectTransform);
@@ -232,6 +237,16 @@ namespace Horse.Gameplay
             Stretch(endlessMenuLabel.rectTransform);
             exportStatus = Label(card.transform, "", 12, theme.ivory, TextAnchor.MiddleCenter);
             Center(exportStatus.rectTransform, -140, 20);
+
+            eyeLabel = Label(hudGroupRect, "", 12, theme.amber, TextAnchor.MiddleLeft);
+            eyeLabel.fontStyle = FontStyle.Bold;
+            AddShadow(eyeLabel);
+            Place(eyeLabel.rectTransform, new Vector2(0, 1), new Vector2(14, -(HeaderBottom + 4 + EyeDeckHeight * .5f)),
+                new Vector2(110, 40), new Vector2(0, .5f));
+            enemyLabel = Label(hudGroupRect, "", 24, theme.danger, TextAnchor.MiddleCenter);
+            enemyLabel.fontStyle = FontStyle.Bold;
+            AddShadow(enemyLabel);
+            Place(enemyLabel.rectTransform, new Vector2(.5f, 0), new Vector2(0, 40), new Vector2(380, 64), Vector2.one * .5f);
 
             result = Label(hudGroupRect, "", 28, theme.amber, TextAnchor.MiddleCenter);
             Place(result.rectTransform, new Vector2(.5f, .44f), Vector2.zero, new Vector2(340, 44), Vector2.one * .5f);
@@ -448,6 +463,7 @@ namespace Horse.Gameplay
         }
 
         public void SyncMainMenu(PlayerProgress progress, int totalLevels) => menus?.SyncMainMenu(progress, totalLevels);
+        public void SetHeroName(string heroName) => menus?.SetHeroName(heroName);
         public void SyncLevelMap(IReadOnlyList<LevelDefinition> chapter, PlayerProgress progress, int selectedIdx, int frontierIdx) =>
             menus?.SyncLevelMap(chapter, progress, selectedIdx, frontierIdx);
         public void SyncPause(LevelDefinition activeLevel) => menus?.SyncPause(activeLevel);
@@ -676,6 +692,21 @@ namespace Horse.Gameplay
             t.anchoredPosition = pos;
         }
 
+        static void AddShadow(Text text)
+        {
+            var shadow = text.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0, 0, 0, .8f);
+            shadow.effectDistance = new Vector2(1, -1);
+        }
+
+        public void EnemyEvent(string text)
+        {
+            enemyEvent = text;
+            enemyEventTime = 1.2f;
+        }
+
+        public void EnemyStatus(string text) => enemyStatus = text;
+
         static void Center(RectTransform t, float y, float height) =>
             Place(t, Vector2.one * .5f, new Vector2(0, y), new Vector2(280, height), Vector2.one * .5f);
 
@@ -697,11 +728,16 @@ namespace Horse.Gameplay
         }
 
         public float BoardTopViewportY => Mathf.Clamp(
-            (Screen.safeArea.yMax - TopZoneHeight * Screen.width / ReferenceWidth) / Mathf.Max(1, Screen.height),
+            (Screen.safeArea.yMax - TopZoneHeight * Mathf.Min(Screen.width / ReferenceWidth, Screen.height / ReferenceHeight)) / Mathf.Max(1, Screen.height),
             .68f, .86f);
 
         public void SetMimicEye(int confidencePercent, bool mimicPhase, Color backdropColor)
         {
+            if (confidencePercent != displayedEye)
+            {
+                displayedEye = confidencePercent;
+                eyeLabel.text = confidencePercent > 0 ? string.Format(GameStrings.HudEyeFormat, confidencePercent) : "";
+            }
             float topAlpha = theme.hudTopBackdrop.a > .01f ? theme.hudTopBackdrop.a : 1f;
             topBackdropImg.color = new Color(backdropColor.r, backdropColor.g, backdropColor.b, topAlpha);
             float intensity = confidencePercent > 0
@@ -728,6 +764,8 @@ namespace Horse.Gameplay
             displayedGoalProgress = -1;
             displayedEnergyEnabled = true;
             displayedEnergy = -1;
+            enemyEvent = enemyStatus = enemyLabel.text = "";
+            enemyEventTime = 0;
             foreach (var spark in sparks) spark.gameObject.SetActive(false);
             SetMimicEye(0, false, theme.hudTopBackdrop.a > .01f ? theme.hudTopBackdrop : theme.background);
         }
@@ -880,6 +918,9 @@ namespace Horse.Gameplay
         {
             Layout();
             menus?.Animate(dt);
+            enemyEventTime = Mathf.Max(0, enemyEventTime - dt);
+            string enemyText = enemyEventTime > 0 ? enemyEvent : enemyStatus;
+            if (enemyLabel.text != enemyText) enemyLabel.text = enemyText;
             float flashAlpha = 0f;
             Color flashColor = result.color;
             if (feedbackTime > 0)

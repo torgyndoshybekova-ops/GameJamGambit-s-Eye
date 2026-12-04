@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f038459bac9f42aabe554266352b888f, type: 3}
+  m_Name: DiceHeroes
+  m_EditorClassIdentifier: Assembly-CSharp::Horse.Gameplay.DiceHeroCatalog
+  heroes:
+  - key: Bard
+    model: {fileID: 919132149155446097, guid: c757ee57f6d0e3e49b6d8e2abdb6d2d8, type: 3}
+    idle: {fileID: -623603649343465320, guid: c757ee57f6d0e3e49b6d8e2abdb6d2d8, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: c757ee57f6d0e3e49b6d8e2abdb6d2d8, type: 3}
+    rollA: {fileID: 723096430288179899, guid: c757ee57f6d0e3e49b6d8e2abdb6d2d8, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: c757ee57f6d0e3e49b6d8e2abdb6d2d8, type: 3}
+    stopB: {fileID: -626948583029366203, guid: c757ee57f6d0e3e49b6d8e2abdb6d2d8, type: 3}
+  - key: D10
+    model: {fileID: 919132149155446097, guid: c7812d883f6f8474096af0e6f1ec3f6d, type: 3}
+    idle: {fileID: -623603649343465320, guid: c7812d883f6f8474096af0e6f1ec3f6d, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: c7812d883f6f8474096af0e6f1ec3f6d, type: 3}
+    rollA: {fileID: 723096430288179899, guid: c7812d883f6f8474096af0e6f1ec3f6d, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: c7812d883f6f8474096af0e6f1ec3f6d, type: 3}
+    stopB: {fileID: -626948583029366203, guid: c7812d883f6f8474096af0e6f1ec3f6d, type: 3}
+  - key: D100
+    model: {fileID: 919132149155446097, guid: 84abd3aa9180e90429f7286f93d53a35, type: 3}
+    idle: {fileID: -623603649343465320, guid: 84abd3aa9180e90429f7286f93d53a35, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: 84abd3aa9180e90429f7286f93d53a35, type: 3}
+    rollA: {fileID: 723096430288179899, guid: 84abd3aa9180e90429f7286f93d53a35, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: 84abd3aa9180e90429f7286f93d53a35, type: 3}
+    stopB: {fileID: -626948583029366203, guid: 84abd3aa9180e90429f7286f93d53a35, type: 3}
+  - key: D12
+    model: {fileID: 919132149155446097, guid: e608fa9789972c44c8e0cfcd0a3bd1a7, type: 3}
+    idle: {fileID: -623603649343465320, guid: e608fa9789972c44c8e0cfcd0a3bd1a7, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: e608fa9789972c44c8e0cfcd0a3bd1a7, type: 3}
+    rollA: {fileID: 723096430288179899, guid: e608fa9789972c44c8e0cfcd0a3bd1a7, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: e608fa9789972c44c8e0cfcd0a3bd1a7, type: 3}
+    stopB: {fileID: -626948583029366203, guid: e608fa9789972c44c8e0cfcd0a3bd1a7, type: 3}
+  - key: D20
+    model: {fileID: 919132149155446097, guid: bf7373f42918d8240bc1e6dfc47cede9, type: 3}
+    idle: {fileID: -623603649343465320, guid: bf7373f42918d8240bc1e6dfc47cede9, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: bf7373f42918d8240bc1e6dfc47cede9, type: 3}
+    rollA: {fileID: 723096430288179899, guid: bf7373f42918d8240bc1e6dfc47cede9, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: bf7373f42918d8240bc1e6dfc47cede9, type: 3}
+    stopB: {fileID: -626948583029366203, guid: bf7373f42918d8240bc1e6dfc47cede9, type: 3}
+  - key: D4
+    model: {fileID: 919132149155446097, guid: 1d40aee05c8ad474896f7b48579181f7, type: 3}
+    idle: {fileID: -623603649343465320, guid: 1d40aee05c8ad474896f7b48579181f7, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: 1d40aee05c8ad474896f7b48579181f7, type: 3}
+    rollA: {fileID: 723096430288179899, guid: 1d40aee05c8ad474896f7b48579181f7, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: 1d40aee05c8ad474896f7b48579181f7, type: 3}
+    stopB: {fileID: -626948583029366203, guid: 1d40aee05c8ad474896f7b48579181f7, type: 3}
+  - key: D6
+    model: {fileID: 919132149155446097, guid: e1c3976d13fb3f34f899b216eeeccd1e, type: 3}
+    idle: {fileID: -623603649343465320, guid: e1c3976d13fb3f34f899b216eeeccd1e, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: e1c3976d13fb3f34f899b216eeeccd1e, type: 3}
+    rollA: {fileID: 723096430288179899, guid: e1c3976d13fb3f34f899b216eeeccd1e, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: e1c3976d13fb3f34f899b216eeeccd1e, type: 3}
+    stopB: {fileID: -626948583029366203, guid: e1c3976d13fb3f34f899b216eeeccd1e, type: 3}
+  - key: D8
+    model: {fileID: 919132149155446097, guid: 5c9ddf5bd83d4e54ea5b7dfb374ece95, type: 3}
+    idle: {fileID: -623603649343465320, guid: 5c9ddf5bd83d4e54ea5b7dfb374ece95, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: 5c9ddf5bd83d4e54ea5b7dfb374ece95, type: 3}
+    rollA: {fileID: 723096430288179899, guid: 5c9ddf5bd83d4e54ea5b7dfb374ece95, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: 5c9ddf5bd83d4e54ea5b7dfb374ece95, type: 3}
+    stopB: {fileID: -626948583029366203, guid: 5c9ddf5bd83d4e54ea5b7dfb374ece95, type: 3}
+  - key: Druid
+    model: {fileID: 919132149155446097, guid: 00ed17f50b11412488eab3a046a17a4c, type: 3}
+    idle: {fileID: -623603649343465320, guid: 00ed17f50b11412488eab3a046a17a4c, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: 00ed17f50b11412488eab3a046a17a4c, type: 3}
+    rollA: {fileID: 723096430288179899, guid: 00ed17f50b11412488eab3a046a17a4c, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: 00ed17f50b11412488eab3a046a17a4c, type: 3}
+    stopB: {fileID: -626948583029366203, guid: 00ed17f50b11412488eab3a046a17a4c, type: 3}
+  - key: Fighter
+    model: {fileID: 919132149155446097, guid: ee65122534952f845a0f848113a874e7, type: 3}
+    idle: {fileID: -623603649343465320, guid: ee65122534952f845a0f848113a874e7, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: ee65122534952f845a0f848113a874e7, type: 3}
+    rollA: {fileID: 723096430288179899, guid: ee65122534952f845a0f848113a874e7, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: ee65122534952f845a0f848113a874e7, type: 3}
+    stopB: {fileID: -626948583029366203, guid: ee65122534952f845a0f848113a874e7, type: 3}
+  - key: Ranger
+    model: {fileID: 919132149155446097, guid: 3a2932acec5b17544a6eaf1f90489eba, type: 3}
+    idle: {fileID: -623603649343465320, guid: 3a2932acec5b17544a6eaf1f90489eba, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: 3a2932acec5b17544a6eaf1f90489eba, type: 3}
+    rollA: {fileID: 723096430288179899, guid: 3a2932acec5b17544a6eaf1f90489eba, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: 3a2932acec5b17544a6eaf1f90489eba, type: 3}
+    stopB: {fileID: -626948583029366203, guid: 3a2932acec5b17544a6eaf1f90489eba, type: 3}
+  - key: Sorcerer
+    model: {fileID: 919132149155446097, guid: 1a95afe729e716c4e8fc5ed567332009, type: 3}
+    idle: {fileID: -623603649343465320, guid: 1a95afe729e716c4e8fc5ed567332009, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: 1a95afe729e716c4e8fc5ed567332009, type: 3}
+    rollA: {fileID: 723096430288179899, guid: 1a95afe729e716c4e8fc5ed567332009, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: 1a95afe729e716c4e8fc5ed567332009, type: 3}
+    stopB: {fileID: -626948583029366203, guid: 1a95afe729e716c4e8fc5ed567332009, type: 3}
+  - key: Warlock
+    model: {fileID: 919132149155446097, guid: 77efaae1711ded448a6a57ab05cfa552, type: 3}
+    idle: {fileID: -623603649343465320, guid: 77efaae1711ded448a6a57ab05cfa552, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: 77efaae1711ded448a6a57ab05cfa552, type: 3}
+    rollA: {fileID: 723096430288179899, guid: 77efaae1711ded448a6a57ab05cfa552, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: 77efaae1711ded448a6a57ab05cfa552, type: 3}
+    stopB: {fileID: -626948583029366203, guid: 77efaae1711ded448a6a57ab05cfa552, type: 3}
+  - key: Wizard
+    model: {fileID: 919132149155446097, guid: 79609b40b13881c468841ea51919ffa1, type: 3}
+    idle: {fileID: -623603649343465320, guid: 79609b40b13881c468841ea51919ffa1, type: 3}
+    rollStart: {fileID: -1609281748187839663, guid: 79609b40b13881c468841ea51919ffa1, type: 3}
+    rollA: {fileID: 723096430288179899, guid: 79609b40b13881c468841ea51919ffa1, type: 3}
+    rollB: {fileID: 1963079803359675471, guid: 79609b40b13881c468841ea51919ffa1, type: 3}
+    stopB: {fileID: -626948583029366203, guid: 79609b40b13881c468841ea51919ffa1, type: 3}

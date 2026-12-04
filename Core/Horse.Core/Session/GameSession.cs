@@ -419,6 +419,18 @@ namespace Horse.Core
                 : _horse.Row >= _level.GoalRow;
         }
 
+        /// <summary>
+        /// Внешняя трата энергии (враги на доске). Возвращает, сколько списано на самом деле. Ноль энергии кончает забег.
+        /// На уровнях без энергии ничего не делает. В InputLog не пишется: Replay забега с врагами разойдётся с оригиналом.
+        /// </summary>
+        public int SpendEnergy(int amount)
+        {
+            if (_state != SessionState.Running || amount <= 0 || (_level != null && !_level.Mechanics.Energy)) return 0;
+            int spent = -ApplyEnergy(-amount);
+            if (_energy <= 0) EndGame(GameOverReason.Exhausted);
+            return spent;
+        }
+
         /// <summary>Завершить забег досрочно.</summary>
         public void Quit()
         {

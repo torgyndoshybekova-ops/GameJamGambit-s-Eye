@@ -48,8 +48,17 @@ Check the exports (re-imports every FBX, exit code 1 on failure):
 | `SM_Island.py` | `SM_Island_01..03`: low floating garden terraces, flat warm lawns, eroded rock shelves and cypress groves | 1334 each | 400–1500 |
 | `SM_LevelMap.py` | level map: `SM_LevelIsland` (+ `_Socket_Number`, `_Socket_Star_1..3` empties, 1 = left as the game camera sees it) and `SM_LevelIsland_Boss`; `SM_LevelPath` (1 m glowing segment, pivot at its start, scale along length); `SM_Star` (faceted gold) | 668 / 948 / 30 / 40 | ≤ 1k |
 | `Themes_Preview.py` | preview only: the whole set in every theme → `Art/Source/Themes_preview.png` | | |
+| `SM_Enemy_Boggle.py` | `SM_Enemy_Boggle` (empty) → `Body`, `Pool` (oil and glue, flat on the floor), `Portal` (pivot in the swirl's centre, its axis tilted 0.65 rad up) | 1318 + 105 + 46 = 1469 | ≤ 1490 |
+| `SM_Enemy_Quickling.py` | `SM_Enemy_Quickling` → `Body`, `Dagger_L`, `Dagger_R` (pivot in each fist), `Wake` (four ribbons, pivot on the floor centre) | 1140 + 86 + 86 + 80 = 1392 | ≤ 1490 |
+| `SM_Enemy_Magmin.py` | `SM_Enemy_Magmin` → `Body` (basalt plates over lava seams), `Flame_1..6` (pivot at each flame's base), `Embers` (floor cracks), `Burst` (death blast) | 1034 + 6 × 40 + 35 + 60 = 1369 | ≤ 1490 |
+| `SM_Enemy_MimicChest.py` | `SM_Enemy_MimicChest` → `Body`, `Lid` and `Fangs` (pivot on the back hinge), `Throat`, `Tendril`; modelled closed | 304 + 158 + 262 + 408 + 192 = 1324 | ≤ 1490 |
+| `SM_Enemy_Darkling.py` | `SM_Enemy_Darkling` → `Body` (rags, hood void, mask, claws, veins), `Eyes`, `Dagger` (pivot in the fist) | 1382 + 4 + 94 = 1480 | ≤ 1490 |
+| `SM_Enemy_Gargoyle.py` | `SM_Enemy_Gargoyle` → `Body`, `Wing_L`, `Wing_R` (pivot in the shoulder blade, modelled open), `Eyes` | 1196 + 2 × 116 + 6 = 1434 | ≤ 1490 |
+| `SM_Enemy_WillOWisp.py` | `SM_Enemy_WillOWisp` (pivot on the floor) → `Core`, `Shell`, `Face`, `Wisps`, `Arcs`, all pivoting in the orb's centre 0.55 m up | 80 + 464 + 220 + 184 + 204 = 1152 | ≤ 1490 |
+| `SM_Enemy_PackA.py`, `SM_Enemy_PackB.py` | runners: Pack A builds Boggle, Quickling, Magmin, Mimic; Pack B builds Darkling, Gargoyle, Wisp and then the Gambit relics (`GambitEye`, `GambitHeart`) | | |
 
 `horse_art.py` is the shared toolkit (themes/materials, mesh primitives, export, preview).
+`enemy_kit.py` adds the enemy tools on top of it (sculpted clay, stone plates, preview rig).
 
 ## Standard
 
@@ -66,6 +75,33 @@ Check the exports (re-imports every FBX, exit code 1 on failure):
 * The in-game camera looks along Unity +Z, i.e. toward Blender **-Y**. Previews use that
   view (yaw 0). That is why the rune is drawn with its top at -Y, and why the mimic's
   `JawFar` (the -Y jaw, Unity +Z side) opens wider and shows its teeth to the camera.
+
+## Enemies
+
+The seven bestiary villains (`Art/Enemies/Concept/01..07`) are one script each,
+`SM_Enemy_<Name>.py`, built from scratch with fixed seeds. They write
+`Unity/Assets/_Project/Art/Models/Enemies/SM_Enemy_<Name>.fbx`, `Art/Source/SM_Enemy_<Name>.blend`
+and `Art/Source/SM_Enemy_<Name>_preview.png` (game camera at 51°, in-game light, dark blue
+background; the other panels show the concept's angle or another pose).
+
+* **Front faces +Y** (toward the game camera, Unity -Z), unlike the props. **L/R** in object
+  names mean the side the player sees: `_L` is on screen-left = Blender **+X**.
+* Fits its 1 × 1 m cell (|x|, |y| ≤ 0.5), no pedestal, pivot at the bottom centre. The
+  Wisp hovers: nothing under it, its root still on the floor.
+* The root is an empty named like the file; everything the game moves, hides or tints is
+  its own child object with its pivot where it turns (fists, hinge, shoulder blades, flame
+  bases). Emissive parts are their own roles (`M_Iris`, `M_Lava`, `M_Ice`, `M_Amber`, ...),
+  so they can be dimmed or switched off without touching the body.
+* At most 1490 triangles each (the 1500 board budget less the prefab's contact-shadow quad):
+  the script stops with an error over budget, outside the cell or under the floor.
+* Bodies are SDF clay meshed by surface nets, then decimated to the budget and snapped back
+  to the clay; smooth parts keep sculpted normals, stone (Magmin, Gargoyle) is flat shaded.
+  AO is baked into the vertex colours like the rest of the set; no lights in the FBX.
+* `Horse/Ride Surface` is opaque. The Wisp's shell is therefore drawn from the inside (its
+  faces look inward): the near half is culled, the far half glows behind the core and skull.
+* `GargoyleEnemy` folds the wings back by turning `Wing_L` +42° and `Wing_R` -42° round
+  Unity's up axis; the preview shows awake, folded (the concept's pose) and the statue.
+* Built and checked with Blender 5.3.0.
 
 ## Vision v1 ("surreal chess dream")
 
@@ -87,8 +123,8 @@ the lid meshes share the tile origin, including their local shader coordinates.
 
 ## Baked ambient occlusion (vertex colours)
 
-The knight, `SM_Tile_Soft`, both mimic families, the islands, the clouds and the level-map
-pieces carry baked AO in the vertex colour **`Col`**: RGB = AO (the same value in all three
+The knight, `SM_Tile_Soft`, both mimic families, the islands, the clouds, the level-map
+pieces and the seven enemies carry baked AO in the vertex colour **`Col`**: RGB = AO (the same value in all three
 channels, linear 0..1, 1 = open), A = 1. Unity multiplies the **albedo** by it, not the
 emission (the mimic's eye sits deep in the throat and must keep glowing).
 `horse_art.bake_ao()` casts deterministic cosine-weighted rays from every vertex, with a

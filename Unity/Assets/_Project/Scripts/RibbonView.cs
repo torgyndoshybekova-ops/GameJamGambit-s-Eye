@@ -526,6 +526,7 @@ namespace Horse.Gameplay
         readonly PlayableGraph knightGraph;
         readonly AnimationClipPlayable knightLandPlayable;
         readonly float knightLandLength;
+        readonly DiceHeroActor diceHero;
         bool knightLanding;
         float knightLandTime;
         float knightYaw = StartKnightYawDeg, knightTargetYaw = StartKnightYawDeg, knightYawVel;
@@ -1241,9 +1242,15 @@ namespace Horse.Gameplay
                 knightShadow.gameObject.AddComponent<MeshFilter>().sharedMesh = quad;
                 AddRenderer(knightShadow).sharedMaterial = knightShadowMat;
             }
+            diceHero = DiceHeroActor.Create(actor, ActiveHero.Key);
             GameObject knightPrefab = theme.horseModel ? theme.horseModel : (defaults ? defaults.horseModel : null);
             AnimationClip landClip = theme.knightLandClip ? theme.knightLandClip : (defaults ? defaults.knightLandClip : null);
-            if (knightPrefab)
+            if (diceHero != null)
+            {
+                knightVisual = diceHero.Root;
+                knightVisual.localRotation = Quaternion.Euler(0f, StartKnightYawDeg, 0f);
+            }
+            else if (knightPrefab)
             {
                 useArtKnight = true;
                 var model = Object.Instantiate(knightPrefab, actor);
@@ -1577,6 +1584,14 @@ namespace Horse.Gameplay
             if (belt) belt.gameObject.SetActive(visible);
         }
 
+        /// <summary>Class shown on the board: "" when the old knight is used.</summary>
+        public string HeroKey => diceHero != null ? diceHero.Key : "";
+
+        public void SetRollProgress(float progress) => diceHero?.Roll(progress);
+
+        /// <summary>World position of the top of tile (0,0): the parent for enemies follows it.</summary>
+        public Vector3 BoardOrigin => belt.TransformPoint(new Vector3(-centerColumn, 0f, 0f));
+
         public void SetKnightVisible(bool visible)
         {
             if (actor) actor.gameObject.SetActive(visible);
@@ -1587,7 +1602,7 @@ namespace Horse.Gameplay
         public TileMaterialPreset CurrentTilePreset =>
             tilePresets != null && tilePresets.Length > 0 ? tilePresets[activePresetIndex] : TileMaterialPreset.CreateJellyBoth();
 
-        static bool IsLightSquare(int row, int col) => ((row + col) & 1) != 0;
+        internal static bool IsLightSquare(int row, int col) => ((row + col) & 1) != 0;
 
         public void ApplyTilePreset(int index)
         {
@@ -1684,6 +1699,13 @@ namespace Horse.Gameplay
             int dc = to.Col - from.Col;
             int dr = to.Row - from.Row;
             if (dc == 0) return;
+            if (diceHero != null)
+            {
+                // The die rolls towards its face, so it must look exactly along the jump.
+                knightTargetYaw = Mathf.Atan2(dc, dr) * Mathf.Rad2Deg;
+                diceHero.BeginRoll();
+                return;
+            }
             // Turn toward the jump direction while keeping the knight's heroic profile readable to the 56 deg camera
             float absAngle = Mathf.Abs(dc) > Mathf.Abs(dr) ? 78f : 58f;
             knightTargetYaw = dc > 0 ? absAngle : -absAngle;
@@ -1709,6 +1731,7 @@ namespace Horse.Gameplay
             knightTiltDeg = 0f;
             if (knightVisual) knightVisual.localRotation = Quaternion.Euler(0f, knightYaw, 0f);
             if (knightGraph.IsValid()) EvaluateKnightLand(0f);
+            diceHero?.Idle();
             for (int i = 0; i < worldSparks.Length; i++)
             {
                 worldSparks[i].active = false;
@@ -2123,6 +2146,7 @@ namespace Horse.Gameplay
 
         public void TriggerKnightLand()
         {
+            diceHero?.Land();
             if (!useArtKnight || !knightGraph.IsValid()) return;
             knightLanding = true;
             knightLandTime = 0f;
@@ -2468,6 +2492,8 @@ namespace Horse.Gameplay
                 knightYaw = Mathf.SmoothDampAngle(knightYaw, knightTargetYaw, ref knightYawVel, KnightTurnSmoothTime, 900f, dt);
                 knightVisual.localRotation = Quaternion.Euler(knightTiltDeg, knightYaw, 0f);
             }
+
+            diceHero?.Tick(dt);
 
             // 0b. Animate 3D SM_Knight landing squash (A_Knight_Land on child SM_Knight_Body)
             if (knightLanding && knightGraph.IsValid())
@@ -2910,6 +2936,12 @@ namespace Horse.Gameplay
         public void Pose(float column, float row, float height, float squash, float scroll, float tiltDeg = 0f)
         {
             belt.localPosition = new Vector3(0, 0, -scroll);
+            if (diceHero != null)
+            {
+                height *= DiceHeroActor.HopScale; // a roll hops low, it does not leap
+                tiltDeg = 0f;
+                squash *= .5f;
+            }
             float x = column - centerColumn;
             actor.localPosition = new Vector3(x, height, row);
             float clampedSquash = Mathf.Clamp(squash, -.35f, .42f);
@@ -3251,6 +3283,7 @@ namespace Horse.Gameplay
         public void Dispose()
         {
             if (knightGraph.IsValid()) knightGraph.Destroy();
+            diceHero?.Dispose();
             for (int i = 0; i < mimicSlots.Length; i++)
                 mimicSlots[i]?.Dispose();
             if (belt) Object.Destroy(belt.gameObject);

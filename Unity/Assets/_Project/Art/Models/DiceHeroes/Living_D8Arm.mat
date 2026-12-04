@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Living_D8Arm
+  m_Shader: {fileID: 4800000, guid: e7d18297d5f74d74fa5cf982f231a889, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Currents: 0
+    - _Kind: 2
+    - _Seed: 8.5
+    - _Size: 1.6
+    - _Spec: 0
+    - _Speed: 0.075
+    - _Stars: 0
+    - _Width: 0
+    m_Colors:
+    - _C0: {r: 0.65882355, g: 0.10980392, b: 0.078431375, a: 1}
+    - _C1: {r: 0.8392157, g: 0.2, b: 0.13333334, a: 1}
+    - _M0: {r: 0.70980394, g: 0.078431375, b: 0.039215688, a: 1}
+    - _M1: {r: 0.93333334, g: 0.26666668, b: 0.0627451, a: 1}
+    - _M2: {r: 1, g: 0.5411765, b: 0.10980392, a: 1}
+    - _M3: {r: 1, g: 0.7882353, b: 0.3529412, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -52,12 +52,26 @@ EXPECT = {
     "SM_LevelIsland_Boss.fbx": ((300, 1000), ["SM_LevelIsland_Boss", "SM_LevelIsland_Boss_Socket_Number", "SM_LevelIsland_Boss_Socket_Star_1", "SM_LevelIsland_Boss_Socket_Star_2", "SM_LevelIsland_Boss_Socket_Star_3"], "base"),
     "SM_LevelPath.fbx": ((10, 200), ["SM_LevelPath"], "path"),
     "SM_Star.fbx": ((20, 200), ["SM_Star"], "centre"),
+    # enemies (Art/Scripts/SM_Enemy_<Name>.py): a root empty, the parts the game moves as children.
+    # 1490 = the 1500-triangle board budget less the contact-shadow quad the prefab adds.
+    "Enemies/SM_Enemy_Boggle.fbx": ((600, 1490), ["SM_Enemy_Boggle", "Body", "Pool", "Portal"], "cell"),
+    "Enemies/SM_Enemy_Quickling.fbx": ((600, 1490), ["SM_Enemy_Quickling", "Body", "Dagger_L", "Dagger_R",
+                                                     "Wake"], "cell"),
+    "Enemies/SM_Enemy_Magmin.fbx": ((600, 1490), ["SM_Enemy_Magmin", "Body", "Embers", "Burst"]
+                                    + ["Flame_%d" % i for i in range(1, 7)], "cell"),
+    "Enemies/SM_Enemy_MimicChest.fbx": ((600, 1490), ["SM_Enemy_MimicChest", "Body", "Lid", "Fangs", "Throat",
+                                                      "Tendril"], "cell"),
+    "Enemies/SM_Enemy_Darkling.fbx": ((600, 1490), ["SM_Enemy_Darkling", "Body", "Eyes", "Dagger"], "cell"),
+    "Enemies/SM_Enemy_Gargoyle.fbx": ((600, 1490), ["SM_Enemy_Gargoyle", "Body", "Wing_L", "Wing_R", "Eyes"], "cell"),
+    "Enemies/SM_Enemy_WillOWisp.fbx": ((600, 1490), ["SM_Enemy_WillOWisp", "Core", "Shell", "Face", "Wisps",
+                                                     "Arcs"], "hover"),
 }
+ENEMIES = [f for f in EXPECT if f.startswith("Enemies/")]
 # Files that must carry baked ambient occlusion in a vertex colour (RGB = AO, linear).
 AO_FILES = {"SM_Knight.fbx", "SM_Knight_Hero.fbx", "SM_Tile_Soft.fbx", "SM_Tile_Mimic.fbx", "SM_Tile_Mimic_Dream_Eyelid.fbx",
             "SM_Tile_Mimic_Dream_Maw.fbx", "SM_Island_01.fbx", "SM_Island_02.fbx", "SM_Island_03.fbx",
             "SM_Cloud_01.fbx", "SM_Cloud_02.fbx", "SM_Cloud_03.fbx", "SM_Cloud_04.fbx",
-            "SM_LevelIsland.fbx", "SM_LevelIsland_Boss.fbx", "SM_LevelPath.fbx", "SM_Star.fbx"}
+            "SM_LevelIsland.fbx", "SM_LevelIsland_Boss.fbx", "SM_LevelPath.fbx", "SM_Star.fbx", *ENEMIES}
 # Animated files: source .blend, take, objects that must carry keys, clip length, frames to compare.
 ANIMS = {
     "SM_Tile_Mimic.fbx": ("SM_Tile_Mimic.blend", "A_Mimic_Bite",
@@ -336,6 +350,9 @@ def main():
                   "deck top flush with the tiles (%.3f m)" % max(p.z for p in deck))
             check(lo.z < -1.0, "drop hangs below the deck (to %.2f m)" % lo.z)
             check(abs(lo.x + hi.x) < 0.02, "centred in X")
+        elif pivot == "hover":  # floats over its cell: nothing under it, the root still on the floor
+            check(lo.z > .25, "hovers, nothing under it (lowest point %.3f m)" % lo.z)
+            check(roots[0].matrix_world.translation.length < 1e-4, "root pivot on the floor centre")
         else:
             check(abs(lo.z) < 1e-3, "pivot at the bottom (min z = %.4f)" % lo.z)
         if pivot == "centre":
@@ -349,6 +366,9 @@ def main():
         elif pivot == "path":  # path segment: pivot at its start, 1 m toward -Y (Unity +Z)
             check(abs(lo.x + hi.x) < 0.02, "centred in X")
             check(abs(hi.y) < 1e-3 and abs(lo.y + 1.0) < 1e-3, "runs from y = 0 to -1 m (%.3f..%.3f)" % (lo.y, hi.y))
+        elif pivot in ("cell", "hover"):  # enemy: anything may stick out to one side, but not off the cell
+            reach = max(abs(lo.x), abs(hi.x), abs(lo.y), abs(hi.y))
+            check(reach <= .5 + 1e-3, "inside its 1 x 1 m cell (reach %.3f m)" % reach)
         elif pivot == "wall":
             check(abs(lo.x + hi.x) < 0.02, "centred in X")
             check(abs(hi.y) < 1e-3, "back of the mounting plate on y = 0 (wall plane)")
