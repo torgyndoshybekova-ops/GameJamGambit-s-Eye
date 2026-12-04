@@ -24,7 +24,7 @@ namespace Horse.Gameplay.Story
     public sealed class CampaignWalkthrough : MonoBehaviour
     {
         const float StallSeconds = 40f, TotalSeconds = 1800f, Step = .2f, ShotHoldSeconds = 1.5f;
-        const int MovesPerRun = 12;
+        const int MovesPerRun = 12, FinalMovesPerRun = 60;
 
         string reportPath, savePath, backupPath, shotsDir, pendingShot;
         float pendingSince;
@@ -37,6 +37,10 @@ namespace Horse.Gameplay.Story
         readonly HashSet<string> chapters = new();
         readonly Dictionary<string, int> taken = new(); // node/choice pairs and how often picked: explore like a player, don't loop
         int runs, auctions, alibis, cutscenes, nodes, moves;
+        // Субтитр Глаза и точки трещин: что видно на экране сборки.
+        string lastEyeShown = string.Empty;
+        int eyeLines, eyeMaxRenderedLines, finalRuns;
+        bool dotsSeenInBoss;
         CampaignDirector director;
 
         static readonly FieldInfo CurrentView = typeof(StoryNodeScreen).GetField("_currentView", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -131,6 +135,8 @@ namespace Horse.Gameplay.Story
             director.OnChapterStarted += c => { chapters.Add(c.ChapterId); Log("ГЛАВА " + c.ChapterId + " «" + c.Title + "»"); };
             director.OnCutsceneStarted += c => { cutscenes++; Log("катсцена началась: " + c); };
             director.OnBoardRunStarted += l => { runs++; moves = 0; Log("забег по доске: уровень " + l); };
+            director.OnFinalEyeRunStarted += () => { finalRuns++; moves = 0; Log("ФИНАЛЬНЫЙ ЗАБЕГ против Глаза"); };
+            director.OnFinalEyeRunFinished += won => Log("финальный забег окончен: " + (won ? "линза разбита → Алиби" : "линза выдержала"));
             director.OnRunRecorded += s => Log("забег записан: дистанция " + s.Distance + ", угадано Глазом " + s.Hits + ", промахов " + s.Misses + ", причина " + s.Reason);
             director.OnAuctionClosed += r => { auctions++; Log("аукцион закрыт: лотов " + r.Outcomes.Count + ", монет " + r.CoinsRemaining); };
             director.OnAlibiClosed += r => { alibis++; Log("дуэль Алиби закрыта: ответов " + r.AnsweredClaims + ", ошибок " + r.Mistakes); };
@@ -150,6 +156,7 @@ namespace Horse.Gameplay.Story
         void Drive()
         {
             if (!director || FindFirstObjectByType<GambitIntro>() || CutsceneLoaded()) return;
+            WatchEye();
 
             if (director.StartScreen && director.StartScreen.IsVisible)
             {
@@ -183,11 +190,36 @@ namespace Horse.Gameplay.Story
             if (alibi.IsOpen && Snap("07_alibi")) return;
             if (alibi.IsOpen) { AnswerAlibi(alibi); return; }
 
+            CampaignTrialPanels trial = director.TrialPanels;
+            if (trial && trial.IsOpen)
+            {
+                if (Snap("06b_trial")) return;
+                if (trial.CanClose) { Log("испытание пройдено → дальше"); trialActions = 0; trial.Close(); return; }
+                // «Свидетель» (глава III): открыть и рассказать показания по очереди; иначе обряд «Семь намерений».
+                if (director.State.CurrentNodeId == "chapter3.testimony")
+                {
+                    trial.SelectTestimony(trialActions++ % 7);
+                    trial.PublishTestimony();
+                }
+                else trial.RollIntention(trialActions++ % 2 == 0);
+                return;
+            }
+
+            if (director.IsEyeDefeatVisible)
+            {
+                if (Snap("05d_eye_defeat")) return;
+                Log("«Линза выдержала» → «Принять»");
+                director.AcceptEyeDefeatForWalk();
+                return;
+            }
+
             StoryRunScreen run = director.RunScreen;
             if (run && run.IsOpen)
             {
-                if (moves == 5 && Snap("05_board_run")) return;
-                if (moves++ < MovesPerRun) run.CaptureMove(moves * 7 + moves / 3);
+                bool final = director.IsFinalEyeRunActive;
+                if (moves == 5 && Snap(final ? "05b_final_run" : "05_board_run")) return;
+                if (final && director.EyeView && director.EyeView.Lens.Cracks >= 2 && Snap("05c_final_run_cracks")) return;
+                if (moves++ < (final ? FinalMovesPerRun : MovesPerRun)) run.CaptureMove(moves * 7 + moves / 3);
                 else run.CaptureQuit();
                 return;
             }
@@ -254,7 +286,7 @@ namespace Horse.Gameplay.Story
             Log("кадр " + name + ".tga");
         }
 
-        int alibiActions;
+        int alibiActions, trialActions;
         void AnswerAlibi(AlibiScreen alibi)
         {
             // Try every shared testimony card on the current claim, then move on; close after all claims.
@@ -269,6 +301,26 @@ namespace Horse.Gameplay.Story
             alibiActions++;
         }
 
+        /// <summary>Каждая новая реплика Глаза: текст, сколько строк нарисовано и видны ли 5 точек трещин.</summary>
+        void WatchEye()
+        {
+            var eye = director.EyeView;
+            if (!eye || !eye.IsOverlayVisible) return;
+            string shown = eye.SubtitleShown;
+            int lines = eye.SubtitleRenderedLines;
+            if (shown.Length == 0 || lines == 0 || shown == lastEyeShown) return; // ждём, пока Unity разложит текст
+            lastEyeShown = shown;
+            eyeLines++;
+            eyeMaxRenderedLines = Math.Max(eyeMaxRenderedLines, lines);
+            bool dots = eye.CrackDotsVisible;
+            bool final = director.IsFinalEyeRunActive;
+            if (dots && final) dotsSeenInBoss = true;
+            Log("Глаз (" + Screen.width + "×" + Screen.height + "): «" + shown.Replace("\n", " ⏎ ") + "» — строк " + lines +
+                (dots ? ", точки трещин " + eye.Lens.Cracks + "/" + Horse.Gameplay.Story.Eye.EyeLens.MaxCracks : ""));
+            if (lines > 2) Break("субтитр Глаза нарисован в " + lines + " строк(и): " + shown.Replace("\n", " ⏎ "));
+            if (dots && !final) Break("точки трещин видны вне финального забега Главы VI");
+        }
+
         static bool CutsceneLoaded()
         {
             for (int i = 0; i < SceneManager.sceneCount; i++)
@@ -279,6 +331,7 @@ namespace Horse.Gameplay.Story
         bool AnyScreenVisible() => director && ((director.StartScreen && director.StartScreen.IsVisible) || director.HeroSelect.IsVisible || director.StoryScreen.IsVisible ||
                                                 director.DossierScreen.IsVisible || director.EndingView.IsVisible ||
                                                 director.AuctionView.IsOpen || director.AlibiView.IsOpen ||
+                                                (director.TrialPanels && director.TrialPanels.IsOpen) || director.IsEyeDefeatVisible ||
                                                 (director.RunScreen && director.RunScreen.IsOpen));
 
         string Signature()
@@ -297,6 +350,8 @@ namespace Horse.Gameplay.Story
                 if (director.DossierScreen.IsVisible) b.Append(" · досье");
                 if (director.AuctionView.IsOpen) b.Append(" · аукцион ").Append(director.State.Coins);
                 if (director.AlibiView.IsOpen) b.Append(" · алиби ").Append(alibiActions);
+                if (director.TrialPanels && director.TrialPanels.IsOpen) b.Append(" · испытание ").Append(trialActions);
+                if (director.IsEyeDefeatVisible) b.Append(" · «Линза выдержала»");
                 if (director.RunScreen && director.RunScreen.IsOpen) b.Append(" · забег ход ").Append(moves);
                 if (director.EndingView.IsVisible) b.Append(" · финальные слайды ").Append(Time.frameCount / 30);
                 if (director.IsAwaitingBoardRun) b.Append(" · ждёт забег");
@@ -326,6 +381,8 @@ namespace Horse.Gameplay.Story
             b.Append("главы: ").Append(string.Join(", ", chapters)).Append('\n');
             b.Append("узлов с выбором: ").Append(nodes).Append(", забегов: ").Append(runs).Append(", аукционов: ").Append(auctions)
              .Append(", дуэлей Алиби: ").Append(alibis).Append(", катсцен: ").Append(cutscenes).Append('\n');
+            b.Append("реплик Глаза: ").Append(eyeLines).Append(", больше всего строк: ").Append(eyeMaxRenderedLines)
+             .Append(", финальных забегов: ").Append(finalRuns).Append(", точки трещин в финале: ").Append(dotsSeenInBoss ? "видны" : "не видели").Append('\n');
             b.Append("ошибок в логе: ").Append(errors.Count).Append('\n');
             foreach (string e in errors) b.Append("  ").Append(e).Append('\n');
             b.Append("обрывов: ").Append(breaks.Count).Append('\n');

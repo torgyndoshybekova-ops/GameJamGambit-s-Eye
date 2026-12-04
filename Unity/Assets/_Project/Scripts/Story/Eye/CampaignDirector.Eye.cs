@@ -95,6 +95,9 @@ namespace Horse.Gameplay.Story
             _fallbackRunScreen.OpenFinal(State, _eye.Memory.Profile.Clone());
         }
 
+        /// <summary>Автопроход: нажать «Принять» на экране «Линза выдержала».</summary>
+        internal void AcceptEyeDefeatForWalk() => AcceptEyeDefeat();
+
         private void ShowEyeDefeat()
         {
             _mechanicBusy = true;
