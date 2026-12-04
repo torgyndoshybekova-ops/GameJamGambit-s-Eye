@@ -159,7 +159,7 @@ namespace Horse.Gameplay.Descent
                 }
             }
             FallStrength = Mathf.Max(fall, Mathf.Clamp01(extraSpeed / 8f));
-            float speedScale = 1f + 11f * fall + extraSpeed;
+            float speedScale = 1f + 11f * fall + extraSpeed + endingSpeed;
 
             foreach (Layer layer in layers)
             {
@@ -494,12 +494,13 @@ namespace Horse.Gameplay.Descent
             foreach (Mote mote in motes)
             {
                 Vector3 p = mote.transform.localPosition;
-                p.y += mote.speed * dt * (1f + 5f * fall + extraSpeed);
+                p.y += mote.speed * dt * (1f + 5f * fall + extraSpeed + endingSpeed);
                 p.x += Mathf.Sin(clock * 1.3f + mote.phase) * dt * .25f;
                 if (p.y > Top) p.y = Bottom * .4f;
+                if (p.y < Bottom * .4f) p.y = Top;
                 p.x = Mathf.Clamp(p.x, -half, half);
                 mote.transform.localPosition = p;
-                float stretch = 1f + 9f * Mathf.Max(fall, Mathf.Clamp01(extraSpeed / 6f));
+                float stretch = 1f + 9f * Mathf.Max(fall, Mathf.Clamp01(Mathf.Max(extraSpeed, Mathf.Abs(endingSpeed)) / 6f));
                 mote.transform.localScale = new Vector3(mote.size, mote.size * stretch, mote.size);
             }
         }
@@ -717,13 +718,17 @@ namespace Horse.Gameplay.Descent
         // ---------------------------------------------------------------- endings
 
         EyeEnding ending;
-        float endingClock;
+        float endingClock, endingSpeed, endingDt;
+        readonly Quaternion[] heldPose = new Quaternion[7];
+        readonly bool[] held = new bool[7];
 
         /// <summary>The campaign's ending happens to the Eye itself (see EndingSlidesScreen). None returns it to normal.</summary>
         public void PlayEnding(EyeEnding next)
         {
             ending = next;
             endingClock = 0f;
+            endingSpeed = 0f;
+            for (int i = 0; i < held.Length; i++) held[i] = false;
             if (emberRoot) emberRoot.gameObject.SetActive(true);
             if (eyeBall) eyeBall.gameObject.SetActive(true);
             for (int i = 0; i < rings.Length; i++) if (rings[i]) rings[i].localScale = Vector3.one;
@@ -731,88 +736,157 @@ namespace Horse.Gameplay.Descent
 
         static float Stage(float from, float to, float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, t));
 
-        // Each ending is told in slow beats of a few seconds, one thing at a time, so it can be read while the caption
-        // is on screen: the player first sees the Eye change its look, then what happens to it.
+        // Each ending is a short story of three beats over about twelve seconds, one thing at a time, so it can be read
+        // while the caption is on screen. Key moments make a stone chime in the cave sound.
+        bool Passed(float at) => endingClock >= at && endingClock - endingDt < at;
+
+        static void Chime(float strength) => Horse.Gameplay.Story.StoryAmbience.Tick(strength);
+
         void ApplyEnding(float dt, Vector3 drift)
         {
             if (ending == EyeEnding.None) return;
+            endingDt = dt;
             endingClock += dt;
-            float k = Stage(0f, 4f, endingClock);
+            float t = endingClock;
             switch (ending)
             {
                 case EyeEnding.Watch:
-                    // Victory: the Eye only watches now. The rings slow down and settle into one calm halo that opens
-                    // wider ring by ring, the fire cools to gold, the slit opens into a round pupil, the sparks die out.
+                {
+                    // Victory, "the Eye no longer decides for you".
+                    // 1. Seven voices: the rings stop one by one, each with a chime and a small swell (0-3.5 s).
+                    // 2. The fire cools to gold, the slit opens into a round, calm pupil and the rings open into a wide
+                    //    halo that turns slowly; the sparks die out (3.5-8 s).
+                    // 3. The Eye closes its lid and sinks back: it only watches now, it no longer decides (8.5-11 s).
+                    float spread = Stage(3.5f, 8f, t);
                     for (int i = 0; i < rings.Length; i++)
                     {
                         if (!rings[i]) continue;
-                        float settle = Stage(.5f + i * .35f, 3.5f + i * .35f, endingClock);
-                        Quaternion calm = Quaternion.Euler(0f, 0f, clock * 4f * (i % 2 == 0 ? 1f : -1f) + ringTilt[i]);
+                        float stopAt = .4f + i * .45f;
+                        float settle = Stage(stopAt, stopAt + .7f, t);
+                        if (Passed(stopAt + .5f)) Chime(.45f);
+                        float swell = .14f * Mathf.Sin(Mathf.PI * Stage(stopAt + .3f, stopAt + 1f, t));
+                        Quaternion calm = Quaternion.Euler(0f, 0f, ringTilt[i] + clock * 3f * (i % 2 == 0 ? 1f : -1f));
                         rings[i].localRotation = Quaternion.Slerp(rings[i].localRotation, calm, settle);
-                        rings[i].localScale = Vector3.one * (1f + .16f * i * settle);
+                        rings[i].localScale = Vector3.one * (1f + swell + .2f * i * spread);
+                        rings[i].localPosition = Vector3.Lerp(rings[i].localPosition, drift, settle);
                     }
-                    pupil.localScale = new Vector3(Mathf.Lerp(1f, 2.4f, Stage(2f, 6f, endingClock)), Mathf.Lerp(1f, .55f, Stage(2f, 6f, endingClock)), 1f);
-                    if (eyeTint) eyeTint.color = Color.Lerp(eyeTint.color, new Color(.55f, .62f, .5f), Stage(1.5f, 6f, endingClock));
-                    if (emberRoot) emberRoot.gameObject.SetActive(endingClock < 4f);
+                    float cool = Stage(3.5f, 7.5f, t);
+                    iris.localPosition = Vector3.Lerp(iris.localPosition, Vector3.zero, cool);
+                    pupil.localScale = new Vector3(Mathf.Lerp(1f, 2.4f, cool), Mathf.Lerp(1f, .55f, cool), 1f);
+                    if (eyeTint) eyeTint.color = Color.Lerp(eyeTint.color, new Color(.66f, .6f, .4f), cool);
+                    if (emberRoot) emberRoot.gameObject.SetActive(t < 4.5f);
+                    float sleep = Stage(8.5f, 11f, t);
+                    if (sleep > 0f)
+                    {
+                        blinkTimer = 0f;
+                        blinkPhase = -1f;
+                        eyeBall.localScale = new Vector3(1f, Mathf.Lerp(1f, .05f, sleep), 1f);
+                        eye.localPosition += new Vector3(0f, -1.5f * sleep, 2f * sleep);
+                    }
+                    if (Passed(10.5f)) Chime(.8f);
                     break;
+                }
 
                 case EyeEnding.Shatter:
-                    // Victory at a price: the lens starts to tremble and grows white-hot over three seconds, breaks, and
-                    // the rings drift apart and sink slowly into the dark.
-                    float crack = Stage(1f, 4f, endingClock);
-                    eyeBall.localPosition = drift + new Vector3(Mathf.Sin(endingClock * 34f), Mathf.Cos(endingClock * 29f), 0f) * .14f * crack;
-                    if (eyeTint) eyeTint.color = Color.Lerp(eyeTint.color, Color.white * .9f, crack);
-                    if (endingClock > 4.2f)
+                {
+                    // Victory at a price, "Free Fall".
+                    // 1. The seven rolls break off mid-ring: the rings freeze one by one with a jolt, and the Eye
+                    //    darts around, looking for the roll that never comes (0-3 s).
+                    // 2. The lens trembles, grows white-hot, the slit tears wide open (3-6 s).
+                    // 3. It breaks. The rings drift apart and the heroes fall free through the shaft, the walls rushing
+                    //    past, until the fall slows into a quiet dark (6-13 s).
+                    for (int i = 0; i < rings.Length; i++)
                     {
-                        float after = endingClock - 4.2f;
-                        if (eyeBall.gameObject.activeSelf) { eyeBall.gameObject.SetActive(false); flare = 1f; }
+                        if (!rings[i]) continue;
+                        float freezeAt = .3f + i * .35f;
+                        if (t >= freezeAt && !held[i]) { held[i] = true; heldPose[i] = rings[i].localRotation; Chime(.6f); }
+                        if (held[i] && t < 6f)
+                        {
+                            float jolt = Mathf.Exp(-(t - freezeAt) * 9f);
+                            rings[i].localRotation = heldPose[i] * Quaternion.Euler(0f, 0f, 6f * jolt * Mathf.Sin((t - freezeAt) * 40f));
+                        }
+                    }
+                    if (t < 3f)
+                    {
+                        int look = (int)(t / .38f);
+                        var dart = new Vector2(Mathf.Sin(look * 12.9898f) * .3f, Mathf.Cos(look * 7.233f) * .18f);
+                        iris.localPosition = Vector3.Lerp(iris.localPosition,
+                            new Vector3(dart.x * LensWidth * .5f, dart.y * LensHeight * .5f, 0f), 1f - Mathf.Exp(-18f * dt));
+                    }
+                    float crack = Stage(3f, 6f, t);
+                    eyeBall.localPosition = drift + new Vector3(Mathf.Sin(t * 34f), Mathf.Cos(t * 29f), 0f) * .16f * crack;
+                    pupil.localScale = new Vector3(Mathf.Lerp(1f, 2.8f, crack), 1f + .2f * crack, 1f);
+                    if (eyeTint) eyeTint.color = Color.Lerp(eyeTint.color, Color.white * .9f, crack);
+                    if (Passed(6f)) { flare = 1f; Chime(1f); }
+                    if (t > 6f)
+                    {
+                        float after = t - 6f;
+                        if (eyeBall.gameObject.activeSelf) eyeBall.gameObject.SetActive(false);
                         for (int i = 0; i < rings.Length; i++)
                         {
                             if (!rings[i]) continue;
                             float a = i * Mathf.PI * 2f / rings.Length + .4f;
                             Vector3 away = new Vector3(Mathf.Cos(a), Mathf.Sin(a), -.4f) * (2.2f * after) + Vector3.down * (.9f * after * after);
                             rings[i].localPosition = drift + away;
-                            rings[i].localRotation *= Quaternion.Euler(dt * (30f + 8f * i), dt * (45f - 6f * i), 0f);
+                            rings[i].localRotation = heldPose[i] * Quaternion.Euler(after * (30f + 8f * i), after * (45f - 6f * i), 0f);
                         }
-                        if (emberRoot) emberRoot.gameObject.SetActive(after < 3f);
+                        if (emberRoot) emberRoot.gameObject.SetActive(after < 2.5f);
                     }
+                    endingSpeed = 10f * (Stage(6f, 7.2f, t) - Stage(9.5f, 13f, t));
                     break;
+                }
 
                 case EyeEnding.Cage:
-                    // Defeat: one by one the seven rings turn into upright bars and close into a cage around the Eye.
-                    // It is sealed again, still awake behind the bars, and the loop is ready to start over.
+                {
+                    // Defeat, "Seventh Turn": the loop closes again.
+                    // 1. One by one the rings turn upright into bars around the Eye, each with a clank (0-4 s).
+                    // 2. The cage makes one full turn, the seventh, and tightens; inside, the Eye burns angry red, the slit
+                    //    narrows, it is still awake (4-8 s).
+                    // 3. The loop starts over: the shaft rewinds upward to the top while the caged Eye dims (8.5-13 s).
+                    float turn = Stage(4f, 8f, t);
                     for (int i = 0; i < rings.Length; i++)
                     {
                         if (!rings[i]) continue;
-                        float close = Stage(.5f + i * .45f, 3f + i * .45f, endingClock);
-                        Quaternion bar = Quaternion.Euler(0f, i * 180f / rings.Length + clock * 3f, 0f);
+                        float closeAt = .4f + i * .45f;
+                        float close = Stage(closeAt, closeAt + 1.2f, t);
+                        if (Passed(closeAt + 1f)) Chime(.7f);
+                        Quaternion bar = Quaternion.Euler(0f, i * 180f / rings.Length + 360f * turn + clock * 2f, 0f);
                         rings[i].localRotation = Quaternion.Slerp(rings[i].localRotation, bar, close);
-                        rings[i].localScale = Vector3.one * Mathf.Lerp(1f, .92f, close);
+                        rings[i].localScale = Vector3.one * Mathf.Lerp(1f, .92f, close) * Mathf.Lerp(1f, .82f, turn);
                         rings[i].localPosition = Vector3.Lerp(rings[i].localPosition, drift, close);
                     }
-                    float dim = Stage(4f, 7f, endingClock);
-                    pupil.localScale = new Vector3(Mathf.Lerp(1f, .5f, dim), 1f, 1f);
-                    if (eyeTint) eyeTint.color = Color.Lerp(eyeTint.color, eyeTint.color * .45f, dim);
-                    if (emberRoot) emberRoot.gameObject.SetActive(endingClock < 5f);
+                    if (Passed(8f)) Chime(1f);
+                    pupil.localScale = new Vector3(Mathf.Lerp(1f, .4f, turn), 1f, 1f);
+                    float rage = turn * (1f - Stage(9f, 12f, t));
+                    if (eyeTint)
+                    {
+                        Color angry = new Color(.95f, .14f, .05f) * (.7f + .25f * Mathf.Sin(clock * 5f));
+                        Color target = Color.Lerp(eyeTint.color * .45f, angry, rage);
+                        eyeTint.color = Color.Lerp(eyeTint.color, target, Mathf.Max(turn, Stage(9f, 12f, t)));
+                    }
+                    if (emberRoot) emberRoot.gameObject.SetActive(t < 8f);
+                    endingSpeed = -8f * (Stage(8.5f, 9.8f, t) - Stage(11.5f, 13.5f, t));
                     break;
+                }
 
                 case EyeEnding.Triumph:
                 {
                     // Defeat: the Eye wins. Three beats. It stops and stares straight at you, without blinking. Then it
                     // rises up the shaft towards the heroes, burning red, its heart beating. Then its rings sweep out past
                     // the camera one after another: the Eye has closed around the heroes.
-                    float stare = Stage(0f, 2f, endingClock);
-                    float rise = Stage(2f, 7f, endingClock);
+                    float stare = Stage(0f, 2f, t);
+                    float rise = Stage(2f, 7f, t);
                     blinkTimer = 0f;
                     blinkPhase = -1f;
                     eyeBall.localScale = Vector3.one;
                     iris.localPosition = Vector3.Lerp(iris.localPosition, Vector3.zero, stare);
                     eye.localScale = Vector3.one * eyeScale * Mathf.Lerp(1f, 1.75f, rise);
                     eye.localPosition += new Vector3(0f, 1.2f * rise, -7f * rise);
-                    if (emberRoot) emberRoot.gameObject.SetActive(endingClock < 6f);
+                    if (emberRoot) emberRoot.gameObject.SetActive(t < 6f);
                     if (view) eye.rotation = Quaternion.LookRotation(eye.position - view.transform.position, view.transform.up);
-                    pupil.localScale = new Vector3(Mathf.Lerp(1f, .3f, Stage(1f, 5f, endingClock)), Mathf.Lerp(1f, 1.2f, rise), 1f);
-                    float beat = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(endingClock * 2.2f)), 10f) * rise;
+                    pupil.localScale = new Vector3(Mathf.Lerp(1f, .3f, Stage(1f, 5f, t)), Mathf.Lerp(1f, 1.2f, rise), 1f);
+                    float beat = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 2.2f)), 10f) * rise;
+                    if (rise > .1f && Passed(Mathf.Floor(t * 2.2f / (2f * Mathf.PI)) * 2f * Mathf.PI / 2.2f + Mathf.PI / 4.4f)) Chime(.5f * rise);
                     if (eyeTint)
                         eyeTint.color = Color.Lerp(eyeTint.color, new Color(.9f, .1f, .04f) * (.72f + .25f * beat), Mathf.Max(.35f * stare, rise));
                     for (int i = 0; i < rings.Length; i++)
@@ -821,7 +895,9 @@ namespace Horse.Gameplay.Descent
                         // The rings stop their tumbling and face you, then fly out past the camera one by one.
                         Quaternion still = Quaternion.Euler(0f, 0f, ringTilt[i] + clock * 2f * (i % 2 == 0 ? 1f : -1f));
                         rings[i].localRotation = Quaternion.Slerp(rings[i].localRotation, still, stare);
-                        float sweep = Stage(7f + i * .6f, 10f + i * .6f, endingClock);
+                        float sweepAt = 7f + i * .6f;
+                        if (Passed(sweepAt + 1.2f)) Chime(.8f);
+                        float sweep = Stage(sweepAt, sweepAt + 3f, t);
                         rings[i].localPosition = Vector3.Lerp(rings[i].localPosition, drift, stare) + new Vector3(0f, 0f, -12f * sweep);
                         rings[i].localScale = Vector3.one * (1f + 4.5f * sweep * sweep);
                     }
