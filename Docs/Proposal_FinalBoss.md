@@ -51,7 +51,7 @@ heart_vision → [boss_heart: Фаза 1 «Глаз» → Фаза 2 «Двой�
 
 ## 4. Как результат уходит в дуэль Алиби (без изменения механик)
 
-* Итог боя записывается обычным `StoryCampaignEntry.RecordRun(RunSummary)`:
+* Итог боя записывается обычным `CampaignDirector.RecordRun(RunSummary)`:
   * точность прогноза;
   * блефы;
   * серия.

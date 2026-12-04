@@ -32,7 +32,10 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d5ec4270b4675ce69a323f8cc6f455dc, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::Horse.Gameplay.Story.StoryCampaignEntry
+  m_EditorClassIdentifier: Assembly-CSharp::Horse.Gameplay.Story.CampaignDirector
+  auctionCatalog: {fileID: 4900000, guid: bfb12c091deb4c9e911b2ef04360975d, type: 3}
+  alibiCatalog: {fileID: 4900000, guid: 3e4d22cf883f419ca81b8761d5a5d269, type: 3}
+  testimonyCatalog: {fileID: 4900000, guid: 3078a121f6384fcfbdf57b3aed638cf1, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

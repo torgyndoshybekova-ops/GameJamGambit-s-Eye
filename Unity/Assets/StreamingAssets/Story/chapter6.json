@@ -1,0 +1,2684 @@
+{
+  "formatVersion": 1,
+  "chapterId": "chapter6",
+  "chapterNumber": 6,
+  "title": "Глава VI — Последний бросок",
+  "entryNodeId": "chapter6.entry",
+  "nodes": [
+    {
+      "id": "chapter6.decision",
+      "kind": "dialogue",
+      "title": "Чьё решение",
+      "lines": [
+        {
+          "speaker": "Воин",
+          "text": "Рычаг у меня. Если мы запечатаем его сейчас, я останусь держать вместе с тобой.",
+          "portrait": "Fighter"
+        },
+        {
+          "speaker": "Чародей",
+          "text": "Если разобьём линзу, кольца разойдутся. Выходим все, и Глаз может выйти следом.",
+          "portrait": "Sorcerer"
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "Третий путь есть в формуле. Каждый из нас объявляет своё намерение и бросает. Нужны опубликованные свидетельства, люди, готовые держаться вместе, и успешная сверка утверждений Глаза.",
+          "portrait": "Wizard"
+        }
+      ],
+      "choices": [
+        {
+          "id": "seal",
+          "text": "Повторить запечатывание",
+          "effects": [
+            {
+              "type": "endingChoice",
+              "choice": "SealAgain"
+            }
+          ],
+          "nextNodeId": "ending.seventh_loop"
+        },
+        {
+          "id": "break",
+          "text": "Разбить Сердце",
+          "effects": [
+            {
+              "type": "endingChoice",
+              "choice": "ShatterHeart"
+            }
+          ],
+          "nextNodeId": "ending.free_fall"
+        },
+        {
+          "id": "rewrite",
+          "text": "Изменить условие обряда",
+          "effects": [],
+          "nextNodeId": "chapter6.shared_consent",
+          "conditions": {
+            "minTestimonyCards": 4,
+            "minUnity": 40,
+            "requireAlibiContradiction": true,
+            "lockedReason": "Нужны четыре общих свидетельства и найденное противоречие в Алиби."
+          }
+        },
+        {
+          "id": "yield",
+          "text": "Доверить исход Глазу и отдать ему следующий бросок",
+          "effects": [
+            {
+              "type": "removeClue",
+              "id": "clue.gate_refrain"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.broken_prediction"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.names_wall"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.upward_tracks"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.shield_notches"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.guarding_roots"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.roots_point_to_heart"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.algorithm_probability"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.fresco_piece"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.future_dates"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.repeated_phrase"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.unsigned_pact"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.second_breath"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.market_previous_visit"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.medallion_imprint"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.song_six_notes"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.saved_archive"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.ring_delay"
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.shared_consent"
+            },
+            {
+              "type": "unity",
+              "delta": -100
+            },
+            {
+              "type": "madness",
+              "hero": "All",
+              "delta": 100
+            },
+            {
+              "type": "endingChoice",
+              "choice": "SealAgain"
+            }
+          ],
+          "nextNodeId": "ending.perfect_roll",
+          "conditions": {
+            "requiredFlags": [
+              "archive_state.destroyed",
+              "relied_on_eye.prologue.gate",
+              "relied_on_eye.chapter1.algorithm"
+            ],
+            "forbiddenFlags": [
+              "alibi_contradiction_found"
+            ],
+            "lockedBehavior": "hide"
+          },
+          "hint": "Глаз стирает ваши улики и берёт под контроль бросок капитана."
+        }
+      ]
+    },
+    {
+      "id": "chapter6.shared_consent",
+      "kind": "dialogue",
+      "title": "Строка, которую вырезали",
+      "lines": [
+        {
+          "speaker": "Бард",
+          "text": "По картам слышно одно и то же в разных местах. Семь подтверждений. Седьмое вступило после остальных.",
+          "portrait": "Bard"
+        },
+        {
+          "speaker": "Воин",
+          "text": "Я решил, что держу рычаг по твоему приказу. Теперь помню, что я сам дал согласие.",
+          "portrait": "Fighter"
+        },
+        {
+          "speaker": "{captain}",
+          "text": "Я всё равно закрыл печать. Даже если тогда согласились все, этот выбор был и моим.",
+          "portrait": "Captain"
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Если согласились все, некому исправлять ошибку.",
+          "portrait": "D100"
+        },
+        {
+          "speaker": "Бард",
+          "text": "Мы помним, что сделали. Сейчас каждый сможет сказать, чего хочет.",
+          "portrait": "Bard"
+        }
+      ],
+      "choices": [
+        {
+          "id": "begin",
+          "text": "Объявить намерения по очереди",
+          "effects": [
+            {
+              "type": "addClue",
+              "id": "clue.shared_consent",
+              "title": "Семь подтверждений",
+              "description": "Команда восстановила вырезанный момент согласия по общим свидетельствам."
+            }
+          ],
+          "nextNodeId": "chapter6.intent.warrior"
+        }
+      ]
+    },
+    {
+      "id": "chapter6.intent.warrior",
+      "kind": "dialogue",
+      "title": "Намерение — Воин",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "«Я был у рычага. Признаю свой выбор и останусь рядом с капитаном.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.warrior.first",
+              "value": true
+            }
+          ],
+          "hint": "Я был у рычага. Признаю свой выбор и останусь рядом с капитаном.",
+          "roll": {
+            "hero": "Fighter",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Воин"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warrior",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.bard"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warrior",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.bard"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warrior",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.bard"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warrior",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.bard"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warrior",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.bard"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warrior",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.bard"
+            }
+          }
+        },
+        {
+          "id": "second",
+          "text": "«Я расскажу, что сделал у рычага, и позволю остальным рассказать своё.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.warrior.second",
+              "value": true
+            }
+          ],
+          "hint": "Я расскажу, что сделал у рычага, и позволю остальным рассказать своё.",
+          "roll": {
+            "hero": "Fighter",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Воин"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warrior",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.bard"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warrior",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.bard"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warrior",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.bard"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warrior",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.bard"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warrior",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.bard"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warrior",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.bard"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter6.intent.bard",
+      "kind": "dialogue",
+      "title": "Намерение — Бард",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "«Я оставлю в песне место для каждой строки.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.bard.first",
+              "value": true
+            }
+          ],
+          "hint": "Я оставлю в песне место для каждой строки.",
+          "roll": {
+            "hero": "Bard",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Бард"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Bard",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.bard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.wizard"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Bard",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.bard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.wizard"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Bard",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.bard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.wizard"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.bard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.wizard"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.bard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.wizard"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.bard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.wizard"
+            }
+          }
+        },
+        {
+          "id": "second",
+          "text": "«Я верну седьмое имя, а остальные допоют свои строки.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.bard.second",
+              "value": true
+            }
+          ],
+          "hint": "Я верну седьмое имя, а остальные допоют свои строки.",
+          "roll": {
+            "hero": "Bard",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Бард"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Bard",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.bard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.wizard"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Bard",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.bard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.wizard"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Bard",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.bard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.wizard"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.bard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.wizard"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.bard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.wizard"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.bard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.wizard"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter6.intent.wizard",
+      "kind": "dialogue",
+      "title": "Намерение — Волшебник",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "«Пусть формула хранит исход после броска. До него мы решаем сами.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.wizard.first",
+              "value": true
+            }
+          ],
+          "hint": "Пусть формула хранит исход после броска. До него мы решаем сами.",
+          "roll": {
+            "hero": "Wizard",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Волшебник"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Wizard",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.wizard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.druid"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Wizard",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.wizard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.druid"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Wizard",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.wizard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.druid"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.wizard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.druid"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.wizard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.druid"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.wizard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.druid"
+            }
+          }
+        },
+        {
+          "id": "second",
+          "text": "«Я прочту правило вслух, чтобы каждый мог его изменить.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.wizard.second",
+              "value": true
+            }
+          ],
+          "hint": "Я прочту правило вслух, чтобы каждый мог его изменить.",
+          "roll": {
+            "hero": "Wizard",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Волшебник"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Wizard",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.wizard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.druid"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Wizard",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.wizard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.druid"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Wizard",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.wizard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.druid"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.wizard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.druid"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.wizard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.druid"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.wizard",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.druid"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter6.intent.druid",
+      "kind": "dialogue",
+      "title": "Намерение — Друид",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "«Те, кто устал от повторения, смогут уйти.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.druid.first",
+              "value": true
+            }
+          ],
+          "hint": "Те, кто устал от повторения, смогут уйти.",
+          "roll": {
+            "hero": "Druid",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Друид"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.druid",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.warlock"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.druid",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.warlock"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.druid",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.warlock"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.druid",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.warlock"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.druid",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.warlock"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.druid",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.warlock"
+            }
+          }
+        },
+        {
+          "id": "second",
+          "text": "«Пусть у тех, кто сохранится, останется место у новой печати.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.druid.second",
+              "value": true
+            }
+          ],
+          "hint": "Пусть у тех, кто сохранится, останется место у новой печати.",
+          "roll": {
+            "hero": "Druid",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Друид"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.druid",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.warlock"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.druid",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.warlock"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.druid",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.warlock"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.druid",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.warlock"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.druid",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.warlock"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.druid",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.warlock"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter6.intent.warlock",
+      "kind": "dialogue",
+      "title": "Намерение — Колдун",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "«Пусть покровитель останется голосом, который может возразить Глазу.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.warlock.first",
+              "value": true
+            }
+          ],
+          "hint": "Пусть покровитель останется голосом, который может возразить Глазу.",
+          "roll": {
+            "hero": "Warlock",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Колдун"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warlock",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.ranger"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warlock",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.ranger"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warlock",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.ranger"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warlock",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.ranger"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warlock",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.ranger"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warlock",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.ranger"
+            }
+          }
+        },
+        {
+          "id": "second",
+          "text": "«Пусть он говорит собственным голосом, когда перестанут вращаться кольца.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.warlock.second",
+              "value": true
+            }
+          ],
+          "hint": "Пусть он говорит собственным голосом, когда перестанут вращаться кольца.",
+          "roll": {
+            "hero": "Warlock",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Колдун"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warlock",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.ranger"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warlock",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.ranger"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warlock",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.ranger"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warlock",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.ranger"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warlock",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.ranger"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.warlock",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.ranger"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter6.intent.ranger",
+      "kind": "dialogue",
+      "title": "Намерение — Следопыт",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "«Я оставлю пустой участок пути тому, кто пойдёт следом.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.ranger.first",
+              "value": true
+            }
+          ],
+          "hint": "Я оставлю пустой участок пути тому, кто пойдёт следом.",
+          "roll": {
+            "hero": "Ranger",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Следопыт"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.ranger",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.sorcerer"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.ranger",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.sorcerer"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.ranger",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.sorcerer"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.ranger",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.sorcerer"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.ranger",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.sorcerer"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.ranger",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.sorcerer"
+            }
+          }
+        },
+        {
+          "id": "second",
+          "text": "«Пусть каждый услышит, где началась и где закончилась наша дорога.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.ranger.second",
+              "value": true
+            }
+          ],
+          "hint": "Пусть каждый услышит, где началась и где закончилась наша дорога.",
+          "roll": {
+            "hero": "Ranger",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Следопыт"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.ranger",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.sorcerer"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.ranger",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.sorcerer"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.ranger",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.sorcerer"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.ranger",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.sorcerer"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.ranger",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.sorcerer"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.ranger",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.intent.sorcerer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter6.intent.sorcerer",
+      "kind": "dialogue",
+      "title": "Намерение — Чародей",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "«Я отпущу обод, когда остальные будут готовы его принять.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.sorcerer.first",
+              "value": true
+            }
+          ],
+          "hint": "Я отпущу обод, когда остальные будут готовы его принять.",
+          "roll": {
+            "hero": "Sorcerer",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Чародей"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Sorcerer",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.sorcerer",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.release"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Sorcerer",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.sorcerer",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.release"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Sorcerer",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.sorcerer",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.release"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.sorcerer",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.release"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.sorcerer",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.release"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.sorcerer",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.release"
+            }
+          }
+        },
+        {
+          "id": "second",
+          "text": "«Я доверю свой вес семи броскам и шагну от обода.» — бросить D20",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "intent.sorcerer.second",
+              "value": true
+            }
+          ],
+          "hint": "Я доверю свой вес семи броскам и шагну от обода.",
+          "roll": {
+            "hero": "Sorcerer",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Открытый бросок — Чародей"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Sorcerer",
+                  "delta": 10
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.sorcerer",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.release"
+            },
+            "fail": {
+              "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Sorcerer",
+                  "delta": 7
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.sorcerer",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.release"
+            },
+            "cost": {
+              "text": "Кольцо принимает слова и медленно встаёт на место.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Sorcerer",
+                  "delta": 4
+                },
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.sorcerer",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.release"
+            },
+            "success": {
+              "text": "Руна загорается только после остановки кости.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.sorcerer",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.release"
+            },
+            "high": {
+              "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.sorcerer",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.release"
+            },
+            "crit": {
+              "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "ritual_throws.sorcerer",
+                  "value": true
+                }
+              ],
+              "nextNodeId": "chapter6.release"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter6.release",
+      "kind": "dialogue",
+      "title": "Память, которую унесут",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я могу сохранить ваши воспоминания. Семь бросков я уже записал.",
+          "portrait": "D100"
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "Мы договоримся о том, что каждый возьмёт с собой. Выбрать за другого нельзя.",
+          "portrait": "Ranger"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "В последний раз звучит песня. Каждый напевает своё имя и называет воспоминание, которое хочет сохранить."
+        }
+      ],
+      "choices": [
+        {
+          "id": "accept",
+          "text": "Оставить Глазу свидетельство и отпустить остальные воспоминания",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "memory_choice.individual",
+              "value": true
+            },
+            {
+              "type": "endingChoice",
+              "choice": "WitnessPact"
+            }
+          ],
+          "nextNodeId": "ending.witness"
+        }
+      ]
+    },
+    {
+      "id": "ending.seventh_loop",
+      "kind": "ending",
+      "title": "Седьмой виток",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "За печатью Глаз закрывается. Семеро снова приходят в себя на каменных ступенях. На этот раз они помнят, откуда поднялись."
+        },
+        {
+          "speaker": "{captain}",
+          "text": "Я закрыл рычаг. Вы слышали это раньше. Теперь я сам вам говорю.",
+          "portrait": "Captain"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "В воротах семь гнёзд. Камень всё ещё ждёт."
+        }
+      ],
+      "choices": [],
+      "endingSlides": "ending.seventh_loop"
+    },
+    {
+      "id": "ending.free_fall",
+      "kind": "ending",
+      "title": "Свободное падение",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Семь колец расходятся. Из расколотой линзы поднимаются семь отпечатков и исчезают на рассвете."
+        },
+        {
+          "speaker": "Друид",
+          "text": "Слышите? Корни больше не зовут никого по имени.",
+          "portrait": "Druid"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "На внешней дороге вспыхивает синее пламя. Кто-то проходит мимо факела, и света позади него не становится меньше."
+        }
+      ],
+      "choices": [],
+      "endingSlides": "ending.free_fall"
+    },
+    {
+      "id": "ending.witness",
+      "kind": "ending",
+      "title": "Свидетель",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Глаз ждёт, пока остановится седьмая кость. Только тогда на кольце появляется число."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Записано. Вы можете уходить.",
+          "portrait": "D100"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "К рассвету каждый уносит выбранное воспоминание. Семь следов на лестнице больше никто не повторяет."
+        }
+      ],
+      "choices": [],
+      "endingSlides": "ending.witness"
+    },
+    {
+      "id": "ending.perfect_roll",
+      "kind": "ending",
+      "title": "Идеальный бросок",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Позволь мне. Я помню, чем заканчивается каждый твой бросок.",
+          "portrait": "D100"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "Линза произносит ответ за капитана. Идеальное число появляется на ободе, пока кость ещё падает. Кольца сдвигаются к знакомой позиции."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "В этот раз бросьте иначе.",
+          "portrait": "D100"
+        }
+      ],
+      "choices": [],
+      "endingSlides": "ending.perfect_roll"
+    },
+    {
+      "id": "chapter6.entry",
+      "title": "Алиби",
+      "kind": "alibi",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Спасти внешний мир или спасти себя. Прежний выбор. Пусть решает капитан.",
+          "portrait": "D100"
+        },
+        {
+          "speaker": "{captain}",
+          "text": "Я закрыл печать в первый раз. Если помним по-разному, сейчас сравним всё, что знаем.",
+          "portrait": "Captain"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "На ободе загорается слово «Алиби». Рядом проступают пустые места для двух доказательств. Команда начинает сверку с утверждениями Глаза."
+        },
+        {
+          "text": "Линза поворачивается к капитану. «Я назову три вещи, которые вы уже решили. Хотите спорить — покажите, откуда вы это знаете». Перед вами три пустых углубления для улик."
+        }
+      ],
+      "nextNodeId": "alibi.claim.1"
+    },
+    {
+      "id": "alibi.claim.1",
+      "title": "Утверждение Глаза",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Вы здесь впервые. По этой лестнице до вас поднимался только капитан."
+        }
+      ],
+      "onEnter": [
+        {
+          "type": "recordAlibi",
+          "id": "alibi.prior_visit",
+          "claim": "Вы здесь впервые. По этой лестнице до вас поднимался только капитан.",
+          "alibiTag": "alibi.prior_visit"
+        }
+      ],
+      "choices": [
+        {
+          "id": "0",
+          "text": "Сопоставить улики",
+          "nextNodeId": "alibi.claim.1.proofs.0"
+        },
+        {
+          "id": "1",
+          "text": "Другие сопоставления",
+          "nextNodeId": "alibi.claim.1.proofs.1"
+        },
+        {
+          "id": "pass",
+          "text": "Пропустить утверждение",
+          "nextNodeId": "alibi.claim.1.pass"
+        }
+      ]
+    },
+    {
+      "id": "alibi.claim.1.reply.0.0",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Следопыт показывает семь старых отпечатков, у каждого свой скол. Их оставили до нынешнего спуска. Один капитан не оставил бы семь разных следов."
+        }
+      ],
+      "nextNodeId": "alibi.claim.2"
+    },
+    {
+      "id": "alibi.claim.1.reply.0.1",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "В записях отмечены семеро. Следы семерых совпадают со следами команды. Отметки сделаны до нынешнего спуска."
+        }
+      ],
+      "nextNodeId": "alibi.claim.2"
+    },
+    {
+      "id": "alibi.claim.1.reply.0.2",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "На медальоне семь отметок разными руками. На старой лестнице семь следов, и каждый совпадает с гранью одного из нас."
+        }
+      ],
+      "nextNodeId": "alibi.claim.2"
+    },
+    {
+      "id": "alibi.claim.1.proofs.0",
+      "title": "Доказательства",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Предъявите два собранных доказательства."
+        }
+      ],
+      "choices": [
+        {
+          "id": "0",
+          "text": "Семь следов вверх + Следы вверх",
+          "nextNodeId": "alibi.claim.1.reply.0.0",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.1.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [
+              "clue.upward_tracks"
+            ],
+            "requiredFlags": [
+              "card.ranger"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "1",
+          "text": "Семь следов вверх + Записи Лазарета",
+          "nextNodeId": "alibi.claim.1.reply.0.1",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.1.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [
+              "clue.saved_archive"
+            ],
+            "requiredFlags": [
+              "card.ranger"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "2",
+          "text": "Семь следов вверх + Медальон капитана",
+          "nextNodeId": "alibi.claim.1.reply.0.2",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.1.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [],
+            "requiredFlags": [
+              "card.ranger",
+              "auction.won.lot.captain_medallion"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "К утверждению",
+          "nextNodeId": "alibi.claim.1"
+        }
+      ]
+    },
+    {
+      "id": "alibi.claim.1.reply.1.0",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Запись датирована завтрашним днём, а корни хранят воспоминания тех же людей после смерти. Значит, здесь уже разыгрывалось то, что для нас пока впереди."
+        }
+      ],
+      "nextNodeId": "alibi.claim.2"
+    },
+    {
+      "id": "alibi.claim.1.reply.1.1",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "У колец уже стояли семь героев. Их отметки совпадают с семью именами, выбитыми ещё до нашего спуска."
+        }
+      ],
+      "nextNodeId": "alibi.claim.2"
+    },
+    {
+      "id": "alibi.claim.1.proofs.1",
+      "title": "Доказательства",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Предъявите два собранных доказательства."
+        }
+      ],
+      "choices": [
+        {
+          "id": "0",
+          "text": "Корни вокруг Сердца + Завтрашняя дата",
+          "nextNodeId": "alibi.claim.1.reply.1.0",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.1.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [
+              "clue.future_dates"
+            ],
+            "requiredFlags": [
+              "card.druid"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "1",
+          "text": "Число после броска + Семь имён",
+          "nextNodeId": "alibi.claim.1.reply.1.1",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.1.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [
+              "clue.names_wall"
+            ],
+            "requiredFlags": [
+              "card.sorcerer"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "К утверждению",
+          "nextNodeId": "alibi.claim.1"
+        }
+      ]
+    },
+    {
+      "id": "alibi.claim.1.pass",
+      "title": "Ответ Глаза",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Линза сжимается. «Вы рассказываете о том, чего ещё не было»."
+        }
+      ],
+      "nextNodeId": "alibi.claim.2"
+    },
+    {
+      "id": "alibi.claim.2",
+      "title": "Утверждение Глаза",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Капитан запечатал Сердце против вашей воли. Сигнала от команды не было."
+        }
+      ],
+      "onEnter": [
+        {
+          "type": "recordAlibi",
+          "id": "alibi.sole_responsibility",
+          "claim": "Капитан запечатал Сердце против вашей воли. Сигнала от команды не было.",
+          "alibiTag": "alibi.sole_responsibility"
+        }
+      ],
+      "choices": [
+        {
+          "id": "0",
+          "text": "Сопоставить улики",
+          "nextNodeId": "alibi.claim.2.proofs.0"
+        },
+        {
+          "id": "1",
+          "text": "Другие сопоставления",
+          "nextNodeId": "alibi.claim.2.proofs.1"
+        },
+        {
+          "id": "pass",
+          "text": "Пропустить утверждение",
+          "nextNodeId": "alibi.claim.2.pass"
+        }
+      ]
+    },
+    {
+      "id": "alibi.claim.2.reply.0.0",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Бард помнит семь нот. Воин помнит, что ждал их, прежде чем повернуть щит. Капитан принял решение и закрыл печать после сигнала команды."
+        }
+      ],
+      "nextNodeId": "alibi.claim.3"
+    },
+    {
+      "id": "alibi.claim.2.reply.0.1",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Семь отметок на крышке совпадают с порядком нот. У сигнала был седьмой голос, пропавший из рассказа Глаза."
+        }
+      ],
+      "nextNodeId": "alibi.claim.3"
+    },
+    {
+      "id": "alibi.claim.2.reply.0.2",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Бард воспроизводит сигнал. На странице перед вырванным листом сохранилась последовательность из семи нот. Последняя зачёркнута тем же знаком, которым Глаз оборвал мелодию в видении."
+        }
+      ],
+      "nextNodeId": "alibi.claim.3"
+    },
+    {
+      "id": "alibi.claim.2.proofs.0",
+      "title": "Доказательства",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Предъявите два собранных доказательства."
+        }
+      ],
+      "choices": [
+        {
+          "id": "0",
+          "text": "Седьмая нота + Щит на рычаге",
+          "nextNodeId": "alibi.claim.2.reply.0.0",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.2.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [],
+            "requiredFlags": [
+              "card.bard",
+              "card.warrior"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "1",
+          "text": "Седьмая нота + Медальон капитана",
+          "nextNodeId": "alibi.claim.2.reply.0.1",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.2.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [],
+            "requiredFlags": [
+              "card.bard",
+              "auction.won.lot.captain_medallion"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "2",
+          "text": "Седьмая нота + Записи Лазарета",
+          "nextNodeId": "alibi.claim.2.reply.0.2",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.2.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [
+              "clue.saved_archive"
+            ],
+            "requiredFlags": [
+              "card.bard"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "К утверждению",
+          "nextNodeId": "alibi.claim.2"
+        }
+      ]
+    },
+    {
+      "id": "alibi.claim.2.reply.1.0",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "В уцелевшей описи отмечено положение щита и момент подачи сигнала. Воин повернул рычаг только после него. Записи не дают права назвать капитана единственным участником."
+        }
+      ],
+      "nextNodeId": "alibi.claim.3"
+    },
+    {
+      "id": "alibi.claim.2.reply.1.1",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Бард помнит седьмую ноту. Чародей видел всех семерых у колец. Сигнал мог прозвучать только с участием команды."
+        }
+      ],
+      "nextNodeId": "alibi.claim.3"
+    },
+    {
+      "id": "alibi.claim.2.proofs.1",
+      "title": "Доказательства",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Предъявите два собранных доказательства."
+        }
+      ],
+      "choices": [
+        {
+          "id": "0",
+          "text": "Щит на рычаге + Записи Лазарета",
+          "nextNodeId": "alibi.claim.2.reply.1.0",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.2.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [
+              "clue.saved_archive"
+            ],
+            "requiredFlags": [
+              "card.warrior"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "1",
+          "text": "Седьмая нота + Число после броска",
+          "nextNodeId": "alibi.claim.2.reply.1.1",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.2.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [],
+            "requiredFlags": [
+              "card.bard",
+              "card.sorcerer"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "К утверждению",
+          "nextNodeId": "alibi.claim.2"
+        }
+      ]
+    },
+    {
+      "id": "alibi.claim.2.pass",
+      "title": "Ответ Глаза",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Глаз повторяет последнюю фразу голосом капитана. Остальные голоса исчезают."
+        }
+      ],
+      "nextNodeId": "alibi.claim.3"
+    },
+    {
+      "id": "alibi.claim.3",
+      "title": "Утверждение Глаза",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Я вычислил последний бросок. Ни один из вас не может изменить его. Поэтому я могу решить за всех."
+        }
+      ],
+      "onEnter": [
+        {
+          "type": "recordAlibi",
+          "id": "alibi.fixed_future",
+          "claim": "Я вычислил последний бросок. Ни один из вас не может изменить его. Поэтому я могу решить за всех.",
+          "alibiTag": "alibi.fixed_future"
+        }
+      ],
+      "choices": [
+        {
+          "id": "0",
+          "text": "Сопоставить улики",
+          "nextNodeId": "alibi.claim.3.proofs.0"
+        },
+        {
+          "id": "1",
+          "text": "Другие сопоставления",
+          "nextNodeId": "alibi.claim.3.proofs.1"
+        },
+        {
+          "id": "pass",
+          "text": "Пропустить утверждение",
+          "nextNodeId": "alibi.claim.3.pass"
+        }
+      ]
+    },
+    {
+      "id": "alibi.claim.3.reply.0.0",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Волшебник находит в формуле число восемнадцать. Чародей ставит рядом фактическую шестёрку. Прогноз не сошёлся, а разница осталась в рунах."
+        }
+      ],
+      "nextNodeId": "alibi.result"
+    },
+    {
+      "id": "alibi.claim.3.reply.0.1",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Формула оставляет несколько исходов. Строка о сомнении в договоре показывает, что систему изначально заставили учитывать собственную ошибку."
+        }
+      ],
+      "nextNodeId": "alibi.result"
+    },
+    {
+      "id": "alibi.claim.3.reply.0.2",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Один вход в формуле всегда подставляет одну и ту же реплику. Глаз снова и снова считает знакомый ответ. Стоит изменить условие, и расчёт даёт несколько исходов."
+        }
+      ],
+      "nextNodeId": "alibi.result"
+    },
+    {
+      "id": "alibi.claim.3.proofs.0",
+      "title": "Доказательства",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Предъявите два собранных доказательства."
+        }
+      ],
+      "choices": [
+        {
+          "id": "0",
+          "text": "Поправка на сомнение + Число после броска",
+          "nextNodeId": "alibi.claim.3.reply.0.0",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.3.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [],
+            "requiredFlags": [
+              "card.wizard",
+              "card.sorcerer"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "1",
+          "text": "Поправка на сомнение + Сколотая грань",
+          "nextNodeId": "alibi.claim.3.reply.0.1",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.3.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [],
+            "requiredFlags": [
+              "card.wizard",
+              "card.warlock"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "2",
+          "text": "Поправка на сомнение + Повтор реплики",
+          "nextNodeId": "alibi.claim.3.reply.0.2",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.3.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [
+              "clue.repeated_phrase"
+            ],
+            "requiredFlags": [
+              "card.wizard"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "К утверждению",
+          "nextNodeId": "alibi.claim.3"
+        }
+      ]
+    },
+    {
+      "id": "alibi.claim.3.reply.1.0",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Глаз повторил свою фразу слово в слово. Чародей произнёс её вместе с ним, а затем показал число, которого не оказалось в прогнозе."
+        }
+      ],
+      "nextNodeId": "alibi.result"
+    },
+    {
+      "id": "alibi.claim.3.reply.1.1",
+      "title": "Опровержение",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Покровитель помнит приказ про восемнадцать. Чародей помнит, как легла шестёрка. Глаз сохранил для себя прежнее число даже после броска."
+        }
+      ],
+      "nextNodeId": "alibi.result"
+    },
+    {
+      "id": "alibi.claim.3.proofs.1",
+      "title": "Доказательства",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Предъявите два собранных доказательства."
+        }
+      ],
+      "choices": [
+        {
+          "id": "0",
+          "text": "Число после броска + Повтор реплики",
+          "nextNodeId": "alibi.claim.3.reply.1.0",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.3.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [
+              "clue.repeated_phrase"
+            ],
+            "requiredFlags": [
+              "card.sorcerer"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "1",
+          "text": "Сколотая грань + Число после броска",
+          "nextNodeId": "alibi.claim.3.reply.1.1",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "alibi.claim.3.refuted",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "requiredClues": [],
+            "requiredFlags": [
+              "card.warlock",
+              "card.sorcerer"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "К утверждению",
+          "nextNodeId": "alibi.claim.3"
+        }
+      ]
+    },
+    {
+      "id": "alibi.claim.3.pass",
+      "title": "Ответ Глаза",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Глаз отбрасывает тень кости на стену. Тень останавливается раньше, чем кость."
+        }
+      ],
+      "nextNodeId": "alibi.result"
+    },
+    {
+      "id": "alibi.result",
+      "title": "Итог Алиби",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Два опровержения позволяют оспорить реконструкцию."
+        }
+      ],
+      "choices": [
+        {
+          "id": "1_2",
+          "text": "Предъявить итог дуэли",
+          "nextNodeId": "alibi.success",
+          "conditions": {
+            "requiredFlags": [
+              "alibi.claim.1.refuted",
+              "alibi.claim.2.refuted"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "1_3",
+          "text": "Предъявить итог дуэли",
+          "nextNodeId": "alibi.success",
+          "conditions": {
+            "requiredFlags": [
+              "alibi.claim.1.refuted",
+              "alibi.claim.3.refuted"
+            ],
+            "lockedBehavior": "hide",
+            "forbiddenFlags": [
+              "alibi.claim.2.refuted"
+            ]
+          }
+        },
+        {
+          "id": "2_3",
+          "text": "Предъявить итог дуэли",
+          "nextNodeId": "alibi.success",
+          "conditions": {
+            "requiredFlags": [
+              "alibi.claim.2.refuted",
+              "alibi.claim.3.refuted"
+            ],
+            "lockedBehavior": "hide",
+            "forbiddenFlags": [
+              "alibi.claim.1.refuted"
+            ]
+          }
+        },
+        {
+          "id": "continue",
+          "text": "Уйти, не предъявляя вывод",
+          "nextNodeId": "chapter6.decision"
+        }
+      ]
+    },
+    {
+      "id": "alibi.success",
+      "title": "Алиби опровергнуто",
+      "kind": "alibi",
+      "lines": [
+        {
+          "text": "Глаз пытается повторить обвинение. На втором слове замолкает. Команда получает право отвергнуть его реконструкцию у Сердца."
+        }
+      ],
+      "onEnter": [
+        {
+          "type": "recordAlibi",
+          "id": "alibi.verdict",
+          "claim": "Реконструкция Глаза полностью верна.",
+          "alibiTag": "eye_reconstruction"
+        },
+        {
+          "type": "addClue",
+          "id": "clue.alibi_refuted",
+          "title": "Два опровержения",
+          "description": "Глаз пытается повторить обвинение. На втором слове замолкает. Команда получает право отвергнуть его реконструкцию у Сердца.",
+          "contradictsTag": "eye_reconstruction"
+        },
+        {
+          "type": "checkAlibi",
+          "idA": "alibi.verdict",
+          "idB": "clue.alibi_refuted",
+          "explanation": "Глаз пытается повторить обвинение. На втором слове замолкает. Команда получает право отвергнуть его реконструкцию у Сердца."
+        }
+      ],
+      "nextNodeId": "chapter6.decision"
+    }
+  ]
+}

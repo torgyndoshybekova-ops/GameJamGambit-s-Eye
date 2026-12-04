@@ -76,8 +76,8 @@ namespace Horse.Gameplay.Story
                 Directory.CreateDirectory(Path.Combine(outDir, "frames"));
             }
             yield return null;
-            var entry = FindFirstObjectByType<StoryCampaignEntry>();
-            while (!entry) { yield return null; entry = FindFirstObjectByType<StoryCampaignEntry>(); }
+            var entry = FindFirstObjectByType<CampaignDirector>();
+            while (!entry) { yield return null; entry = FindFirstObjectByType<CampaignDirector>(); }
             if (video && !string.IsNullOrEmpty(ffmpeg)) StartEncoder(Path.Combine(outDir, "trailer_raw.mp4"));
             if (bestiary || trailer)
             {
@@ -97,7 +97,7 @@ namespace Horse.Gameplay.Story
             yield return Hold(1.6f, "05_captain_select");
 
             // The first run: Gallery of predictions, falling there from the prologue.
-            entry.CaptureOpen(HeroClass.Wizard, "run_gallery");
+            entry.CaptureRun(HeroClass.Wizard);
             yield return Hold(1.1f, "06_descent_fall");
             yield return Hold(2.6f, "07_run_board");
             StoryRunScreen run = entry.RunScreen;
@@ -137,7 +137,7 @@ namespace Horse.Gameplay.Story
             EnemyType.Darkling, EnemyType.Gargoyle, EnemyType.WillOWisp
         };
 
-        IEnumerator Bestiary(StoryCampaignEntry entry, bool trailer = false)
+        IEnumerator Bestiary(CampaignDirector entry, bool trailer = false)
         {
             while (FindFirstObjectByType<GambitIntro>()) yield return Tick();
             yield return Tick();
@@ -287,7 +287,7 @@ namespace Horse.Gameplay.Story
 
         // ---- Trailer: one take, 60–90 s, every secret word named on screen -----------------------------------
 
-        IEnumerator Trailer(StoryCampaignEntry entry)
+        IEnumerator Trailer(CampaignDirector entry)
         {
             BuildCaptions();
             // Intro (about 11 s): the fall to the Eye and the title.
@@ -296,7 +296,7 @@ namespace Horse.Gameplay.Story
             yield return Hold(2.8f, null);
 
             // The run: the Algorithm predicts, the player breaks the prediction.
-            entry.CaptureOpen(HeroClass.Wizard, "run_gallery");
+            entry.CaptureRun(HeroClass.Wizard);
             yield return Hold(.6f, null);
             Caption("АЛГОРИТМ", "Глаз учится предугадывать ваш ход", 3.2f);
             yield return Hold(2.6f, null);
@@ -317,7 +317,7 @@ namespace Horse.Gameplay.Story
             yield return Bestiary(entry, trailer: true);
 
             // Auction.
-            entry.CaptureOpen(HeroClass.Wizard, "market");
+            entry.CaptureAuction(HeroClass.Wizard);
             yield return Hold(.5f, null);
             Caption("АУКЦИОН", "метки из забега становятся монетами: торгуйтесь за защиту героев", 3.6f);
             yield return Hold(2f, null);
@@ -328,7 +328,7 @@ namespace Horse.Gameplay.Story
 
             // Witness.
             entry.CaptureTestimony();
-            entry.CaptureOpen(HeroClass.Wizard, "doors");
+            entry.CaptureOpen(HeroClass.Wizard, "chapter3", "chapter3.entry");
             yield return Hold(.8f, null);
             var node = FindFirstObjectByType<StoryNodeScreen>();
             if (node)
@@ -339,7 +339,7 @@ namespace Horse.Gameplay.Story
             if (node) node.Hide();
 
             // Alibi.
-            entry.CaptureOpen(HeroClass.Wizard, "duel");
+            entry.CaptureAlibi(HeroClass.Wizard);
             yield return Hold(.8f, null);
             Caption("АЛИБИ", "финальная дуэль: докажите Глазу, что последний ход был вашим", 3.6f);
             yield return Hold(2f, null);

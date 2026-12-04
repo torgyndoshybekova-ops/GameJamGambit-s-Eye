@@ -14,7 +14,8 @@ namespace Horse.Gameplay
         Paused,
         LevelComplete,
         LevelFailed,
-        EndlessSummary
+        EndlessSummary,
+        Campaign
     }
 
     internal enum MenuAction
@@ -31,7 +32,6 @@ namespace Horse.Gameplay
         NextLevel,
         ExportStats,
         QuitGame,
-        StartStory,
         ChooseHero
     }
 
@@ -62,9 +62,9 @@ namespace Horse.Gameplay
         readonly Text menuTitle, menuSubtitle, menuStarsText, menuEndlessRecordText;
         readonly Text menuPlayLabel, menuEndlessLabel, menuSettingsLabel, menuQuitLabel;
         readonly RectTransform menuPlayBtn, menuEndlessBtn, menuSettingsBtn, menuQuitBtn;
-        readonly Image menuStoryBg, menuStoryBorder, menuHeroBg, menuHeroBorder;
-        readonly Text menuStoryLabel, menuHeroLabel;
-        readonly RectTransform menuStoryBtn, menuHeroBtn;
+        readonly Image menuMapBg, menuMapBorder, menuHeroBg, menuHeroBorder;
+        readonly Text menuMapLabel, menuHeroLabel;
+        readonly RectTransform menuMapBtn, menuHeroBtn;
 
         // ---- Level Map Overlay
         readonly GameObject mapRoot;
@@ -171,6 +171,10 @@ namespace Horse.Gameplay
             AddSoftShadow(menuEndlessRecordText);
             Place(menuEndlessRecordText.rectTransform, new Vector2(.5f, 1f), new Vector2(0f, -234f), new Vector2(240f, 20f), Vector2.one * .5f);
 
+            // Build number, so playtesters can say which zip they are running
+            var versionText = Label(mm, "v" + Application.version, 11, new Color(theme.ivory.r, theme.ivory.g, theme.ivory.b, .55f), TextAnchor.LowerRight);
+            Place(versionText.rectTransform, new Vector2(1f, 0f), new Vector2(-10f, 8f), new Vector2(140f, 18f), new Vector2(1f, 0f));
+
             // Lower button stack: Играть (primary gold), Бесконечный режим, Настройки
             menuPlayBtn = MakeMenuButton(mm, "BtnPlay", GameStrings.BtnPlay, 184f, 266f, 52f, 18,
                 out menuPlayBg, out _, out menuPlayLabel, withBorder: false);
@@ -181,8 +185,8 @@ namespace Horse.Gameplay
             menuQuitBtn = MakeMenuButton(mm, "BtnQuit", GameStrings.BtnQuit, 20f, 266f, 32f, 13,
                 out menuQuitBg, out menuQuitBorder, out menuQuitLabel, withBorder: true);
             menuQuitBtn.gameObject.SetActive(!Application.isMobilePlatform);
-            menuStoryBtn = MakeMenuButton(mm, "BtnStory", GameStrings.BtnStory, 244f, 266f, 46f, 16,
-                out menuStoryBg, out menuStoryBorder, out menuStoryLabel, withBorder: true);
+            menuMapBtn = MakeMenuButton(mm, "BtnLevelMap", GameStrings.BtnLevelMap, 244f, 266f, 46f, 16,
+                out menuMapBg, out menuMapBorder, out menuMapLabel, withBorder: true);
             menuHeroBtn = MakeMenuButton(mm, "BtnHero", "", 294f, 266f, 36f, 14,
                 out menuHeroBg, out menuHeroBorder, out menuHeroLabel, withBorder: true);
 
@@ -458,10 +462,10 @@ namespace Horse.Gameplay
             if (menuQuitBorder) menuQuitBorder.color = new Color(divCol.r, divCol.g, divCol.b, .55f);
             menuQuitLabel.color = theme.ivory;
             menuHeroBg.color = menuSettingsBg.color;
-            menuStoryBg.color = new Color(panelCol.r, panelCol.g, panelCol.b, .97f);
-            if (menuStoryBorder) menuStoryBorder.color = theme.mint;
+            menuMapBg.color = new Color(panelCol.r, panelCol.g, panelCol.b, .97f);
+            if (menuMapBorder) menuMapBorder.color = theme.mint;
             if (menuHeroBorder) menuHeroBorder.color = new Color(divCol.r, divCol.g, divCol.b, .55f);
-            menuStoryLabel.color = theme.mint;
+            menuMapLabel.color = theme.mint;
             menuHeroLabel.color = theme.ivory;
 
             // Level map
@@ -624,14 +628,16 @@ namespace Horse.Gameplay
             }
         }
 
-        public void SyncPause(LevelDefinition activeLevel)
+        public void SyncPause(LevelDefinition activeLevel, bool storyRun)
         {
             bool isLevel = activeLevel != null;
             pauseSub.text = isLevel
                 ? string.Format(GameStrings.PauseLevelFormat, ParseLevelNumber(activeLevel.Id), activeLevel.Title)
                 : GameStrings.PauseEndlessLabel;
-            pauseMapBtn.gameObject.SetActive(isLevel);
-            Place(pauseMenuBtn, Vector2.one * .5f, new Vector2(0f, isLevel ? -120f : -72f), new Vector2(232f, 36f), Vector2.one * .5f);
+            bool showMap = isLevel && !storyRun;
+            pauseMapBtn.gameObject.SetActive(showMap);
+            pauseMenuLbl.text = storyRun ? GameStrings.BtnFinishRun : GameStrings.BtnMainMenu;
+            Place(pauseMenuBtn, Vector2.one * .5f, new Vector2(0f, showMap ? -120f : -72f), new Vector2(232f, 36f), Vector2.one * .5f);
         }
 
         public void ShowLevelComplete(LevelDefinition level, int levelIndex, LevelResult res, bool isNewRecord, bool hasNextLevel) =>
@@ -837,7 +843,7 @@ namespace Horse.Gameplay
                     if (Hit(menuEndlessBtn, screenPos)) return MenuAction.PlayEndless;
                     if (Hit(menuSettingsBtn, screenPos)) return MenuAction.OpenSettings;
                     if (Hit(menuQuitBtn, screenPos)) return MenuAction.QuitGame;
-                    if (Hit(menuStoryBtn, screenPos)) return MenuAction.StartStory;
+                    if (Hit(menuMapBtn, screenPos)) return MenuAction.OpenLevelMap;
                     if (Hit(menuHeroBtn, screenPos)) return MenuAction.ChooseHero;
                     return MenuAction.None;
 

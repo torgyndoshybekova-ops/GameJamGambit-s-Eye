@@ -434,6 +434,7 @@ namespace Horse.Core
             {
                 bool wasShared = _testimonyCards[idx].SharedWithParty;
                 _testimonyCards[idx] = card.Clone();
+                if (wasShared) _testimonyCards[idx].SharedWithParty = true;
                 if (!wasShared && card.SharedWithParty) ApplyShareUnityBonus(card.Hero);
                 return false;
             }

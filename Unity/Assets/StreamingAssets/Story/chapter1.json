@@ -1,0 +1,842 @@
+{
+  "formatVersion": 1,
+  "chapterId": "chapter1",
+  "chapterNumber": 1,
+  "title": "Глава I — Галерея предсказаний",
+  "entryNodeId": "chapter1.foyer",
+  "nodes": [
+    {
+      "id": "chapter1.foyer",
+      "kind": "dialogue",
+      "title": "Галерея предсказаний",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "По полу разбросаны двадцать пронумерованных плит. На фреске семь фигур стоят спиной к огромному глазу. Из каждой фигуры в стену уходит подпись. Имен ровно семь, последнее стёрто до зарубки."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Воин, Бард, Волшебник, Друид, Колдун, Следопыт… Если подсветить сбоку, под зарубкой проступает «Чародей». Семь имён. Наши?",
+          "portrait": "Bard"
+        },
+        {
+          "speaker": "Воин",
+          "text": "Четыре, девять, двенадцать. С этих плит удобнее всего перепрыгнуть трещину.",
+          "portrait": "Fighter"
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Четыре, девять, двенадцать.",
+          "portrait": "D100"
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "На полях фрески слово «Алгоритм». Рядом с каждой последовательностью стоит дробь. Он считает, какой путь мы обычно выбираем.",
+          "portrait": "Wizard"
+        }
+      ],
+      "choices": [
+        {
+          "id": "inspect",
+          "text": "Прочесть стену и сверить номера",
+          "effects": [
+            {
+              "type": "addClue",
+              "id": "clue.names_wall",
+              "title": "Семь имён на стене",
+              "description": "Под фреской семь имён. Каждое узнаёт свой герой."
+            }
+          ],
+          "nextNodeId": "chapter1.board"
+        }
+      ]
+    },
+    {
+      "id": "chapter1.clink",
+      "kind": "dialogue",
+      "title": "Торговец в галерее",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Тележка выкатывается из ниши, которая слишком мала даже для её колеса. За ручки держится Клинк. В ящике звенят склянки, амулеты и обрывки карт."
+        },
+        {
+          "speaker": "Клинк",
+          "text": "Я всегда тут торговал. Монеты принимаю. Обещания — если ещё выйдете их выполнить.",
+          "portrait": "D20"
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "Под его колёсами семь старых дорожек от костей. Все ведут вверх. У нас вокруг ворот не было ни одной.",
+          "portrait": "Ranger"
+        },
+        {
+          "speaker": "Клинк",
+          "text": "На Рынке сегодня аукцион. Верну, что принесёте. Остального не обещаю.",
+          "portrait": "D20"
+        },
+        {
+          "speaker": "Друид",
+          "text": "Корни под плитами тянутся к теплу. Если наступим всей группой, они примут нас за обвал.",
+          "portrait": "Druid"
+        }
+      ],
+      "choices": [
+        {
+          "id": "warrior",
+          "text": "Воин удерживает треснувшую плиту",
+          "effects": [
+            {
+              "type": "addClue",
+              "id": "clue.upward_tracks",
+              "title": "Семь следов наверх",
+              "description": "Старые отпечатки уходят вверх; семь граней совпадают с костями команды."
+            }
+          ],
+          "nextNodeId": "chapter1.warrior"
+        },
+        {
+          "id": "druid",
+          "text": "Друид открывает проход через корни",
+          "effects": [
+            {
+              "type": "addClue",
+              "id": "clue.upward_tracks",
+              "title": "Семь следов наверх",
+              "description": "Старые отпечатки уходят вверх; семь граней совпадают с костями команды."
+            }
+          ],
+          "nextNodeId": "chapter1.druid"
+        },
+        {
+          "id": "wizard",
+          "text": "Волшебник меняет порядок шагов",
+          "effects": [
+            {
+              "type": "addClue",
+              "id": "clue.upward_tracks",
+              "title": "Семь следов наверх",
+              "description": "Старые отпечатки уходят вверх; семь граней совпадают с костями команды."
+            }
+          ],
+          "nextNodeId": "chapter1.algorithm"
+        }
+      ]
+    },
+    {
+      "id": "chapter1.warrior",
+      "kind": "dialogue",
+      "title": "Щит и плита",
+      "lines": [
+        {
+          "speaker": "Воин",
+          "text": "Прижмитесь к стене. Если щит застрянет, идите без него.",
+          "portrait": "Fighter"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "Подставленный щит сцепляется с зубцами плиты. Семь зарубок на его краю совпадают с семью зубьями."
+        }
+      ],
+      "hero": "Fighter",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Fighter",
+            "skill": "Defense",
+            "useAlgorithmModifier": true,
+            "prompt": "Щит и плита"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Плита дробит край щита. Падение открывает боковой ход с высеченным именем.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 18
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.shield_notches",
+                  "title": "Зарубки щита",
+                  "description": "Край щита входит в зубцы плиты, как рукоять в механизм."
+                }
+              ],
+              "nextNodeId": "chapter1.algorithm"
+            },
+            "fail": {
+              "text": "Плита падает. Воин уходит под ней в боковой ход, где на стене видна одна из подписей.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 12
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.shield_notches",
+                  "title": "Зарубки щита",
+                  "description": "Край щита входит в зубцы плиты, как рукоять в механизм."
+                }
+              ],
+              "nextNodeId": "chapter1.algorithm"
+            },
+            "cost": {
+              "text": "Команда успевает пройти, пока щит держит вес. Кромка остаётся в зубцах.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "spent_signs.warrior",
+                  "value": true
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.shield_notches",
+                  "title": "Зарубки щита",
+                  "description": "Край щита входит в зубцы плиты, как рукоять в механизм."
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Fighter",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter1.algorithm"
+            },
+            "success": {
+              "text": "Воин подводит щит под зубцы, как рукоять. Плита останавливается.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.shield_notches",
+                  "title": "Зарубки щита",
+                  "description": "Край щита входит в зубцы плиты, как рукоять в механизм."
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Fighter",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter1.algorithm"
+            },
+            "high": {
+              "text": "Зарубки на щите совпадают с метками на фреске. Последний зубец и есть стопор.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.shield_notches",
+                  "title": "Зарубки щита",
+                  "description": "Край щита входит в зубцы плиты, как рукоять в механизм."
+                },
+                {
+                  "type": "unity",
+                  "delta": 5
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Fighter",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter1.algorithm"
+            },
+            "crit": {
+              "text": "Воин проворачивает щит, как рычаг. За плитой открывается фрагмент фрески с семью руками.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.shield_notches",
+                  "title": "Зарубки щита",
+                  "description": "Край щита входит в зубцы плиты, как рукоять в механизм."
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                },
+                {
+                  "type": "unity",
+                  "delta": 5
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Fighter",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter1.algorithm"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter1.druid",
+      "kind": "dialogue",
+      "title": "Корни под плитами",
+      "lines": [
+        {
+          "speaker": "Друид",
+          "text": "Здесь их кормили тем, что кто-то хотел забыть. Послушайте, откуда зовёт тепло.",
+          "portrait": "Druid"
+        }
+      ],
+      "hero": "Druid",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Druid",
+            "skill": "Nature",
+            "useAlgorithmModifier": true,
+            "prompt": "Корни под плитами"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Из трещины вырывается тварь из корней. Она закрывает кладку своим телом. За группой остаётся проход.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 18
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.guarding_roots",
+                  "title": "Охрана под корнями",
+                  "description": "Сплетение корней заслонило ростки и позволило команде уйти."
+                }
+              ],
+              "nextNodeId": "chapter1.algorithm"
+            },
+            "fail": {
+              "text": "Корни отбрасывают кость Друида в боковую нишу. Тварь выбирает заслонить ростки, и команда проходит.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 12
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.guarding_roots",
+                  "title": "Охрана под корнями",
+                  "description": "Сплетение корней заслонило ростки и позволило команде уйти."
+                }
+              ],
+              "nextNodeId": "chapter1.algorithm"
+            },
+            "cost": {
+              "text": "Корни отпускают плиту после того, как Друид отдаёт воспоминание о запахе дождя.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "memory_losses.scent_of_rain",
+                  "value": true
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.guarding_roots",
+                  "title": "Охрана под корнями",
+                  "description": "Сплетение корней заслонило ростки и позволило команде уйти."
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Druid",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter1.algorithm"
+            },
+            "success": {
+              "text": "Друид отводит корни от трещины. Все семь костей проходят по одной.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.guarding_roots",
+                  "title": "Охрана под корнями",
+                  "description": "Сплетение корней заслонило ростки и позволило команде уйти."
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Druid",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter1.algorithm"
+            },
+            "high": {
+              "text": "Корни расходятся. По их изгибу Друид впервые определяет направление к Сердцу.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.roots_point_to_heart",
+                  "title": "Направление роста",
+                  "description": "Изгиб корней указывает на Сердце."
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Druid",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter1.algorithm"
+            },
+            "crit": {
+              "text": "Из корней выпадает камень фрески. Друид возвращает его команде и выводит остальных из-под осыпи.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.roots_point_to_heart",
+                  "title": "Направление роста",
+                  "description": "Изгиб корней указывает на Сердце."
+                },
+                {
+                  "type": "unity",
+                  "delta": 5
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Druid",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter1.algorithm"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter1.algorithm",
+      "kind": "dialogue",
+      "title": "Алгоритм",
+      "lines": [
+        {
+          "speaker": "Волшебник",
+          "text": "Четыре, девять, двенадцать — самый короткий путь. Глаз ставит на то, что мы всегда выбираем короткий.",
+          "portrait": "Wizard"
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "Мы можем изменить порядок и поставить товарища там, где обычно стоим сами.",
+          "portrait": "Ranger"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "После броска плитки меняются местами. Выбор последовательности определяет, успеет ли Глаз приготовиться."
+        }
+      ],
+      "choices": [
+        {
+          "id": "repeat",
+          "text": "Сохранить привычный порядок 4 → 9 → 12",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "relied_on_eye.chapter1.algorithm",
+              "value": true
+            },
+            {
+              "type": "unity",
+              "delta": -7
+            },
+            {
+              "type": "eyeAlert",
+              "delta": 6
+            },
+            {
+              "type": "flag",
+              "id": "algorithm_route.predicted",
+              "value": true
+            }
+          ],
+          "nextNodeId": "chapter1.predicted"
+        },
+        {
+          "id": "change",
+          "text": "Изменить порядок на 12 → 4 → 9",
+          "effects": [
+            {
+              "type": "addClue",
+              "id": "clue.algorithm_probability",
+              "title": "Руны Алгоритма",
+              "description": "Дроби у маршрутов показывают, что прогноз Глаза вероятностный."
+            },
+            {
+              "type": "flag",
+              "id": "algorithm_route.changed",
+              "value": true
+            }
+          ],
+          "nextNodeId": "chapter1.unpredicted"
+        },
+        {
+          "id": "share",
+          "text": "Распределить шаги: 9 → 12 → 4",
+          "effects": [
+            {
+              "type": "unity",
+              "delta": 5
+            },
+            {
+              "type": "addClue",
+              "id": "clue.algorithm_probability",
+              "title": "Руны Алгоритма",
+              "description": "Дроби у маршрутов показывают, что прогноз Глаза вероятностный."
+            },
+            {
+              "type": "flag",
+              "id": "algorithm_route.shared",
+              "value": true
+            }
+          ],
+          "nextNodeId": "chapter1.unpredicted"
+        }
+      ]
+    },
+    {
+      "id": "chapter1.predicted",
+      "kind": "dialogue",
+      "title": "Путь, который ждали",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Руны загораются перед первым шагом. Желоб под двенадцатой плитой уже раскрывается."
+        }
+      ],
+      "hero": "Captain",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Captain",
+            "skill": "Analysis",
+            "useAlgorithmModifier": true,
+            "prompt": "Путь, который ждали"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Ловушка рвёт мостки. В проломе видна обратная сторона фрески и ступень на Рынок.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Captain",
+                  "delta": 24
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                }
+              ],
+              "nextNodeId": "chapter1.exit"
+            },
+            "fail": {
+              "text": "Путь преграждает плита. У её основания можно пролезть мимо перевёрнутой фрески.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Captain",
+                  "delta": 18
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                }
+              ],
+              "nextNodeId": "chapter1.exit"
+            },
+            "cost": {
+              "text": "Все переходят по одному. Последнему приходится рывком перескочить раскрывающийся шов.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Captain",
+                  "delta": 12
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                }
+              ],
+              "nextNodeId": "chapter1.exit"
+            },
+            "success": {
+              "text": "Между двумя плитами открывается узкая дорожка. На её торце сохранился кусок фрески.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Captain",
+                  "delta": 6
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                }
+              ],
+              "nextNodeId": "chapter1.exit"
+            },
+            "high": {
+              "text": "Команда выходит через боковую галерею и забирает отслоившийся фрагмент фрески.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Captain",
+                  "delta": 6
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.algorithm_probability",
+                  "title": "Руны Алгоритма",
+                  "description": "Дроби у маршрутов показывают, что прогноз Глаза вероятностный."
+                }
+              ],
+              "nextNodeId": "chapter1.exit"
+            },
+            "crit": {
+              "text": "Ведущий останавливается на половине шага. Ловушка срабатывает в пустоте, а вся команда видит, как прогноз меняется вслед за этим решением.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.algorithm_probability",
+                  "title": "Руны Алгоритма",
+                  "description": "Дроби у маршрутов показывают, что прогноз Глаза вероятностный."
+                },
+                {
+                  "type": "unity",
+                  "delta": 5
+                }
+              ],
+              "nextNodeId": "chapter1.exit"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter1.unpredicted",
+      "kind": "dialogue",
+      "title": "Путь, который изменили",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Прогноз проступает за спинами команды. Плиты отзываются на шаги с опозданием."
+        }
+      ],
+      "hero": "Captain",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Captain",
+            "skill": "Analysis",
+            "useAlgorithmModifier": true,
+            "prompt": "Путь, который изменили"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Ловушка рвёт мостки. В проломе видна обратная сторона фрески и ступень на Рынок.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Captain",
+                  "delta": 18
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                }
+              ],
+              "nextNodeId": "chapter1.exit"
+            },
+            "fail": {
+              "text": "Путь преграждает плита. У её основания можно пролезть мимо перевёрнутой фрески.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Captain",
+                  "delta": 12
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                }
+              ],
+              "nextNodeId": "chapter1.exit"
+            },
+            "cost": {
+              "text": "Все переходят по одному. Последнему приходится рывком перескочить раскрывающийся шов.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Captain",
+                  "delta": 6
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                }
+              ],
+              "nextNodeId": "chapter1.exit"
+            },
+            "success": {
+              "text": "Между двумя плитами открывается узкая дорожка. На её торце сохранился кусок фрески.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                }
+              ],
+              "nextNodeId": "chapter1.exit"
+            },
+            "high": {
+              "text": "Команда выходит через боковую галерею и забирает отслоившийся фрагмент фрески.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.algorithm_probability",
+                  "title": "Руны Алгоритма",
+                  "description": "Дроби у маршрутов показывают, что прогноз Глаза вероятностный."
+                }
+              ],
+              "nextNodeId": "chapter1.exit"
+            },
+            "crit": {
+              "text": "Ведущий останавливается на половине шага. Ловушка срабатывает в пустоте, а вся команда видит, как прогноз меняется вслед за этим решением.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.fresco_piece",
+                  "title": "Обратная сторона фрески",
+                  "description": "На обороте видны семь отпечатков и дата."
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.algorithm_probability",
+                  "title": "Руны Алгоритма",
+                  "description": "Дроби у маршрутов показывают, что прогноз Глаза вероятностный."
+                },
+                {
+                  "type": "unity",
+                  "delta": 5
+                }
+              ],
+              "nextNodeId": "chapter1.exit"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter1.exit",
+      "kind": "dialogue",
+      "title": "Дата на обороте фрески",
+      "lines": [
+        {
+          "speaker": "Бард",
+          "text": "На обороте семь отпечатков. И дата.",
+          "portrait": "Bard"
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "На приглашении стоит сегодняшняя дата. Эта запись помечена завтрашним днём.",
+          "portrait": "Wizard"
+        },
+        {
+          "speaker": "Клинк",
+          "text": "Я всегда тут торговал. Монеты принимаю. Обещания — если ещё выйдете их выполнить.",
+          "portrait": "D20"
+        },
+        {
+          "speaker": "{captain}",
+          "text": "Слово в слово. Даже пауза перед «обещания» та же.",
+          "portrait": "Captain"
+        }
+      ],
+      "choices": [
+        {
+          "id": "descend",
+          "text": "Выйти на площадь",
+          "effects": [
+            {
+              "type": "addClue",
+              "id": "clue.future_dates",
+              "title": "Дата из будущего",
+              "description": "Запись впервые увидели за день до указанной на ней даты."
+            },
+            {
+              "type": "addClue",
+              "id": "clue.repeated_phrase",
+              "title": "Дословный повтор Клинка",
+              "description": "Торговец повторил реплику, сохранив даже паузу."
+            }
+          ],
+          "nextNodeId": null
+        }
+      ]
+    },
+    {
+      "id": "chapter1.board",
+      "kind": "run",
+      "title": "Путь по меняющимся плитам",
+      "lines": [
+        {
+          "speaker": "Волшебник",
+          "text": "Глаз запомнит привычные ходы. Меняйте их и следите, когда его прогноз срывается.",
+          "portrait": "Wizard"
+        }
+      ],
+      "runLevelId": "1-13",
+      "choices": [],
+      "nextNodeId": "chapter1.clink"
+    }
+  ]
+}

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Horse.Gameplay.Descent
 {
     /// <summary>
-    /// Camera, shaft backdrop and depth meter of the story campaign. Lives on the StoryCampaign entry object,
+    /// Camera, shaft backdrop and depth meter of the story campaign. Lives on the CampaignDirector of StoryCampaign.unity,
     /// so every story screen shows the descent behind it, and the 3D run board reuses the same camera.
     /// </summary>
     public sealed class DescentStage : MonoBehaviour

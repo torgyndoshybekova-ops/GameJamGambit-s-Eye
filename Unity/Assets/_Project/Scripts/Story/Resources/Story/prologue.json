@@ -1,0 +1,181 @@
+{
+  "formatVersion": 1,
+  "chapterId": "prologue",
+  "chapterNumber": 0,
+  "title": "Пролог — Бросок, которого не было",
+  "entryNodeId": "prologue.wake",
+  "nodes": [
+    {
+      "id": "prologue.wake",
+      "kind": "dialogue",
+      "title": "Бросок, которого не было",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Семеро приходят в себя на каменных ступенях. На каждом — собственная печать приглашения. Никто не помнит дороги сюда."
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "Пыль за нами целая. Как будто нас поставили сюда уже после того, как дверь закрыли.",
+          "portrait": "Ranger"
+        },
+        {
+          "speaker": "Бард",
+          "text": "Мы по очереди прочтём, что нам пообещали. Только ту часть, которую готовы сказать вслух.",
+          "portrait": "Bard"
+        },
+        {
+          "speaker": "Воин",
+          "text": "Верни того, кого оставил за дверью.",
+          "portrait": "Fighter"
+        },
+        {
+          "speaker": "Бард",
+          "text": "Вспомни имя, которое пропало из песни.",
+          "portrait": "Bard"
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "Найди ошибку в расчёте невозможного броска.",
+          "portrait": "Wizard"
+        },
+        {
+          "speaker": "Друид",
+          "text": "Услышь то, что осталось под корнями.",
+          "portrait": "Druid"
+        },
+        {
+          "speaker": "Колдун",
+          "text": "Сними печать с имени своего покровителя.",
+          "portrait": "Warlock"
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "Дойди туда, откуда ещё никто не вернулся.",
+          "portrait": "Ranger"
+        },
+        {
+          "speaker": "Чародей",
+          "text": "Увидь число, для которого не нашлось грани.",
+          "portrait": "Sorcerer"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "В воротах семь пустых гнёзд в форме двадцатигранника. Прежде чем подойти, герои решают, кто будет говорить от имени команды."
+        }
+      ],
+      "choices": [
+        {
+          "id": "continue",
+          "text": "Выбрать капитана",
+          "effects": [],
+          "nextNodeId": "prologue.captain"
+        }
+      ]
+    },
+    {
+      "id": "prologue.captain",
+      "kind": "dialogue",
+      "title": "Капитан",
+      "lines": [
+        {
+          "speaker": "Воин",
+          "text": "Капитан будет говорить от нашего имени. Если взял это на себя, назовись.",
+          "portrait": "Fighter"
+        },
+        {
+          "speaker": "{captain}",
+          "text": "Я буду говорить от лица команды. Решения будем обсуждать вместе.",
+          "portrait": "Captain"
+        }
+      ],
+      "choices": [],
+      "nextNodeId": "prologue.gate"
+    },
+    {
+      "id": "prologue.gate",
+      "kind": "dialogue",
+      "title": "Семь гнёзд",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Кости встают в гнёзда. Камень расходится, и в щели вспыхивают слова «В этот раз бросьте иначе»."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Первым переступит капитан. Остальные пойдут следом.",
+          "portrait": "D100"
+        },
+        {
+          "speaker": "{captain}",
+          "text": "Ты говоришь так, будто мы уже здесь были.",
+          "portrait": "Captain"
+        }
+      ],
+      "choices": [
+        {
+          "id": "together",
+          "text": "Переступить порог всем вместе",
+          "effects": [
+            {
+              "type": "unity",
+              "delta": 5
+            },
+            {
+              "type": "addClue",
+              "id": "clue.gate_refrain",
+              "title": "Фраза у ворот",
+              "description": "На камне написано: «В этот раз бросьте иначе»."
+            }
+          ],
+          "nextNodeId": null
+        },
+        {
+          "id": "captain_first",
+          "text": "Капитан проверяет вход первым",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "relied_on_eye.prologue.gate",
+              "value": true
+            },
+            {
+              "type": "unity",
+              "delta": -7
+            },
+            {
+              "type": "eyeAlert",
+              "delta": 6
+            },
+            {
+              "type": "addClue",
+              "id": "clue.gate_refrain",
+              "title": "Фраза у ворот",
+              "description": "На камне написано: «В этот раз бросьте иначе»."
+            }
+          ],
+          "nextNodeId": null
+        },
+        {
+          "id": "rotate",
+          "text": "Выслать Следопыта, остальным держать проход",
+          "effects": [
+            {
+              "type": "addClue",
+              "id": "clue.gate_refrain",
+              "title": "Фраза у ворот",
+              "description": "На камне написано: «В этот раз бросьте иначе»."
+            },
+            {
+              "type": "addClue",
+              "id": "clue.broken_prediction",
+              "title": "Сорванный прогноз",
+              "description": "Глаз назначил первого, но порог переступил другой герой."
+            }
+          ],
+          "nextNodeId": null
+        }
+      ]
+    }
+  ]
+}

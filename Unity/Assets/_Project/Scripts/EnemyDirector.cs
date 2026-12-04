@@ -201,7 +201,7 @@ namespace Horse.Gameplay
             switch (effect)
             {
                 case PackBEffect.Ambush: return GameStrings.EnemyAmbush;
-                case PackBEffect.Dagger: return GameStrings.EnemyShadowDagger;
+                case PackBEffect.Dagger: return GameStrings.EnemyDarklingDagger;
                 case PackBEffect.DeathFlash: return GameStrings.EnemyDeathFlash;
                 case PackBEffect.Bite: return GameStrings.EnemyStoneBite;
                 case PackBEffect.Claws: return GameStrings.EnemyClaws;

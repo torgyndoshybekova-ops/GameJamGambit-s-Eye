@@ -1,20 +1,47 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Horse.Core;
+using Horse.Gameplay.Gambit;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace Horse.Gameplay.Story.Editor
 {
     /// <summary>
-    /// Автопроверки сюжетных экранов в Unity Editor / batchmode (по образцу PackAChecks)
-    /// и синхронизация портретов из Art/DiceHeroes/Portraits в Resources/StoryPortraits.
+    /// Автопроверки сюжетных экранов и CampaignDirector в Unity Editor / batchmode (по образцу PackAChecks),
+    /// плюс синхронизация портретов и сюжетных ассетов PR #6 (JSON + Art/Story/*.png) в Resources для Windows .exe.
     /// </summary>
     public static class StoryScreenChecks
     {
         private static readonly string[] PortraitNames =
         {
             "Fighter", "Bard", "Wizard", "Druid", "Warlock", "Ranger", "Sorcerer", "D20"
+        };
+
+        private static readonly string[] CampaignStoryFiles =
+        {
+            "campaign.json",
+            "prologue.json",
+            "chapter1.json",
+            "chapter2.json",
+            "chapter3.json",
+            "chapter4.json",
+            "chapter5.json",
+            "chapter6.json",
+            "endings.slides.json",
+            "auction.json",
+            "alibi.json",
+            "testimony.json",
+        };
+
+        private static readonly string[] EndingArtFiles =
+        {
+            "free_fall-01.png", "free_fall-02.png",
+            "perfect_roll-01.png", "perfect_roll-02.png",
+            "seventh_loop-01.png", "seventh_loop-02.png",
+            "witness-01.png", "witness-02.png",
         };
 
         [MenuItem("Tools/Story/Sync Portraits From Art")]
@@ -40,20 +67,287 @@ namespace Horse.Gameplay.Story.Editor
             for (int i = 0; i < PortraitNames.Length; i++)
             {
                 string assetPath = "Assets/_Project/Scripts/Story/Resources/StoryPortraits/" + PortraitNames[i] + ".png";
-                var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
-                if (importer == null) continue;
-                bool dirty = false;
-                if (importer.textureType != TextureImporterType.Sprite) { importer.textureType = TextureImporterType.Sprite; dirty = true; }
-                if (!importer.alphaIsTransparency) { importer.alphaIsTransparency = true; dirty = true; }
-                if (importer.mipmapEnabled) { importer.mipmapEnabled = false; dirty = true; }
-                if (importer.maxTextureSize > 1024) { importer.maxTextureSize = 1024; dirty = true; }
-                if (dirty) importer.SaveAndReimport();
+                ConfigureUiSprite(assetPath, 1024);
             }
             Debug.Log("StoryScreenChecks: synced and configured " + copied + " sprite portraits from Art/DiceHeroes/Portraits.");
         }
 
+        [MenuItem("Tools/Story/Sync Campaign Content")]
+        public static void SyncCampaignContent()
+        {
+            string repoRoot = Directory.GetParent(Directory.GetParent(Application.dataPath).FullName).FullName;
+            string storySrcDir = Path.Combine(Application.dataPath, "_Project", "Story");
+            string storyDstDir = Path.Combine(Application.dataPath, "_Project", "Scripts", "Story", "Resources", "Story");
+            string artSrcDir = Path.Combine(repoRoot, "Art", "Story");
+            string artDstDir = Path.Combine(Application.dataPath, "_Project", "Scripts", "Story", "Resources", "StoryEndings");
+            Directory.CreateDirectory(storyDstDir);
+            Directory.CreateDirectory(artDstDir);
+
+            int copiedJson = 0;
+            for (int i = 0; i < CampaignStoryFiles.Length; i++)
+            {
+                string src = Path.Combine(storySrcDir, CampaignStoryFiles[i]);
+                string dst = Path.Combine(storyDstDir, CampaignStoryFiles[i]);
+                if (File.Exists(src))
+                {
+                    File.Copy(src, dst, overwrite: true);
+                    copiedJson++;
+                }
+            }
+
+            int copiedArt = 0;
+            for (int i = 0; i < EndingArtFiles.Length; i++)
+            {
+                string src = Path.Combine(artSrcDir, EndingArtFiles[i]);
+                string dst = Path.Combine(artDstDir, EndingArtFiles[i]);
+                if (File.Exists(src))
+                {
+                    File.Copy(src, dst, overwrite: true);
+                    copiedArt++;
+                }
+            }
+
+            AssetDatabase.Refresh();
+            for (int i = 0; i < EndingArtFiles.Length; i++)
+            {
+                string assetPath = "Assets/_Project/Scripts/Story/Resources/StoryEndings/" + EndingArtFiles[i];
+                ConfigureUiSprite(assetPath, 2048);
+            }
+            Debug.Log("StoryScreenChecks: synced " + copiedJson + " story JSON files and configured " + copiedArt + " ending slide sprites.");
+        }
+
         [MenuItem("Tools/Story/Check Story Screens")]
         public static void Run()
+        {
+            RunCoreScreenChecks();
+            RunCampaignDirectorChecks();
+        }
+
+        [MenuItem("Tools/Story/Check Campaign Director")]
+        public static void RunCampaignDirectorChecks()
+        {
+            // 1. Проверка campaign.json и валидации всех 7 глав PR #6 (prologue + chapter1..6)
+            CampaignManifest manifest = StoryCatalogLoader.LoadCampaignManifest();
+            Require(manifest != null && manifest.Chapters.Count == 7,
+                "Expected 7 chapters in campaign.json, got: " + (manifest != null ? manifest.Chapters.Count : 0));
+
+            for (int i = 0; i < manifest.Chapters.Count; i++)
+            {
+                CampaignChapterEntry entry = manifest.Chapters[i];
+                StoryChapter ch = StoryCatalogLoader.LoadChapter(entry.ChapterId);
+                Require(ch != null && ch.Nodes.Count > 0, "Failed to load PR #6 chapter: " + entry.ChapterId);
+                if (!string.IsNullOrEmpty(entry.EntryNodeId))
+                    Require(ch.GetNode(entry.EntryNodeId) != null,
+                        "Entry node '" + entry.EntryNodeId + "' missing in " + entry.ChapterId);
+            }
+
+            // 2. Проверка endings.slides.json и всех 8 иллюстраций Art/Story/*.png
+            EndingSlidesCatalog slidesCatalog = StoryCatalogLoader.LoadEndingSlides();
+            StoryEnding[] allEndings =
+            {
+                StoryEnding.SeventhTurn, StoryEnding.FreeFall, StoryEnding.Witness, StoryEnding.PerfectRoll
+            };
+            for (int i = 0; i < allEndings.Length; i++)
+            {
+                EndingSlideDeck deck = slidesCatalog.Get(allEndings[i]);
+                Require(deck != null && deck.Slides.Count == 2,
+                    "Expected 2 slides in endings.slides.json for " + allEndings[i]);
+                for (int s = 0; s < deck.Slides.Count; s++)
+                {
+                    Sprite sp = StoryCatalogLoader.LoadEndingSlideSprite(deck.Slides[s].ImagePath, allEndings[i]);
+                    Require(sp != null && sp.texture != null && sp.texture.width >= 512,
+                        "Ending slide PNG failed to load at full resolution: " + deck.Slides[s].ImagePath);
+                }
+            }
+
+            // 3. Сквозной прогон CampaignDirector: выбор капитана → Cutscene_Prologue → prologue → chapter1 + HorseGame.StartStoryRun + RecordRun → Auction → Testimony → Cutscene_Heart → Alibi → EndingResolver + EndingSlidesScreen
+            var host = new GameObject("CampaignDirectorTestHost") { hideFlags = HideFlags.HideAndDontSave };
+            try
+            {
+                var director = host.AddComponent<CampaignDirector>();
+                director.PersistToDisk = false;
+                director.PlayCutscenes = true;
+                director.ShowDossierAfterRun = true;
+
+                var startedCutscenes = new List<GambitCutscene.Chapter>();
+                var startedBoardRuns = new List<string>();
+                Action<RunSummary> pendingRunCallback = null;
+                RunSummary recordedSummary = null;
+                bool auctionClosedFired = false;
+                bool alibiClosedFired = false;
+                EndingEvaluation completedEnding = null;
+
+                // Проверяем интеграцию с реальными сценами катсцен и статическим GambitCutscene.CutsceneFinished
+                director.CutsceneLauncher = chapter =>
+                {
+                    startedCutscenes.Add(chapter);
+                    TriggerRealCutsceneFinished(chapter);
+                    return true;
+                };
+
+                // Проверяем контракт с Ролью 1 (HorseGame.StartStoryRun)
+                director.BoardRunStarter = (levelId, onFinished) =>
+                {
+                    startedBoardRuns.Add(levelId);
+                    pendingRunCallback = onFinished;
+                };
+
+                director.OnRunRecorded += s => recordedSummary = s;
+                director.OnAuctionClosed += _ => auctionClosedFired = true;
+                director.OnAlibiClosed += res => alibiClosedFired = res.WitnessUnlocked;
+                director.OnCampaignCompleted += ev => completedEnding = ev;
+
+                // Старт кампании → HeroSelectScreen → выбор Барда → Cutscene_Prologue → prologue.wake
+                director.StartCampaign(new StoryState(2026) { Coins = 12 }, forceRestart: true);
+                Require(director.HeroSelect.IsVisible, "HeroSelectScreen should show before captain is chosen");
+                director.HeroSelect.SelectHero(HeroClass.Bard);
+                director.HeroSelect.ConfirmSelection();
+
+                Require(startedCutscenes.Count == 1 && startedCutscenes[0] == GambitCutscene.Chapter.Prologue,
+                    "Expected Cutscene_Prologue via GambitCutscene.CutsceneFinished before prologue");
+                Require(director.CurrentChapter != null && director.CurrentChapter.ChapterId == "prologue",
+                    "Expected prologue to open after Cutscene_Prologue");
+                Require(director.StoryScreen.CurrentView.Node.Id == "prologue.wake",
+                    "Expected entry node prologue.wake");
+
+                // Проходим prologue → автоматический переход в chapter1
+                director.StoryScreen.SelectChoiceById("continue");
+                Require(director.StoryScreen.CurrentView.Node.Id == "prologue.captain", "Expected prologue.captain");
+                director.StoryScreen.AdvanceLineOrContinue();
+                director.StoryScreen.AdvanceLineOrContinue();
+                Require(director.StoryScreen.CurrentView.Node.Id == "prologue.gate", "Expected prologue.gate");
+                director.StoryScreen.SelectChoiceById("together");
+
+                Require(director.CurrentChapter.ChapterId == "chapter1",
+                    "Expected automatic transition from prologue to chapter1, got: " + director.CurrentChapter.ChapterId);
+                Require(director.StoryScreen.CurrentView.Node.Id == "chapter1.foyer", "Expected chapter1.foyer");
+
+                // chapter1.foyer → chapter1.board (kind="run", runLevelId="1-13") → BoardRunStarter → RunSummary → RecordRun → AlgorithmDossierScreen → chapter1.clink
+                director.StoryScreen.SelectChoiceById("inspect");
+                Require(director.StoryScreen.CurrentView.Node.Id == "chapter1.board", "Expected chapter1.board");
+                director.StoryScreen.AdvanceLineOrContinue();
+
+                Require(director.IsAwaitingBoardRun, "Director should await board run after chapter1.board");
+                Require(startedBoardRuns.Count == 1 && startedBoardRuns[0] == "1-13",
+                    "Expected BoardRunStarter call with levelId '1-13'");
+                Require(pendingRunCallback != null, "Expected non-null RunSummary callback");
+
+                RunSummary runSummary = BuildSampleRunSummary();
+                pendingRunCallback.Invoke(runSummary);
+                Require(!director.IsAwaitingBoardRun, "Board run should complete after RunSummary callback");
+                Require(recordedSummary == runSummary, "OnRunRecorded should fire with RunSummary");
+                Require(director.State.LastRun != null && director.State.LastRun.HasRun,
+                    "StoryState.RecordRun should populate State.LastRun");
+                Require(director.DossierScreen.IsVisible, "AlgorithmDossierScreen should open after board run");
+
+                director.DossierScreen.Continue();
+                Require(!director.DossierScreen.IsVisible, "AlgorithmDossierScreen should close on Continue");
+                Require(director.StoryScreen.CurrentView.Node.Id == "chapter1.clink",
+                    "Expected chapter1 to resume at chapter1.clink, got: " + director.StoryScreen.CurrentView.Node.Id);
+
+                // Глава II: узел аукциона auction.lot.1 → PR #7 AuctionScreen → возврат в chapter2.closed
+                director.State.Coins = 20;
+                director.OpenChapter("chapter2", "auction.lot.1");
+                Require(director.AuctionView.IsOpen, "PR #7 AuctionScreen should open on auction.lot.1");
+                int guard = 0;
+                while (director.AuctionView.IsOpen && guard++ < 6)
+                {
+                    if (director.AuctionView.CurrentRound != null && !director.AuctionView.CurrentRound.IsResolved)
+                        director.AuctionView.SubmitBid();
+                    director.AuctionView.NextLot();
+                }
+                Require(!director.AuctionView.IsOpen, "AuctionScreen should close after finishing all lots");
+                Require(auctionClosedFired, "Expected typed AuctionScreen.Closed callback");
+                Require(director.StoryScreen.CurrentView.Node.Id == "chapter2.closed",
+                    "Expected chapter2 to resume at chapter2.closed, got: " + director.StoryScreen.CurrentView.Node.Id);
+                Require(director.State.HasFlag("auction.won.lot.route_map") || director.State.HasClue("clue.upward_tracks"),
+                    "Expected PR #7 Auction rewards bridged to PR #6 chapter2 flags/clues");
+
+                // Глава III: собираем 4 реальные карты показаний PR #6 (Свидетель)
+                string[] witnessDoors = { "door.warrior", "door.bard", "door.ranger", "door.wizard" };
+                for (int i = 0; i < witnessDoors.Length; i++)
+                {
+                    director.OpenChapter("chapter3", witnessDoors[i]);
+                    director.StoryScreen.SelectChoiceById("share");
+                }
+                Require(director.State.SharedTestimonyCount >= 4,
+                    "Expected >= 4 shared PR #6 testimony cards, got: " + director.State.SharedTestimonyCount);
+
+                // Глава V: катсцена Cutscene_Heart по GambitCutscene.CutsceneFinished
+                director.OpenChapter("chapter5");
+                Require(startedCutscenes.Count == 2 && startedCutscenes[1] == GambitCutscene.Chapter.Heart,
+                    "Expected Cutscene_Heart via GambitCutscene.CutsceneFinished before chapter5");
+                Require(director.CurrentChapter.ChapterId == "chapter5", "Expected chapter5 after Cutscene_Heart");
+
+                // Глава VI: chapter6.entry (4 вступительные реплики) → alibi.claim.1 → PR #7 AlibiScreen → chapter6.decision
+                director.OpenChapter("chapter6");
+                Require(director.StoryScreen.CurrentView.Node.Id == "chapter6.entry", "Expected chapter6.entry");
+                for (int i = 0; i < 4; i++)
+                    director.StoryScreen.AdvanceLineOrContinue();
+
+                Require(director.AlibiView.Duel != null, "PR #7/#8 AlibiScreen should open on alibi.claim.1");
+                int claimIdx = -1;
+                for (int i = 0; i < director.AlibiView.Duel.Claims.Count; i++)
+                {
+                    if (string.Equals(director.AlibiView.Duel.Claims[i].AlibiTag, "captain_alone_decided", StringComparison.OrdinalIgnoreCase))
+                    {
+                        claimIdx = i;
+                        break;
+                    }
+                }
+                Require(claimIdx >= 0, "Expected claim with alibiTag 'captain_alone_decided' in alibi.json");
+                AlibiAnswer answer = director.AlibiView.Duel.Answer(claimIdx, "card.bard");
+                Require(answer == AlibiAnswer.Contradiction,
+                    "Expected enriched PR #6 card.bard to prove contradiction in PR #7/#8 AlibiDuel, got: " + answer);
+                director.AlibiView.Close();
+
+                Require(alibiClosedFired, "Expected typed AlibiScreen.Closed with WitnessUnlocked=true");
+                Require(director.State.AlibiContradictionFound, "AlibiContradictionFound should be true after AlibiScreen");
+                Require(director.StoryScreen.CurrentView.Node.Id == "chapter6.decision",
+                    "Expected chapter6 to resume at chapter6.decision, got: " + director.StoryScreen.CurrentView.Node.Id);
+
+                // Финал: EndingResolver → EndingSlidesScreen + Art/Story/*.png для всех 4 канонических концовок
+                EndingEvaluation witnessEval = director.ResolveAndShowEnding(EndingChoice.WitnessPact);
+                Require(witnessEval.Ending == StoryEnding.Witness, "Expected Witness ending with 4 cards + Alibi contradiction");
+                Require(director.EndingView.IsVisible && director.EndingView.SlideCount == 2,
+                    "EndingSlidesScreen should show 2 slides for Witness");
+                Require(director.EndingView.CurrentSlideSprite != null && director.EndingView.CurrentSlideSprite.texture.width >= 512,
+                    "EndingSlidesScreen should display real Art/Story PNG slide 1");
+                director.EndingView.NextOrFinish();
+                Require(director.EndingView.CurrentSlideIndex == 1, "Expected advance to slide 2");
+                Require(director.EndingView.CurrentSlideSprite != null && director.EndingView.CurrentSlideSprite.texture.width >= 512,
+                    "EndingSlidesScreen should display real Art/Story PNG slide 2");
+                director.EndingView.NextOrFinish();
+                Require(!director.EndingView.IsVisible && completedEnding != null && completedEnding.Ending == StoryEnding.Witness,
+                    "Expected OnCampaignCompleted(Witness) after final slide");
+
+                EndingEvaluation loopEval = director.ResolveAndShowEnding(EndingChoice.SealAgain);
+                Require(loopEval.Ending == StoryEnding.SeventhTurn && director.EndingView.SlideCount == 2,
+                    "Expected SeventhTurn ending slides");
+                director.EndingView.Finish();
+
+                EndingEvaluation fallEval = director.ResolveAndShowEnding(EndingChoice.ShatterHeart);
+                Require(fallEval.Ending == StoryEnding.FreeFall && director.EndingView.SlideCount == 2,
+                    "Expected FreeFall ending slides");
+                director.EndingView.Finish();
+
+                var doomedState = new StoryState(77) { TeamUnity = 10 };
+                for (int h = 0; h < HeroCatalog.Count; h++) doomedState.SetMadness((HeroClass)h, 85);
+                director.StartCampaign(doomedState, forceRestart: false);
+                EndingEvaluation perfectEval = director.ResolveAndShowEnding(EndingChoice.SealAgain);
+                Require(perfectEval.Ending == StoryEnding.PerfectRoll && director.EndingView.SlideCount == 2,
+                    "Expected PerfectRoll ending slides");
+                director.EndingView.Finish();
+
+                Debug.Log("CampaignDirectorChecks PASSED: campaign.json (7 chapters), HorseGame.StartStoryRun + RecordRun, AuctionScreen, AlibiScreen, CutsceneFinished (Prologue+Heart), EndingResolver + 4x2 Art/Story slides.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
+
+        private static void RunCoreScreenChecks()
         {
             var host = new GameObject("StoryScreensTestHost") { hideFlags = HideFlags.HideAndDontSave };
             try
@@ -162,6 +456,54 @@ namespace Horse.Gameplay.Story.Editor
             {
                 UnityEngine.Object.DestroyImmediate(host);
             }
+        }
+
+        private static void TriggerRealCutsceneFinished(GambitCutscene.Chapter chapter)
+        {
+            string sceneName = chapter == GambitCutscene.Chapter.Prologue ? "Cutscene_Prologue" : "Cutscene_Heart";
+            var preview = EditorSceneManager.OpenPreviewScene("Assets/_Project/Scenes/" + sceneName + ".unity");
+            try
+            {
+                GambitCutscene cutscene = null;
+                foreach (GameObject root in preview.GetRootGameObjects())
+                    if (root.TryGetComponent(out GambitCutscene found)) cutscene = found;
+                Require(cutscene != null, "GambitCutscene missing in scene: " + sceneName);
+                cutscene.Skip();
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(preview);
+            }
+        }
+
+        private static RunSummary BuildSampleRunSummary()
+        {
+            RunSummary captured = null;
+            var session = new GameSession(2026);
+            session.OnGameOver += s => captured = s;
+            session.Start();
+            for (int i = 0; i < 8 && session.IsRunning; i++)
+            {
+                var moves = session.GetLegalMoves();
+                if (moves.Count == 0) break;
+                session.TryMove(moves[i % moves.Count].Dir);
+                session.Tick(0.45f);
+            }
+            if (session.IsRunning) session.Quit();
+            Require(captured != null, "Expected GameSession to emit RunSummary");
+            return captured;
+        }
+
+        private static void ConfigureUiSprite(string assetPath, int maxSize)
+        {
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null) return;
+            bool dirty = false;
+            if (importer.textureType != TextureImporterType.Sprite) { importer.textureType = TextureImporterType.Sprite; dirty = true; }
+            if (!importer.alphaIsTransparency) { importer.alphaIsTransparency = true; dirty = true; }
+            if (importer.mipmapEnabled) { importer.mipmapEnabled = false; dirty = true; }
+            if (importer.maxTextureSize > maxSize) { importer.maxTextureSize = maxSize; dirty = true; }
+            if (dirty) importer.SaveAndReimport();
         }
 
         private static void Require(bool condition, string message)

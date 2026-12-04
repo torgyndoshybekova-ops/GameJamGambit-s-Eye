@@ -96,6 +96,22 @@ namespace Horse.Gameplay.Descent
             return fallback;
         }
 
+        /// <summary>Depth of a campaign chapter of campaign.json: prologue, then chapter1..chapter6 down to the Eye.</summary>
+        public static DescentChapter ForChapter(string chapterId, DescentChapter fallback = DescentChapter.Prologue)
+        {
+            switch (chapterId)
+            {
+                case "prologue": return DescentChapter.Prologue;
+                case "chapter1": return DescentChapter.Gallery;
+                case "chapter2": return DescentChapter.Market;
+                case "chapter3": return DescentChapter.Doors;
+                case "chapter4": return DescentChapter.Infirmary;
+                case "chapter5": return DescentChapter.Heart;
+                case "chapter6": return DescentChapter.LastRoll;
+                default: return fallback;
+            }
+        }
+
         /// <summary>"Глава II" out of "Глава II · Рынок последнего шанса".</summary>
         public static string ShortTitle(DescentChapter chapter)
         {

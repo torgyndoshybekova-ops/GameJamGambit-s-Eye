@@ -1,0 +1,149 @@
+{
+  "formatVersion": 1,
+  "chapterId": "chapter4",
+  "chapterNumber": 4,
+  "title": "Глава IV — Лазарет без живых",
+  "entryNodeId": "chapter4.entry",
+  "nodes": [
+    {
+      "id": "chapter4.entry",
+      "kind": "dialogue",
+      "title": "Лазарет без живых",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "На семи койках лежат кости без классовых знаков. В зеркале исчезают и знаки тех, кто смотрит. На стенах журналы смерти. Их даты совпадают. Подробности ссорятся."
+        },
+        {
+          "speaker": "Воин",
+          "text": "Здесь сказано, что я бросил щит в проём. А на следующей странице — что вставил его в рычаг.",
+          "portrait": "Fighter"
+        },
+        {
+          "speaker": "Клинк",
+          "text": "Я всегда тут торговал. Каждый раз стараюсь унести этот медальон. Кто меня нанял, хоть убей, не вспомню.",
+          "portrait": "D20"
+        },
+        {
+          "speaker": "{captain}",
+          "text": "Это мой дневник. Почерк мой, и фраза про следующий бросок тоже. Сюда вырвали последние страницы.",
+          "portrait": "Captain"
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Оставьте открытым. Я дочитаю вам вслух.",
+          "portrait": "D100"
+        }
+      ],
+      "choices": [
+        {
+          "id": "destroy",
+          "text": "Уничтожить записи и ослабить давление Глаза",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "archive_state.destroyed",
+              "value": true
+            },
+            {
+              "type": "removeClue",
+              "id": "clue.saved_archive"
+            },
+            {
+              "type": "madness",
+              "hero": "Captain",
+              "delta": -12
+            }
+          ],
+          "nextNodeId": "chapter4.destroy"
+        },
+        {
+          "id": "save",
+          "text": "Сохранить записи и принять давление",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "archive_state.saved",
+              "value": true
+            },
+            {
+              "type": "addClue",
+              "id": "clue.saved_archive",
+              "title": "Записи Лазарета",
+              "description": "У одной вырванной строки осталось семь разных отметок согласия."
+            },
+            {
+              "type": "madness",
+              "hero": "Captain",
+              "delta": 12
+            }
+          ],
+          "nextNodeId": "chapter4.save"
+        }
+      ]
+    },
+    {
+      "id": "chapter4.destroy",
+      "kind": "dialogue",
+      "title": "Пепел без даты",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Бумага вспыхивает. Голос, который повторял её строки, впервые обрывается на середине слова."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Что услышали друг от друга, у нас осталось. Держите карты подальше от огня.",
+          "portrait": "Bard"
+        },
+        {
+          "speaker": "Воин",
+          "text": "Я помню форму рычага. Даже без страницы мы можем примерить щит.",
+          "portrait": "Fighter"
+        }
+      ],
+      "choices": [
+        {
+          "id": "continue",
+          "text": "Дальше",
+          "effects": [],
+          "nextNodeId": null
+        }
+      ]
+    },
+    {
+      "id": "chapter4.save",
+      "kind": "dialogue",
+      "title": "Страницы под печатью",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "На внутренней стороне обложки сохранились вдавленные пометы. Семь отметок у одной строки. Почерк у каждой свой."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Я скопирую порядок отметок, пока он ещё виден.",
+          "portrait": "Bard"
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Я запер их.",
+          "portrait": "D100"
+        },
+        {
+          "speaker": "{captain}",
+          "text": "В дневнике перед этой фразой стоял вопрос. Именно его вырвали.",
+          "portrait": "Captain"
+        }
+      ],
+      "choices": [
+        {
+          "id": "continue",
+          "text": "Дальше",
+          "effects": [],
+          "nextNodeId": null
+        }
+      ]
+    }
+  ]
+}

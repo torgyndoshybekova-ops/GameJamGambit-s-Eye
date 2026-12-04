@@ -4,7 +4,7 @@
 
 ## Лоты Роли 5
 
-Встроенный каталог: `Unity/Assets/_Project/Scripts/Auction/Resources/Auction/chapter_ii_lots.json`. Внешняя замена: `StreamingAssets/Auction/chapter_ii_lots.json`.
+Каталог кампании: `Unity/Assets/_Project/Story/auction.json`. Внешняя замена: `StreamingAssets/Auction/chapter_ii_lots.json`.
 
 ```json
 {
@@ -23,7 +23,7 @@
 
 ## Утверждения Глаза
 
-Встроенный каталог: `Unity/Assets/_Project/Scripts/Alibi/Resources/Alibi/final_claims.json`. Внешняя замена: `StreamingAssets/Alibi/final_claims.json`.
+Каталог кампании: `Unity/Assets/_Project/Story/alibi.json`. Внешняя замена: `StreamingAssets/Alibi/final_claims.json`.
 
 ```json
 {
@@ -42,4 +42,4 @@
 
 ## Сохранение
 
-`StoryMechanicsJson.Save/Load` сохраняет общий JSON-конверт `{formatVersion: 1, story: <строка StoryState.ToJson>, bids: <int[]>}`. Сериализация детерминирована. `StoryCampaignEntry` атомарно пишет `persistentDataPath/gambit-campaign.json`; повреждённый файл не перезаписывается автоматически. Старый `StorySaveStore` и его файл остаются совместимыми со старым StoryState.
+`StoryMechanicsJson.Save/Load` сохраняет общий JSON-конверт `{formatVersion: 1, story: <строка StoryState.ToJson>, bids: <int[]>}`. Сериализация детерминирована. `CampaignDirector` атомарно пишет `persistentDataPath/gambit-campaign.json`; повреждённый файл не перезаписывается автоматически. Старый `StorySaveStore` и его файл остаются совместимыми со старым StoryState.

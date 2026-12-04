@@ -7,11 +7,39 @@ using UnityEngine.UI;
 
 namespace Horse.Gameplay.Alibi
 {
+    public readonly struct AlibiScreenContext
+    {
+        public StoryState State { get; }
+        public string ClaimsJson { get; }
+
+        public AlibiScreenContext(StoryState state, string claimsJson)
+        {
+            State = state ?? throw new ArgumentNullException(nameof(state));
+            ClaimsJson = claimsJson ?? throw new ArgumentNullException(nameof(claimsJson));
+        }
+    }
+
+    public readonly struct AlibiScreenResult
+    {
+        public int AnsweredClaims { get; }
+        public int Mistakes { get; }
+        public bool WitnessUnlocked { get; }
+
+        internal AlibiScreenResult(int answeredClaims, int mistakes, bool witnessUnlocked)
+        {
+            AnsweredClaims = answeredClaims;
+            Mistakes = mistakes;
+            WitnessUnlocked = witnessUnlocked;
+        }
+    }
+
     public sealed class AlibiScreen : MonoBehaviour
     {
         public event Action StateChanged;
         public event Action Finished;
+        public event Action<AlibiScreenResult> Closed;
         public AlibiDuel Duel { get; private set; }
+        public bool IsOpen => canvas != null && canvas.gameObject.activeSelf;
         Canvas canvas;
         RectTransform frame;
         Text claim, status, feedback;
@@ -19,11 +47,14 @@ namespace Horse.Gameplay.Alibi
         StoryState state;
         int current, cardPage;
 
-        public void Open(StoryState state, string claimsJson)
+        public void Open(StoryState state, string claimsJson) => Open(new AlibiScreenContext(state, claimsJson));
+
+        public void Open(AlibiScreenContext context)
         {
-            var parsed = StoryMechanicsJson.ReadClaims(claimsJson);
-            this.state = state ?? throw new ArgumentNullException(nameof(state));
-            Duel = new AlibiDuel(state, parsed);
+            if (IsOpen) throw new InvalidOperationException("Alibi is already open");
+            if (context.State == null) throw new ArgumentException("Incomplete alibi context", nameof(context));
+            Duel = new AlibiDuel(context.State, StoryMechanicsJson.ReadClaims(context.ClaimsJson));
+            state = context.State;
             if (canvas == null)
             {
                 frame = MechanicsUi.Frame(transform, "AlibiCanvas", out canvas);
@@ -44,6 +75,7 @@ namespace Horse.Gameplay.Alibi
 
         public void Answer(string cardId)
         {
+            if (!IsOpen) return;
             AlibiAnswer answer = Duel.Answer(current, cardId);
             feedback.text = answer switch
             {
@@ -57,8 +89,24 @@ namespace Horse.Gameplay.Alibi
             Refresh();
         }
 
-        public void NextClaim() { current = (current + 1) % Duel.Claims.Count; Refresh(); }
-        public void Close() { canvas.gameObject.SetActive(false); Finished?.Invoke(); }
+        public void NextClaim()
+        {
+            if (!IsOpen) return;
+            current = (current + 1) % Duel.Claims.Count;
+            Refresh();
+        }
+
+        public void Close()
+        {
+            if (!IsOpen) return;
+            int answered = 0;
+            for (int i = 0; i < Duel.Claims.Count; i++)
+                if (Duel.IsAnswered(i)) answered++;
+            var result = new AlibiScreenResult(answered, Duel.Mistakes, EndingResolver.CanUnlockWitness(state));
+            canvas.gameObject.SetActive(false);
+            Closed?.Invoke(result);
+            Finished?.Invoke();
+        }
 
         void Refresh()
         {

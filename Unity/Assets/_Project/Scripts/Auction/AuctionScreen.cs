@@ -8,27 +8,73 @@ using UnityEngine.UI;
 
 namespace Horse.Gameplay.Auction
 {
+    public readonly struct AuctionScreenContext
+    {
+        public StoryState State { get; }
+        public AuctionBidHistory History { get; }
+        public string LotsJson { get; }
+
+        public AuctionScreenContext(StoryState state, AuctionBidHistory history, string lotsJson)
+        {
+            State = state ?? throw new ArgumentNullException(nameof(state));
+            History = history ?? throw new ArgumentNullException(nameof(history));
+            LotsJson = lotsJson ?? throw new ArgumentNullException(nameof(lotsJson));
+        }
+    }
+
+    public readonly struct AuctionLotOutcome
+    {
+        public string LotId { get; }
+        public AuctionBidResult Bid { get; }
+        public bool Passed => Bid == null;
+
+        internal AuctionLotOutcome(string lotId, AuctionBidResult bid)
+        {
+            LotId = lotId;
+            Bid = bid;
+        }
+    }
+
+    public readonly struct AuctionScreenResult
+    {
+        public IReadOnlyList<AuctionLotOutcome> Outcomes { get; }
+        public int CoinsRemaining { get; }
+
+        internal AuctionScreenResult(List<AuctionLotOutcome> outcomes, int coinsRemaining)
+        {
+            Outcomes = Array.AsReadOnly(outcomes.ToArray());
+            CoinsRemaining = coinsRemaining;
+        }
+    }
+
     public sealed class AuctionScreen : MonoBehaviour
     {
         public event Action StateChanged;
         public event Action Finished;
+        public event Action<AuctionScreenResult> Closed;
         public AuctionRound CurrentRound { get; private set; }
         public bool IsOpen => canvas != null && canvas.gameObject.activeSelf;
         Canvas canvas;
         Text title, description, confidence, wallet, feedback;
         InputField bid;
-        Button submit, next;
+        Button submit;
         StoryState state;
         AuctionBidHistory history;
         IReadOnlyList<AuctionLot> lots;
         int index;
+        readonly List<AuctionLotOutcome> outcomes = new();
 
-        public void Open(StoryState state, AuctionBidHistory history, string lotsJson)
+        public void Open(StoryState state, AuctionBidHistory history, string lotsJson) =>
+            Open(new AuctionScreenContext(state, history, lotsJson));
+
+        public void Open(AuctionScreenContext context)
         {
-            var parsed = StoryMechanicsJson.ReadLots(lotsJson);
-            this.state = state ?? throw new ArgumentNullException(nameof(state));
-            this.history = history ?? throw new ArgumentNullException(nameof(history));
-            lots = parsed;
+            if (IsOpen) throw new InvalidOperationException("Auction is already open");
+            if (context.State == null || context.History == null) throw new ArgumentException("Incomplete auction context", nameof(context));
+            lots = StoryMechanicsJson.ReadLots(context.LotsJson);
+            state = context.State;
+            history = context.History;
+            outcomes.Clear();
             Build();
             canvas.gameObject.SetActive(true);
             index = -1;
@@ -39,7 +85,15 @@ namespace Horse.Gameplay.Auction
         {
             do { index++; }
             while (index < lots.Count && (state.HasWonLot(lots[index].Id) || state.HasFlag(AuctionRound.ClosedPrefix + lots[index].Id)));
-            if (index >= lots.Count) { canvas.gameObject.SetActive(false); Finished?.Invoke(); return; }
+            if (index >= lots.Count)
+            {
+                CurrentRound = null;
+                canvas.gameObject.SetActive(false);
+                var result = new AuctionScreenResult(outcomes, state.Coins);
+                Closed?.Invoke(result);
+                Finished?.Invoke();
+                return;
+            }
             AuctionLot lot = lots[index];
             CurrentRound = new AuctionRound(state, history, lot);
             title.text = "АУКЦИОН КЛИНКА • " + (index + 1) + "/" + lots.Count + "\n" + lot.Title;
@@ -54,12 +108,13 @@ namespace Horse.Gameplay.Auction
 
         public void SubmitBid()
         {
-            if (CurrentRound == null || CurrentRound.IsResolved) return;
+            if (!IsOpen || CurrentRound == null || CurrentRound.IsResolved) return;
             if (!int.TryParse(bid.text, NumberStyles.None, CultureInfo.InvariantCulture, out int amount))
             { feedback.text = "Введите ставку целым числом."; return; }
             try
             {
                 AuctionBidResult result = CurrentRound.Bid(amount);
+                outcomes.Add(new AuctionLotOutcome(lots[index].Id, result));
                 feedback.text = result.Won ? "Лот ваш. Эффект добавлен команде." : "Глаз предсказал вашу ставку и поставил " + result.EyeBid + ". Лот забирает Глаз; монеты остаются у вас.";
                 wallet.text = "Монеты: " + state.Coins;
                 bid.interactable = submit.interactable = false;
@@ -70,9 +125,13 @@ namespace Horse.Gameplay.Auction
 
         public void NextLot()
         {
-            if (CurrentRound == null) return;
-            CurrentRound.Pass();
-            StateChanged?.Invoke();
+            if (!IsOpen || CurrentRound == null) return;
+            if (!CurrentRound.IsResolved)
+            {
+                CurrentRound.Pass();
+                outcomes.Add(new AuctionLotOutcome(lots[index].Id, null));
+                StateChanged?.Invoke();
+            }
             Advance();
         }
 
@@ -94,7 +153,7 @@ namespace Horse.Gameplay.Auction
             bid.contentType = InputField.ContentType.IntegerNumber;
             bid.characterLimit = 10;
             submit = MechanicsUi.Button(frame, "Поставить", .36f, .29f, .28f, .09f, SubmitBid);
-            next = MechanicsUi.Button(frame, "Дальше / пропустить", .67f, .29f, .29f, .09f, NextLot);
+            MechanicsUi.Button(frame, "Дальше / пропустить", .67f, .29f, .29f, .09f, NextLot);
             feedback = MechanicsUi.Label(frame, "", .04f, .04f, .92f, .22f, 19);
         }
     }

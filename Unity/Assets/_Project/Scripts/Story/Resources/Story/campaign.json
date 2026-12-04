@@ -1,0 +1,4574 @@
+{
+  "schemaVersion": 1,
+  "locale": "ru",
+  "entry": "prologue.wake",
+  "roster": [
+    {
+      "id": "warrior",
+      "name": "Воин",
+      "sign": "расколотый щит"
+    },
+    {
+      "id": "bard",
+      "name": "Бард",
+      "sign": "струна седьмой ноты"
+    },
+    {
+      "id": "wizard",
+      "name": "Волшебник",
+      "sign": "кольцо с формулой"
+    },
+    {
+      "id": "druid",
+      "name": "Друид",
+      "sign": "семя в каменной оболочке"
+    },
+    {
+      "id": "warlock",
+      "name": "Колдун",
+      "sign": "грань с договором"
+    },
+    {
+      "id": "ranger",
+      "name": "Следопыт",
+      "sign": "костяная метка тропы"
+    },
+    {
+      "id": "sorcerer",
+      "name": "Чародей",
+      "sign": "оплавленный знак"
+    }
+  ],
+  "chapterEntries": [
+    "prologue.wake",
+    "chapter1.foyer",
+    "chapter2.square",
+    "chapter3.entry",
+    "chapter4.entry",
+    "chapter5.entry",
+    "chapter6.entry"
+  ],
+  "initialState": {
+    "captain": "",
+    "clues": [],
+    "items": [],
+    "published_cards": [],
+    "spent_signs": [],
+    "memory_losses": [],
+    "testimony_count": 0,
+    "support": 0,
+    "eye_reliance": 0,
+    "duel_wins": 0,
+    "possessed_count": 0,
+    "named_token_charges": 0,
+    "offered_rings": [],
+    "ritual_throws": [],
+    "madness": {
+      "warrior": 0,
+      "bard": 0,
+      "wizard": 0,
+      "druid": 0,
+      "warlock": 0,
+      "ranger": 0,
+      "sorcerer": 0
+    }
+  },
+  "contract": {
+    "nodes": "Показывать lines по порядку. choices фильтруются по conditions, все условия обязательны. Затем применяются effects и выполняется next.",
+    "checks": "Узел с check запрашивает один результат D20. Выбирается первый диапазон min–max включительно, показывается его текст, применяются effects и выполняется next.",
+    "activities": "Узел с activity запускает механику по ID и после выполнения передаёт управление на resume. При повторном входе использовать сохранённое состояние.",
+    "effects": "set присваивает, increment прибавляет, addUnique добавляет отсутствующее значение, remove удаляет значение из набора. recover снимает захват с выбранного героя и устанавливает его безумие на 75. Для named_token уменьшить named_token_charges на 1 и удалить item.named_tokens из items, если остатков нет.",
+    "state": "Модификаторы madness.<id> ограничиваются 0–100. При 100 герой захватывается Глазом. После любого изменения пересчитать possessed_count и possessed_testimony_shared. Второе поле истинно, если соответствующая card.<id> находится в published_cards хотя бы для одного захваченного героя. При нескольких захваченных выберите одного, подходящего под действие.",
+    "actors": "Ключи $route_lead, $reader и $helper подставляют героя, которого выбирает команда перед соответствующим действием. $captain разрешается в героя-капитана. Для проводника команда назначает героя, принимающего цену; участник в таком случае говорит реплики капитана, если они описывают его память, а проводник ведёт обсуждение.",
+    "slots": "В тексте {intent.<id>} подставляет выбранное намерение с сохранением исходной реплики.",
+    "conditions": "eq сравнивает значение, gte сравнивает числа, has проверяет наличие значения в наборе, lacks — отсутствие.",
+    "endings": "При endingSlides после lines показать слайды соответствующего ID и завершить сюжет."
+  },
+  "nodes": [
+    {
+      "id": "prologue.wake",
+      "title": "Бросок, которого не было",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Семеро приходят в себя на каменных ступенях. На каждом — собственная печать приглашения. Никто не помнит дороги сюда."
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "Пыль за нами целая. Как будто нас поставили сюда уже после того, как дверь закрыли."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Мы по очереди прочтём, что нам пообещали. Только ту часть, которую готовы сказать вслух."
+        },
+        {
+          "speaker": "Воин",
+          "text": "Верни того, кого оставил за дверью."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Вспомни имя, которое пропало из песни."
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "Найди ошибку в расчёте невозможного броска."
+        },
+        {
+          "speaker": "Друид",
+          "text": "Услышь то, что осталось под корнями."
+        },
+        {
+          "speaker": "Колдун",
+          "text": "Сними печать с имени своего покровителя."
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "Дойди туда, откуда ещё никто не вернулся."
+        },
+        {
+          "speaker": "Чародей",
+          "text": "Увидь число, для которого не нашлось грани."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "В воротах семь пустых гнёзд в форме двадцатигранника. Прежде чем подойти, герои решают, кто будет говорить от имени команды."
+        }
+      ],
+      "choices": [
+        {
+          "id": "continue",
+          "text": "Выбрать капитана",
+          "next": "prologue.captain",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "prologue.captain",
+      "title": "Капитан",
+      "lines": [
+        {
+          "speaker": "Воин",
+          "text": "Скажи, если хочешь взять это на себя. И скажи, если захочешь передать слово."
+        },
+        {
+          "speaker": "Проводник",
+          "text": "Если никто не вызовется, я буду держать очередь. Когда придётся решать за всех, ответим вместе."
+        }
+      ],
+      "choices": [
+        {
+          "id": "warrior",
+          "text": "Капитан — Воин",
+          "next": "prologue.gate",
+          "effects": [
+            {
+              "op": "set",
+              "key": "captain",
+              "value": "warrior"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "bard",
+          "text": "Капитан — Бард",
+          "next": "prologue.gate",
+          "effects": [
+            {
+              "op": "set",
+              "key": "captain",
+              "value": "bard"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "wizard",
+          "text": "Капитан — Волшебник",
+          "next": "prologue.gate",
+          "effects": [
+            {
+              "op": "set",
+              "key": "captain",
+              "value": "wizard"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "druid",
+          "text": "Капитан — Друид",
+          "next": "prologue.gate",
+          "effects": [
+            {
+              "op": "set",
+              "key": "captain",
+              "value": "druid"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "warlock",
+          "text": "Капитан — Колдун",
+          "next": "prologue.gate",
+          "effects": [
+            {
+              "op": "set",
+              "key": "captain",
+              "value": "warlock"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "ranger",
+          "text": "Капитан — Следопыт",
+          "next": "prologue.gate",
+          "effects": [
+            {
+              "op": "set",
+              "key": "captain",
+              "value": "ranger"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "sorcerer",
+          "text": "Капитан — Чародей",
+          "next": "prologue.gate",
+          "effects": [
+            {
+              "op": "set",
+              "key": "captain",
+              "value": "sorcerer"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "guide",
+          "text": "Попросить проводника вести разговор",
+          "next": "prologue.gate",
+          "effects": [
+            {
+              "op": "set",
+              "key": "captain",
+              "value": "guide"
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "prologue.gate",
+      "title": "Семь гнёзд",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Кости встают в гнёзда. Камень расходится, и в щели вспыхивают слова «В этот раз бросьте иначе»."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Первым переступит капитан. Остальные пойдут следом."
+        },
+        {
+          "speaker": "Капитан",
+          "text": "Ты говоришь так, будто мы уже здесь были."
+        }
+      ],
+      "choices": [
+        {
+          "id": "together",
+          "text": "Переступить порог всем вместе",
+          "next": "chapter1.foyer",
+          "effects": [
+            {
+              "op": "increment",
+              "key": "support",
+              "value": 1
+            },
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.gate_refrain"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "captain_first",
+          "text": "Капитан проверяет вход первым",
+          "next": "chapter1.foyer",
+          "effects": [
+            {
+              "op": "increment",
+              "key": "eye_reliance",
+              "value": 1
+            },
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.gate_refrain"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "rotate",
+          "text": "Выслать Следопыта, остальным держать проход",
+          "next": "chapter1.foyer",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.gate_refrain"
+            },
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.broken_prediction"
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter1.foyer",
+      "title": "Галерея предсказаний",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "По полу разбросаны двадцать пронумерованных плит. На фреске семь фигур стоят спиной к огромному глазу. Из каждой фигуры в стену уходит подпись. Имен ровно семь, последнее стёрто до зарубки."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Воин, Бард, Волшебник, Друид, Колдун, Следопыт… Если подсветить сбоку, под зарубкой проступает «Чародей». Семь имён. Наши?"
+        },
+        {
+          "speaker": "Воин",
+          "text": "Четыре, девять, двенадцать. С этих плит удобнее всего перепрыгнуть трещину."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Четыре, девять, двенадцать."
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "На полях фрески слово «Алгоритм». Рядом с каждой последовательностью стоит дробь. Он считает, какой путь мы обычно выбираем."
+        }
+      ],
+      "choices": [
+        {
+          "id": "inspect",
+          "text": "Прочесть стену и сверить номера",
+          "next": "chapter1.clink",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.names_wall"
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter1.clink",
+      "title": "Торговец в галерее",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Тележка выкатывается из ниши, которая слишком мала даже для её колеса. За ручки держится Клинк. В ящике звенят склянки, амулеты и обрывки карт."
+        },
+        {
+          "speaker": "Клинк",
+          "text": "Я всегда тут торговал. Монеты принимаю. Обещания — если ещё выйдете их выполнить."
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "Под его колёсами семь старых дорожек от костей. Все ведут вверх. У нас вокруг ворот не было ни одной."
+        },
+        {
+          "speaker": "Клинк",
+          "text": "На Рынке сегодня аукцион. Верну, что принесёте. Остального не обещаю."
+        },
+        {
+          "speaker": "Друид",
+          "text": "Корни под плитами тянутся к теплу. Если наступим всей группой, они примут нас за обвал."
+        }
+      ],
+      "choices": [
+        {
+          "id": "warrior",
+          "text": "Воин удерживает треснувшую плиту",
+          "next": "chapter1.warrior",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.upward_tracks"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "druid",
+          "text": "Друид открывает проход через корни",
+          "next": "chapter1.druid",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.upward_tracks"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "wizard",
+          "text": "Волшебник меняет порядок шагов",
+          "next": "chapter1.algorithm",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.upward_tracks"
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter1.warrior",
+      "title": "Щит и плита",
+      "lines": [
+        {
+          "speaker": "Воин",
+          "text": "Прижмитесь к стене. Если щит застрянет, идите без него."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "Подставленный щит сцепляется с зубцами плиты. Семь зарубок на его краю совпадают с семью зубьями."
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "warrior",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Плита дробит край щита. Падение открывает боковой ход с высеченным именем.",
+            "next": "chapter1.algorithm",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.warrior",
+                "value": 18
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.shield_notches"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Плита падает. Воин уходит под ней в боковой ход, где на стене видна одна из подписей.",
+            "next": "chapter1.algorithm",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.warrior",
+                "value": 12
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.shield_notches"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Команда успевает пройти, пока щит держит вес. Кромка остаётся в зубцах.",
+            "next": "chapter1.algorithm",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "spent_signs",
+                "value": "warrior"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.shield_notches"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Воин подводит щит под зубцы, как рукоять. Плита останавливается.",
+            "next": "chapter1.algorithm",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.shield_notches"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "Зарубки на щите совпадают с метками на фреске. Последний зубец и есть стопор.",
+            "next": "chapter1.algorithm",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.shield_notches"
+              },
+              {
+                "op": "increment",
+                "key": "support",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Воин проворачивает щит, как рычаг. За плитой открывается фрагмент фрески с семью руками.",
+            "next": "chapter1.algorithm",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.shield_notches"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              },
+              {
+                "op": "increment",
+                "key": "support",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter1.druid",
+      "title": "Корни под плитами",
+      "lines": [
+        {
+          "speaker": "Друид",
+          "text": "Здесь их кормили тем, что кто-то хотел забыть. Послушайте, откуда зовёт тепло."
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "druid",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Из трещины вырывается тварь из корней. Она закрывает кладку своим телом. За группой остаётся проход.",
+            "next": "chapter1.algorithm",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.druid",
+                "value": 18
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.guarding_roots"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Корни отбрасывают кость Друида в боковую нишу. Тварь выбирает заслонить ростки, и команда проходит.",
+            "next": "chapter1.algorithm",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.druid",
+                "value": 12
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.guarding_roots"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Корни отпускают плиту после того, как Друид отдаёт воспоминание о запахе дождя.",
+            "next": "chapter1.algorithm",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "memory_losses",
+                "value": "scent_of_rain"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.guarding_roots"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Друид отводит корни от трещины. Все семь костей проходят по одной.",
+            "next": "chapter1.algorithm",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.guarding_roots"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "Корни расходятся. По их изгибу Друид впервые определяет направление к Сердцу.",
+            "next": "chapter1.algorithm",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.roots_point_to_heart"
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Из корней выпадает камень фрески. Друид возвращает его команде и выводит остальных из-под осыпи.",
+            "next": "chapter1.algorithm",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.roots_point_to_heart"
+              },
+              {
+                "op": "increment",
+                "key": "support",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter1.algorithm",
+      "title": "Алгоритм",
+      "lines": [
+        {
+          "speaker": "Волшебник",
+          "text": "Четыре, девять, двенадцать — самый короткий путь. Глаз ставит на то, что мы всегда выбираем короткий."
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "Мы можем изменить порядок и поставить товарища там, где обычно стоим сами."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "После броска плитки меняются местами. Выбор последовательности определяет, успеет ли Глаз приготовиться."
+        }
+      ],
+      "choices": [
+        {
+          "id": "repeat",
+          "text": "Сохранить привычный порядок 4 → 9 → 12",
+          "next": "chapter1.predicted",
+          "effects": [
+            {
+              "op": "increment",
+              "key": "eye_reliance",
+              "value": 1
+            },
+            {
+              "op": "set",
+              "key": "algorithm_route",
+              "value": "predicted"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "change",
+          "text": "Изменить порядок на 12 → 4 → 9",
+          "next": "chapter1.unpredicted",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.algorithm_probability"
+            },
+            {
+              "op": "set",
+              "key": "algorithm_route",
+              "value": "changed"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "share",
+          "text": "Распределить шаги: 9 → 12 → 4",
+          "next": "chapter1.unpredicted",
+          "effects": [
+            {
+              "op": "increment",
+              "key": "support",
+              "value": 1
+            },
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.algorithm_probability"
+            },
+            {
+              "op": "set",
+              "key": "algorithm_route",
+              "value": "shared"
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter1.predicted",
+      "title": "Путь, который ждали",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Руны загораются перед первым шагом. Желоб под двенадцатой плитой уже раскрывается."
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "route_lead",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Ловушка рвёт мостки. В проломе видна обратная сторона фрески и ступень на Рынок.",
+            "next": "chapter1.exit",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.$route_lead",
+                "value": 24
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Путь преграждает плита. У её основания можно пролезть мимо перевёрнутой фрески.",
+            "next": "chapter1.exit",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.$route_lead",
+                "value": 18
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Все переходят по одному. Последнему приходится рывком перескочить раскрывающийся шов.",
+            "next": "chapter1.exit",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.$route_lead",
+                "value": 12
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Между двумя плитами открывается узкая дорожка. На её торце сохранился кусок фрески.",
+            "next": "chapter1.exit",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.$route_lead",
+                "value": 6
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "Команда выходит через боковую галерею и забирает отслоившийся фрагмент фрески.",
+            "next": "chapter1.exit",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.$route_lead",
+                "value": 6
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.algorithm_probability"
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Ведущий останавливается на половине шага. Ловушка срабатывает в пустоте, а вся команда видит, как прогноз меняется вслед за этим решением.",
+            "next": "chapter1.exit",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.algorithm_probability"
+              },
+              {
+                "op": "increment",
+                "key": "support",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter1.unpredicted",
+      "title": "Путь, который изменили",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Прогноз проступает за спинами команды. Плиты отзываются на шаги с опозданием."
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "route_lead",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Ловушка рвёт мостки. В проломе видна обратная сторона фрески и ступень на Рынок.",
+            "next": "chapter1.exit",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.$route_lead",
+                "value": 18
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Путь преграждает плита. У её основания можно пролезть мимо перевёрнутой фрески.",
+            "next": "chapter1.exit",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.$route_lead",
+                "value": 12
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Все переходят по одному. Последнему приходится рывком перескочить раскрывающийся шов.",
+            "next": "chapter1.exit",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.$route_lead",
+                "value": 6
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Между двумя плитами открывается узкая дорожка. На её торце сохранился кусок фрески.",
+            "next": "chapter1.exit",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "Команда выходит через боковую галерею и забирает отслоившийся фрагмент фрески.",
+            "next": "chapter1.exit",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.algorithm_probability"
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Ведущий останавливается на половине шага. Ловушка срабатывает в пустоте, а вся команда видит, как прогноз меняется вслед за этим решением.",
+            "next": "chapter1.exit",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.fresco_piece"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.algorithm_probability"
+              },
+              {
+                "op": "increment",
+                "key": "support",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter1.exit",
+      "title": "Дата на обороте фрески",
+      "lines": [
+        {
+          "speaker": "Бард",
+          "text": "На обороте семь отпечатков. И дата."
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "На приглашении стоит сегодняшняя дата. Эта запись помечена завтрашним днём."
+        },
+        {
+          "speaker": "Клинк",
+          "text": "Я всегда тут торговал. Монеты принимаю. Обещания — если ещё выйдете их выполнить."
+        },
+        {
+          "speaker": "Капитан",
+          "text": "Слово в слово. Даже пауза перед «обещания» та же."
+        }
+      ],
+      "choices": [
+        {
+          "id": "descend",
+          "text": "Выйти на площадь",
+          "next": "chapter2.square",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.future_dates"
+            },
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.repeated_phrase"
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter2.square",
+      "title": "Рынок последнего шанса",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Синие факелы не дают тепла. Клинк расстилает перед прилавком пустую ткань и выкладывает три лота."
+        },
+        {
+          "speaker": "Клинк",
+          "text": "Карта покажет дорогу, которой здесь никто не рисовал. Медальон откроет имя. В семи жетонах хватит места для семерых, если один согласится оставить мне дорогое воспоминание."
+        },
+        {
+          "speaker": "Бард",
+          "text": "На крышке медальона ноты моей песни. Между шестой и последней пауза, как будто там кто-то должен ответить."
+        },
+        {
+          "speaker": "Колдун",
+          "text": "Кроме лотов у него есть амулет. Он шепчет именно тогда, когда торговец отворачивается."
+        }
+      ],
+      "choices": [
+        {
+          "id": "bargain",
+          "text": "Спросить об амулете и цене для Колдуна",
+          "next": "chapter2.pact",
+          "effects": [],
+          "conditions": []
+        },
+        {
+          "id": "continue",
+          "text": "Занять место у прилавка",
+          "next": "chapter2.auction",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter2.pact",
+      "title": "Договор без подписи",
+      "lines": [
+        {
+          "speaker": "Клинк",
+          "text": "Могу укрыть от шёпота, пока амулет цел. С тебя имя того, кого слышишь."
+        },
+        {
+          "speaker": "Колдун",
+          "text": "Я ни разу его не называл. Но на внутренней стороне грани у меня уже есть договор."
+        }
+      ],
+      "choices": [
+        {
+          "id": "refuse",
+          "text": "Отойти от прилавка вместе",
+          "next": "chapter2.auction",
+          "effects": [
+            {
+              "op": "increment",
+              "key": "support",
+              "value": 1
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "test",
+          "text": "Проверить сделку броском Колдуна",
+          "next": "chapter2.pact_roll",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter2.pact_roll",
+      "title": "Названное имя",
+      "lines": [],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "warlock",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Из уст Колдуна звучит голос Глаза. На внутренней стороне грани проступает часть договора.",
+            "next": "chapter2.auction",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.warlock",
+                "value": 18
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.unsigned_pact"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Амулет лопается. Голос произносит строчку из договора прежде, чем Колдун её читает.",
+            "next": "chapter2.auction",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.warlock",
+                "value": 12
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.unsigned_pact"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Колдун произносит половину имени. Амулет на мгновение глушит шёпот.",
+            "next": "chapter2.auction",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "items",
+                "value": "item.clink_amulet"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warlock",
+                "value": 6
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.unsigned_pact"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Колдун читает формулу без имени. Амулет замолкает.",
+            "next": "chapter2.auction",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "items",
+                "value": "item.clink_amulet"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.unsigned_pact"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "Клинк принимает формулу за имя. Колдун успевает прочесть договор до того, как буквы исчезают.",
+            "next": "chapter2.auction",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "items",
+                "value": "item.clink_amulet"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.unsigned_pact"
+              },
+              {
+                "op": "increment",
+                "key": "support",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Амулет откликается на дыхание Глаза. Колдун сохраняет имя и слышит, как за линзой ему отвечает второе дыхание.",
+            "next": "chapter2.auction",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "items",
+                "value": "item.clink_amulet"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.unsigned_pact"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.second_breath"
+              },
+              {
+                "op": "increment",
+                "key": "support",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter2.auction",
+      "title": "Ставка на имя",
+      "lines": [
+        {
+          "speaker": "Клинк",
+          "text": "Аукцион открыт. Ставку делает герой или вся команда. Ушедший лот можете искать в городе после закрытия."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Если моё воспоминание станет вашей ставкой, спросите меня первым."
+        }
+      ],
+      "choices": [],
+      "activity": "auction.market",
+      "resume": "chapter2.closed"
+    },
+    {
+      "id": "chapter2.closed",
+      "title": "После закрытия",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "В синих факелах догорают фитили. Торговцы исчезают. Из запертых лавок доносятся знакомые голоса."
+        },
+        {
+          "speaker": "Голос из лавки",
+          "text": "В этот раз бросьте иначе."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Это тот самый голос, который учил меня песне. Он никогда не говорил про броски."
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "Клинк не ушёл. Он катит тележку через задний двор. Мы можем остаться здесь или пойти по следу."
+        }
+      ],
+      "choices": [
+        {
+          "id": "track",
+          "text": "Проследить за тележкой Клинка",
+          "next": "chapter2.track",
+          "effects": [],
+          "conditions": []
+        },
+        {
+          "id": "stay",
+          "text": "Остаться у запертых лавок",
+          "next": "chapter2.memory",
+          "effects": [],
+          "conditions": []
+        },
+        {
+          "id": "map",
+          "text": "Потратить карту и обойти ловушку у склада",
+          "next": "chapter2.map",
+          "effects": [
+            {
+              "op": "remove",
+              "key": "items",
+              "value": "item.route_map"
+            }
+          ],
+          "conditions": [
+            {
+              "key": "items",
+              "test": "has",
+              "value": "item.route_map"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter2.map",
+      "title": "Дорога без лестницы",
+      "lines": [
+        {
+          "speaker": "Следопыт",
+          "text": "Плиту под тележкой уже подперли. На карте проход нарисован прямо сквозь стену. Там, где прилавок опирается на кирпичи, есть поворотный камень."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "На потайной полке лежат бирки семи прежних ставок. На дереве виден оттиск медальона. За спиной поворотный камень зажимает тонкую бумагу и рвёт карту."
+        }
+      ],
+      "choices": [
+        {
+          "id": "gather",
+          "text": "Собрать улики и вернуться к команде",
+          "next": "chapter2.memory",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.market_previous_visit"
+            },
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.medallion_imprint"
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter2.track",
+      "title": "Склад Клинка",
+      "lines": [
+        {
+          "speaker": "Следопыт",
+          "text": "У Клинка новый след поверх старого. Повороты те же, колеи разной глубины."
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "ranger",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Заслонка захлопывается, и Следопыт падает на нижнюю лестницу. На каждой ступени повторяются одни и те же семь отпечатков.",
+            "next": "chapter2.memory",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.ranger",
+                "value": 18
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.market_previous_visit"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Следопыт попадает в засаду у поворота. Пока он отступает, замечает семь дорожек, уходящих вверх под свежими следами.",
+            "next": "chapter2.memory",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.ranger",
+                "value": 12
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.market_previous_visit"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "У задней дверцы лежит старая бирка Клинка с уже знакомой фразой. За ней слышно дыхание торговца.",
+            "next": "chapter2.memory",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.ranger",
+                "value": 6
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.market_previous_visit"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Следопыт находит сложенные бирки семи прежних ставок с отметками тех же костей.",
+            "next": "chapter2.memory",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.market_previous_visit"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "В складе лежит оттиск капитанского медальона. Царапины на нём совпадают с метками на пути.",
+            "next": "chapter2.memory",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.market_previous_visit"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.medallion_imprint"
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Следопыт подмечает отпечатки семи продавленных граней на подпорке склада и приносит её остальным.",
+            "next": "chapter2.memory",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.market_previous_visit"
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.medallion_imprint"
+              },
+              {
+                "op": "increment",
+                "key": "support",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter2.memory",
+      "title": "Чужие голоса",
+      "lines": [
+        {
+          "speaker": "Голос из лавки",
+          "text": "Оставьте мне одно воспоминание. Я верну вам того, кто в нём говорил."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Повторите за мной первую строчку песни. Если я начну говорить его словами, верните мою."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "За дверью лежит книга ставок. Дата совпадает с завтрашней датой на фреске, а семь отпечатков уже продавили бумагу."
+        }
+      ],
+      "choices": [
+        {
+          "id": "together",
+          "text": "Вслух вернуть друг другу воспоминания",
+          "next": "chapter2.exit",
+          "effects": [
+            {
+              "op": "increment",
+              "key": "support",
+              "value": 1
+            },
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.market_previous_visit"
+            },
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.song_six_notes"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "private",
+          "text": "Ответить голосам по отдельности",
+          "next": "chapter2.exit",
+          "effects": [
+            {
+              "op": "increment",
+              "key": "eye_reliance",
+              "value": 1
+            },
+            {
+              "op": "increment",
+              "key": "madness.$captain",
+              "value": 8
+            },
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.market_previous_visit"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "leave",
+          "text": "Снять оттиск книги и уйти",
+          "next": "chapter2.exit",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.market_previous_visit"
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter2.exit",
+      "title": "Закрытые двери",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "На оттиске семь следов. Последний совпадает с отпечатком на стене Галереи."
+        },
+        {
+          "speaker": "Капитан",
+          "text": "На Рынке нас ждали. Пойдём туда, где им придётся услышать нас всех."
+        }
+      ],
+      "choices": [
+        {
+          "id": "continue",
+          "text": "Дальше",
+          "next": "chapter3.entry",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter3.entry",
+      "title": "Семь испытаний, один зал",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Семь дверей стоят в круге. Символ над каждой совпадает со знаком одного из героев. В центре семь пустых мест под карты."
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "Всё это время Глаз показывал нам события по одному. Если положим хотя бы четыре свидетельства в круг, сможем открыть выход вместе."
+        },
+        {
+          "speaker": "Воин",
+          "text": "Каждый сам решит, что назвать перед остальными. Дверь осматриваем вдвоём. Одиночек зал возвращает к порогу."
+        }
+      ],
+      "choices": [],
+      "activity": "testimony.hall",
+      "resume": "chapter3.voice"
+    },
+    {
+      "id": "chapter3.voice",
+      "title": "Голос капитана",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я запер их. Тебе ведь хочется услышать это моим голосом, капитан?"
+        },
+        {
+          "speaker": "Капитан",
+          "text": "Последние слова мои. Первых я не говорил."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "Линза отворачивается от лица капитана и смотрит прямо на команду."
+        }
+      ],
+      "choices": [
+        {
+          "id": "possession",
+          "text": "Помочь захваченному герою",
+          "next": "chapter3.possession",
+          "effects": [],
+          "conditions": [
+            {
+              "key": "possessed_count",
+              "test": "gte",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "foreseen",
+          "text": "Рассмотреть видение",
+          "next": "chapter3.foreseen",
+          "effects": [],
+          "conditions": [
+            {
+              "key": "possessed_count",
+              "test": "eq",
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter3.possession",
+      "title": "На чужой грани",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Закрой дверь. Остальные успеют подойти потом."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "Одна кость катится к рычагу против воли героя. Остальные могут остановить рычаг или вернуть товарищу контроль."
+        }
+      ],
+      "choices": [
+        {
+          "id": "name",
+          "text": "Прочесть опубликованную карту захваченного",
+          "next": "chapter4.entry",
+          "effects": [
+            {
+              "op": "recover",
+              "key": "possessed_actor",
+              "value": "testimony"
+            },
+            {
+              "op": "increment",
+              "key": "support",
+              "value": 1
+            }
+          ],
+          "conditions": [
+            {
+              "key": "possessed_testimony_shared",
+              "test": "eq",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "tokens",
+          "text": "Потратить защитный жетон",
+          "next": "chapter4.entry",
+          "effects": [
+            {
+              "op": "recover",
+              "key": "possessed_actor",
+              "value": "named_token"
+            },
+            {
+              "op": "increment",
+              "key": "support",
+              "value": 1
+            }
+          ],
+          "conditions": [
+            {
+              "key": "named_token_charges",
+              "test": "gte",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "stand",
+          "text": "Всем вместе удержать рычаг и говорить с героем",
+          "next": "chapter4.entry",
+          "effects": [
+            {
+              "op": "recover",
+              "key": "possessed_actor",
+              "value": "team_support"
+            },
+            {
+              "op": "increment",
+              "key": "support",
+              "value": 1
+            },
+            {
+              "op": "increment",
+              "key": "madness.$helper",
+              "value": 7
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter3.foreseen",
+      "title": "На чужой грани",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "В отражении одна кость дёргает рычаг, и двери захлопываются перед остальными. Живой герой рядом вовремя притормаживает."
+        },
+        {
+          "speaker": "Чародей",
+          "text": "Мы ещё стоим вместе. Запомним, как его позвать, если это случится."
+        }
+      ],
+      "choices": [
+        {
+          "id": "remember",
+          "text": "Договориться оставаться рядом",
+          "next": "chapter4.entry",
+          "effects": [
+            {
+              "op": "increment",
+              "key": "support",
+              "value": 1
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "continue",
+          "text": "Покинуть круг",
+          "next": "chapter4.entry",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter4.entry",
+      "title": "Лазарет без живых",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "На семи койках лежат кости без классовых знаков. В зеркале исчезают и знаки тех, кто смотрит. На стенах журналы смерти. Их даты совпадают. Подробности ссорятся."
+        },
+        {
+          "speaker": "Воин",
+          "text": "Здесь сказано, что я бросил щит в проём. А на следующей странице — что вставил его в рычаг."
+        },
+        {
+          "speaker": "Клинк",
+          "text": "Я всегда тут торговал. Каждый раз стараюсь унести этот медальон. Кто меня нанял, хоть убей, не вспомню."
+        },
+        {
+          "speaker": "Капитан",
+          "text": "Это мой дневник. Почерк мой, и фраза про следующий бросок тоже. Сюда вырвали последние страницы."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Оставьте открытым. Я дочитаю вам вслух."
+        }
+      ],
+      "choices": [
+        {
+          "id": "destroy",
+          "text": "Уничтожить записи и ослабить давление Глаза",
+          "next": "chapter4.destroy",
+          "effects": [
+            {
+              "op": "set",
+              "key": "archive_state",
+              "value": "destroyed"
+            },
+            {
+              "op": "remove",
+              "key": "clues",
+              "value": "clue.saved_archive"
+            },
+            {
+              "op": "increment",
+              "key": "madness.$reader",
+              "value": -12
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "save",
+          "text": "Сохранить записи и принять давление",
+          "next": "chapter4.save",
+          "effects": [
+            {
+              "op": "set",
+              "key": "archive_state",
+              "value": "saved"
+            },
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.saved_archive"
+            },
+            {
+              "op": "increment",
+              "key": "madness.$reader",
+              "value": 12
+            }
+          ],
+          "conditions": []
+        }
+      ],
+      "selectActor": "reader"
+    },
+    {
+      "id": "chapter4.destroy",
+      "title": "Пепел без даты",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Бумага вспыхивает. Голос, который повторял её строки, впервые обрывается на середине слова."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Что услышали друг от друга, у нас осталось. Держите карты подальше от огня."
+        },
+        {
+          "speaker": "Воин",
+          "text": "Я помню форму рычага. Даже без страницы мы можем примерить щит."
+        }
+      ],
+      "choices": [
+        {
+          "id": "continue",
+          "text": "Дальше",
+          "next": "chapter5.entry",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter4.save",
+      "title": "Страницы под печатью",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "На внутренней стороне обложки сохранились вдавленные пометы. Семь отметок у одной строки. Почерк у каждой свой."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Я скопирую порядок отметок, пока он ещё виден."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Я запер их."
+        },
+        {
+          "speaker": "Капитан",
+          "text": "В дневнике перед этой фразой стоял вопрос. Именно его вырвали."
+        }
+      ],
+      "choices": [
+        {
+          "id": "continue",
+          "text": "Дальше",
+          "next": "chapter5.entry",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter5.entry",
+      "title": "Сердце Глаза",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Семь колец вращаются перед огромной линзой. Одно звенит после каждого броска, другое — прямо перед ним."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Много лет назад вы пришли сюда в первый раз. Капитан решил оставить меня внутри вместе с вами. Вы все погибли."
+        },
+        {
+          "speaker": "Капитан",
+          "text": "Я помню, что кто-то просил закрыть печать. Ответил я. Но почему в твоей версии слышен только мой голос?"
+        },
+        {
+          "speaker": "Чародей",
+          "text": "Посмотрите на кольца. Они помнят, куда мы падали, и пытаются заставить нас упасть туда же."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "С тех пор я сохраняю подземелье. Каждый раз даю вам шанс выбрать иначе."
+        }
+      ],
+      "choices": [
+        {
+          "id": "continue",
+          "text": "Открыть семь колец",
+          "next": "chapter5.ring.warrior",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter5.ring.warrior",
+      "title": "Кольцо — Воин",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "На кольце выемка в точности по краю расколотого щита."
+        },
+        {
+          "speaker": "Воин",
+          "text": "Этим щитом я закрывал печать. Сейчас решим, для чего он нам нужен."
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — расколотый щит",
+          "next": "chapter5.ring.bard",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "offered_rings",
+              "value": "warrior"
+            }
+          ],
+          "conditions": [
+            {
+              "key": "spent_signs",
+              "test": "lacks",
+              "value": "warrior"
+            }
+          ]
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "next": "chapter5.roll.warrior",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.warrior",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь."
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "warrior",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+            "next": "chapter5.ring.bard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "warrior"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warrior",
+                "value": 18
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+            "next": "chapter5.ring.bard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "warrior"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warrior",
+                "value": 14
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+            "next": "chapter5.ring.bard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "warrior"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warrior",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+            "next": "chapter5.ring.bard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "warrior"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warrior",
+                "value": 7
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+            "next": "chapter5.ring.bard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "warrior"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warrior",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+            "next": "chapter5.ring.bard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "warrior"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warrior",
+                "value": 3
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.ring_delay"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter5.ring.bard",
+      "title": "Кольцо — Бард",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Из кольца доносится песня с пропущенной нотой."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Я отдам свою ноту. Остальные должны произнести свои сами."
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — струна седьмой ноты",
+          "next": "chapter5.ring.wizard",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "offered_rings",
+              "value": "bard"
+            }
+          ],
+          "conditions": [
+            {
+              "key": "spent_signs",
+              "test": "lacks",
+              "value": "bard"
+            }
+          ]
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "next": "chapter5.roll.bard",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.bard",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь."
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "bard",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+            "next": "chapter5.ring.wizard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "bard"
+              },
+              {
+                "op": "increment",
+                "key": "madness.bard",
+                "value": 18
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+            "next": "chapter5.ring.wizard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "bard"
+              },
+              {
+                "op": "increment",
+                "key": "madness.bard",
+                "value": 14
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+            "next": "chapter5.ring.wizard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "bard"
+              },
+              {
+                "op": "increment",
+                "key": "madness.bard",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+            "next": "chapter5.ring.wizard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "bard"
+              },
+              {
+                "op": "increment",
+                "key": "madness.bard",
+                "value": 7
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+            "next": "chapter5.ring.wizard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "bard"
+              },
+              {
+                "op": "increment",
+                "key": "madness.bard",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+            "next": "chapter5.ring.wizard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "bard"
+              },
+              {
+                "op": "increment",
+                "key": "madness.bard",
+                "value": 3
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.ring_delay"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter5.ring.wizard",
+      "title": "Кольцо — Волшебник",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Руны повторяют почерк на обороте фрески."
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "Я помню эту поправку. Через неё можно изменить условие печати."
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — кольцо с формулой",
+          "next": "chapter5.ring.druid",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "offered_rings",
+              "value": "wizard"
+            }
+          ],
+          "conditions": [
+            {
+              "key": "spent_signs",
+              "test": "lacks",
+              "value": "wizard"
+            }
+          ]
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "next": "chapter5.roll.wizard",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.wizard",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь."
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "wizard",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+            "next": "chapter5.ring.druid",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "wizard"
+              },
+              {
+                "op": "increment",
+                "key": "madness.wizard",
+                "value": 18
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+            "next": "chapter5.ring.druid",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "wizard"
+              },
+              {
+                "op": "increment",
+                "key": "madness.wizard",
+                "value": 14
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+            "next": "chapter5.ring.druid",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "wizard"
+              },
+              {
+                "op": "increment",
+                "key": "madness.wizard",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+            "next": "chapter5.ring.druid",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "wizard"
+              },
+              {
+                "op": "increment",
+                "key": "madness.wizard",
+                "value": 7
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+            "next": "chapter5.ring.druid",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "wizard"
+              },
+              {
+                "op": "increment",
+                "key": "madness.wizard",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+            "next": "chapter5.ring.druid",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "wizard"
+              },
+              {
+                "op": "increment",
+                "key": "madness.wizard",
+                "value": 3
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.ring_delay"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter5.ring.druid",
+      "title": "Кольцо — Друид",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Корни оплели наружный обод. Кончики шевелятся в такт дыханию."
+        },
+        {
+          "speaker": "Друид",
+          "text": "Внутри есть те, кто уже хочет отпустить этот день."
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — семя в каменной оболочке",
+          "next": "chapter5.ring.warlock",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "offered_rings",
+              "value": "druid"
+            }
+          ],
+          "conditions": [
+            {
+              "key": "spent_signs",
+              "test": "lacks",
+              "value": "druid"
+            }
+          ]
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "next": "chapter5.roll.druid",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.druid",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь."
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "druid",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+            "next": "chapter5.ring.warlock",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "druid"
+              },
+              {
+                "op": "increment",
+                "key": "madness.druid",
+                "value": 18
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+            "next": "chapter5.ring.warlock",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "druid"
+              },
+              {
+                "op": "increment",
+                "key": "madness.druid",
+                "value": 14
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+            "next": "chapter5.ring.warlock",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "druid"
+              },
+              {
+                "op": "increment",
+                "key": "madness.druid",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+            "next": "chapter5.ring.warlock",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "druid"
+              },
+              {
+                "op": "increment",
+                "key": "madness.druid",
+                "value": 7
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+            "next": "chapter5.ring.warlock",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "druid"
+              },
+              {
+                "op": "increment",
+                "key": "madness.druid",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+            "next": "chapter5.ring.warlock",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "druid"
+              },
+              {
+                "op": "increment",
+                "key": "madness.druid",
+                "value": 3
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.ring_delay"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter5.ring.warlock",
+      "title": "Кольцо — Колдун",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "За ободом слышно второе дыхание."
+        },
+        {
+          "speaker": "Колдун",
+          "text": "В договоре было место для сомнения. Кто-то его зачеркнул."
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — грань с договором",
+          "next": "chapter5.ring.ranger",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "offered_rings",
+              "value": "warlock"
+            }
+          ],
+          "conditions": [
+            {
+              "key": "spent_signs",
+              "test": "lacks",
+              "value": "warlock"
+            }
+          ]
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "next": "chapter5.roll.warlock",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.warlock",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь."
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "warlock",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+            "next": "chapter5.ring.ranger",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "warlock"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warlock",
+                "value": 18
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+            "next": "chapter5.ring.ranger",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "warlock"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warlock",
+                "value": 14
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+            "next": "chapter5.ring.ranger",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "warlock"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warlock",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+            "next": "chapter5.ring.ranger",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "warlock"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warlock",
+                "value": 7
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+            "next": "chapter5.ring.ranger",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "warlock"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warlock",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+            "next": "chapter5.ring.ranger",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "warlock"
+              },
+              {
+                "op": "increment",
+                "key": "madness.warlock",
+                "value": 3
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.ring_delay"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter5.ring.ranger",
+      "title": "Кольцо — Следопыт",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "По ободу кольца тянутся семь царапин, как на ступенях Галереи."
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "По старым меткам я найду путь. Каким путём пойдём, решим вместе."
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — костяная метка тропы",
+          "next": "chapter5.ring.sorcerer",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "offered_rings",
+              "value": "ranger"
+            }
+          ],
+          "conditions": [
+            {
+              "key": "spent_signs",
+              "test": "lacks",
+              "value": "ranger"
+            }
+          ]
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "next": "chapter5.roll.ranger",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.ranger",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь."
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "ranger",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+            "next": "chapter5.ring.sorcerer",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "ranger"
+              },
+              {
+                "op": "increment",
+                "key": "madness.ranger",
+                "value": 18
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+            "next": "chapter5.ring.sorcerer",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "ranger"
+              },
+              {
+                "op": "increment",
+                "key": "madness.ranger",
+                "value": 14
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+            "next": "chapter5.ring.sorcerer",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "ranger"
+              },
+              {
+                "op": "increment",
+                "key": "madness.ranger",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+            "next": "chapter5.ring.sorcerer",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "ranger"
+              },
+              {
+                "op": "increment",
+                "key": "madness.ranger",
+                "value": 7
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+            "next": "chapter5.ring.sorcerer",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "ranger"
+              },
+              {
+                "op": "increment",
+                "key": "madness.ranger",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+            "next": "chapter5.ring.sorcerer",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "ranger"
+              },
+              {
+                "op": "increment",
+                "key": "madness.ranger",
+                "value": 3
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.ring_delay"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter5.ring.sorcerer",
+      "title": "Кольцо — Чародей",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Кольцо на миг становится ребром, и на нём исчезают все числа."
+        },
+        {
+          "speaker": "Чародей",
+          "text": "Я могу удерживать его один. Именно этого оно ждёт."
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — оплавленный знак",
+          "next": "chapter5.sacrifice",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "offered_rings",
+              "value": "sorcerer"
+            }
+          ],
+          "conditions": [
+            {
+              "key": "spent_signs",
+              "test": "lacks",
+              "value": "sorcerer"
+            }
+          ]
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "next": "chapter5.roll.sorcerer",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.sorcerer",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь."
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "sorcerer",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+            "next": "chapter5.sacrifice",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "sorcerer"
+              },
+              {
+                "op": "increment",
+                "key": "madness.sorcerer",
+                "value": 18
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+            "next": "chapter5.sacrifice",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "sorcerer"
+              },
+              {
+                "op": "increment",
+                "key": "madness.sorcerer",
+                "value": 14
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+            "next": "chapter5.sacrifice",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "sorcerer"
+              },
+              {
+                "op": "increment",
+                "key": "madness.sorcerer",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+            "next": "chapter5.sacrifice",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "sorcerer"
+              },
+              {
+                "op": "increment",
+                "key": "madness.sorcerer",
+                "value": 7
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+            "next": "chapter5.sacrifice",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "sorcerer"
+              },
+              {
+                "op": "increment",
+                "key": "madness.sorcerer",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+            "next": "chapter5.sacrifice",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "offered_rings",
+                "value": "sorcerer"
+              },
+              {
+                "op": "increment",
+                "key": "madness.sorcerer",
+                "value": 3
+              },
+              {
+                "op": "addUnique",
+                "key": "clues",
+                "value": "clue.ring_delay"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter5.sacrifice",
+      "title": "Жертва у Сердца",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Кольца раскрылись. Проход к линзе держится на одном обороте. Либо кто-то останется у обода якорем, либо Сердце заберёт то, чем его удержат семеро."
+        },
+        {
+          "speaker": "Чародей",
+          "text": "Однажды я сбил ему ход. Он всё время подставлял мне ту грань, на которой я останусь. Могу удержать обод, пока вы спорите."
+        },
+        {
+          "speaker": "Друид",
+          "text": "Если положим в обод по воспоминанию, вес разделится. Выберите каждый то, с чем готовы расстаться."
+        }
+      ],
+      "choices": [
+        {
+          "id": "anchor",
+          "text": "Чародей добровольно остаётся якорем",
+          "next": "chapter5.vision",
+          "effects": [
+            {
+              "op": "set",
+              "key": "heart_sacrifice",
+              "value": "sorcerer_anchor"
+            },
+            {
+              "op": "increment",
+              "key": "madness.sorcerer",
+              "value": 16
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "share",
+          "text": "Семеро отдают по одному воспоминанию",
+          "next": "chapter5.vision",
+          "effects": [
+            {
+              "op": "set",
+              "key": "heart_sacrifice",
+              "value": "shared_memories"
+            },
+            {
+              "op": "addUnique",
+              "key": "memory_losses",
+              "value": "seven_chosen_memories"
+            },
+            {
+              "op": "increment",
+              "key": "support",
+              "value": 1
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter5.vision",
+      "title": "Семь граней",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "В линзе шестеро просят капитана закрыть печать. Кому-то видно, как губы у них движутся без звука. Другой слышит тот же приказ, но разными голосами."
+        },
+        {
+          "speaker": "Капитан",
+          "text": "Я слышу ту самую паузу, после которой говорил Клинк. Он выучил её у тебя?"
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "Линза переставляет события. Карты помогут вернуть их порядок."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Пусть сначала каждое обвинение прозвучит отдельно. Я отвечу тем, что мы сами принесли."
+        }
+      ],
+      "choices": [
+        {
+          "id": "continue",
+          "text": "Дальше",
+          "next": "chapter6.entry",
+          "effects": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter6.entry",
+      "title": "Последний бросок",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Спасти внешний мир или спасти себя. Прежний выбор. Пусть решает капитан."
+        },
+        {
+          "speaker": "Капитан",
+          "text": "Я закрыл печать в первый раз. Если помним по-разному, сейчас сравним всё, что знаем."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "На ободе загорается слово «Алиби». Рядом проступают пустые места для двух доказательств. Команда начинает сверку с утверждениями Глаза."
+        }
+      ],
+      "choices": [],
+      "activity": "duel.alibi",
+      "resume": "chapter6.decision"
+    },
+    {
+      "id": "chapter6.decision",
+      "title": "Чьё решение",
+      "lines": [
+        {
+          "speaker": "Воин",
+          "text": "Рычаг у меня. Если мы запечатаем его сейчас, я останусь держать вместе с тобой."
+        },
+        {
+          "speaker": "Чародей",
+          "text": "Если разобьём линзу, кольца разойдутся. Выходим все, и Глаз может выйти следом."
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "Третий путь есть в формуле. Каждый из нас объявляет своё намерение и бросает. Нужны опубликованные свидетельства, люди, готовые держаться вместе, и успешная сверка утверждений Глаза."
+        }
+      ],
+      "choices": [
+        {
+          "id": "seal",
+          "text": "Повторить запечатывание",
+          "next": "ending.seventh_loop",
+          "effects": [],
+          "conditions": []
+        },
+        {
+          "id": "break",
+          "text": "Разбить Сердце",
+          "next": "ending.free_fall",
+          "effects": [],
+          "conditions": []
+        },
+        {
+          "id": "rewrite",
+          "text": "Изменить условие обряда",
+          "next": "chapter6.shared_consent",
+          "effects": [],
+          "conditions": [
+            {
+              "key": "testimony_count",
+              "test": "gte",
+              "value": 4
+            },
+            {
+              "key": "support",
+              "test": "gte",
+              "value": 2
+            },
+            {
+              "key": "duel_wins",
+              "test": "gte",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "yield",
+          "text": "Доверить исход Глазу и отдать ему следующий бросок",
+          "next": "ending.perfect_roll",
+          "effects": [],
+          "conditions": [
+            {
+              "key": "eye_reliance",
+              "test": "gte",
+              "value": 2
+            },
+            {
+              "key": "archive_state",
+              "test": "eq",
+              "value": "destroyed"
+            },
+            {
+              "key": "duel_wins",
+              "test": "eq",
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter6.shared_consent",
+      "title": "Строка, которую вырезали",
+      "lines": [
+        {
+          "speaker": "Бард",
+          "text": "По картам слышно одно и то же в разных местах. Семь подтверждений. Седьмое вступило после остальных."
+        },
+        {
+          "speaker": "Воин",
+          "text": "Я решил, что держу рычаг по твоему приказу. Теперь помню, что я сам дал согласие."
+        },
+        {
+          "speaker": "Капитан",
+          "text": "Я всё равно закрыл печать. Даже если тогда согласились все, этот выбор был и моим."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Если согласились все, некому исправлять ошибку."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Мы помним, что сделали. Сейчас каждый сможет сказать, чего хочет."
+        }
+      ],
+      "choices": [
+        {
+          "id": "begin",
+          "text": "Объявить намерения по очереди",
+          "next": "chapter6.intent.warrior",
+          "effects": [
+            {
+              "op": "addUnique",
+              "key": "clues",
+              "value": "clue.shared_consent"
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter6.intent.warrior",
+      "title": "Намерение — Воин",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "Разделить ответственность",
+          "next": "chapter6.throw.warrior",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.warrior",
+              "value": "Я был у рычага. Признаю свой выбор и останусь рядом с капитаном."
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "second",
+          "text": "Свидетельствовать о своём выборе",
+          "next": "chapter6.throw.warrior",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.warrior",
+              "value": "Я расскажу, что сделал у рычага, и позволю остальным рассказать своё."
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter6.throw.warrior",
+      "title": "Открытый бросок — Воин",
+      "lines": [
+        {
+          "speaker": "Воин",
+          "text": "{intent.warrior}"
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "warrior",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+            "next": "chapter6.intent.bard",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.warrior",
+                "value": 10
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "warrior"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+            "next": "chapter6.intent.bard",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.warrior",
+                "value": 7
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "warrior"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Кольцо принимает слова и медленно встаёт на место.",
+            "next": "chapter6.intent.bard",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.warrior",
+                "value": 4
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "warrior"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Руна загорается только после остановки кости.",
+            "next": "chapter6.intent.bard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "warrior"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+            "next": "chapter6.intent.bard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "warrior"
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+            "next": "chapter6.intent.bard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "warrior"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter6.intent.bard",
+      "title": "Намерение — Бард",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "Спеть общую песню",
+          "next": "chapter6.throw.bard",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.bard",
+              "value": "Я оставлю в песне место для каждой строки."
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "second",
+          "text": "Начать с пропущенного имени",
+          "next": "chapter6.throw.bard",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.bard",
+              "value": "Я верну седьмое имя, а остальные допоют свои строки."
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter6.throw.bard",
+      "title": "Открытый бросок — Бард",
+      "lines": [
+        {
+          "speaker": "Бард",
+          "text": "{intent.bard}"
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "bard",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+            "next": "chapter6.intent.wizard",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.bard",
+                "value": 10
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "bard"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+            "next": "chapter6.intent.wizard",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.bard",
+                "value": 7
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "bard"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Кольцо принимает слова и медленно встаёт на место.",
+            "next": "chapter6.intent.wizard",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.bard",
+                "value": 4
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "bard"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Руна загорается только после остановки кости.",
+            "next": "chapter6.intent.wizard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "bard"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+            "next": "chapter6.intent.wizard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "bard"
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+            "next": "chapter6.intent.wizard",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "bard"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter6.intent.wizard",
+      "title": "Намерение — Волшебник",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "Использовать поправку",
+          "next": "chapter6.throw.wizard",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.wizard",
+              "value": "Пусть формула хранит исход после броска. До него мы решаем сами."
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "second",
+          "text": "Потребовать открытого условия",
+          "next": "chapter6.throw.wizard",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.wizard",
+              "value": "Я прочту правило вслух, чтобы каждый мог его изменить."
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter6.throw.wizard",
+      "title": "Открытый бросок — Волшебник",
+      "lines": [
+        {
+          "speaker": "Волшебник",
+          "text": "{intent.wizard}"
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "wizard",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+            "next": "chapter6.intent.druid",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.wizard",
+                "value": 10
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "wizard"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+            "next": "chapter6.intent.druid",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.wizard",
+                "value": 7
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "wizard"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Кольцо принимает слова и медленно встаёт на место.",
+            "next": "chapter6.intent.druid",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.wizard",
+                "value": 4
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "wizard"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Руна загорается только после остановки кости.",
+            "next": "chapter6.intent.druid",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "wizard"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+            "next": "chapter6.intent.druid",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "wizard"
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+            "next": "chapter6.intent.druid",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "wizard"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter6.intent.druid",
+      "title": "Намерение — Друид",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "Отпустить корни",
+          "next": "chapter6.throw.druid",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.druid",
+              "value": "Те, кто устал от повторения, смогут уйти."
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "second",
+          "text": "Дать корням укрытие",
+          "next": "chapter6.throw.druid",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.druid",
+              "value": "Пусть у тех, кто сохранится, останется место у новой печати."
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter6.throw.druid",
+      "title": "Открытый бросок — Друид",
+      "lines": [
+        {
+          "speaker": "Друид",
+          "text": "{intent.druid}"
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "druid",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+            "next": "chapter6.intent.warlock",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.druid",
+                "value": 10
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "druid"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+            "next": "chapter6.intent.warlock",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.druid",
+                "value": 7
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "druid"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Кольцо принимает слова и медленно встаёт на место.",
+            "next": "chapter6.intent.warlock",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.druid",
+                "value": 4
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "druid"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Руна загорается только после остановки кости.",
+            "next": "chapter6.intent.warlock",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "druid"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+            "next": "chapter6.intent.warlock",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "druid"
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+            "next": "chapter6.intent.warlock",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "druid"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter6.intent.warlock",
+      "title": "Намерение — Колдун",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "Вернуть Глазу его сомнение",
+          "next": "chapter6.throw.warlock",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.warlock",
+              "value": "Пусть покровитель останется голосом, который может возразить Глазу."
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "second",
+          "text": "Освободить голос покровителя",
+          "next": "chapter6.throw.warlock",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.warlock",
+              "value": "Пусть он говорит собственным голосом, когда перестанут вращаться кольца."
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter6.throw.warlock",
+      "title": "Открытый бросок — Колдун",
+      "lines": [
+        {
+          "speaker": "Колдун",
+          "text": "{intent.warlock}"
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "warlock",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+            "next": "chapter6.intent.ranger",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.warlock",
+                "value": 10
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "warlock"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+            "next": "chapter6.intent.ranger",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.warlock",
+                "value": 7
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "warlock"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Кольцо принимает слова и медленно встаёт на место.",
+            "next": "chapter6.intent.ranger",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.warlock",
+                "value": 4
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "warlock"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Руна загорается только после остановки кости.",
+            "next": "chapter6.intent.ranger",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "warlock"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+            "next": "chapter6.intent.ranger",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "warlock"
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+            "next": "chapter6.intent.ranger",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "warlock"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter6.intent.ranger",
+      "title": "Намерение — Следопыт",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "Пойти по следу без меток",
+          "next": "chapter6.throw.ranger",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.ranger",
+              "value": "Я оставлю пустой участок пути тому, кто пойдёт следом."
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "second",
+          "text": "Прочесть следы вслух",
+          "next": "chapter6.throw.ranger",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.ranger",
+              "value": "Пусть каждый услышит, где началась и где закончилась наша дорога."
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter6.throw.ranger",
+      "title": "Открытый бросок — Следопыт",
+      "lines": [
+        {
+          "speaker": "Следопыт",
+          "text": "{intent.ranger}"
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "ranger",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+            "next": "chapter6.intent.sorcerer",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.ranger",
+                "value": 10
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "ranger"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+            "next": "chapter6.intent.sorcerer",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.ranger",
+                "value": 7
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "ranger"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Кольцо принимает слова и медленно встаёт на место.",
+            "next": "chapter6.intent.sorcerer",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.ranger",
+                "value": 4
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "ranger"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Руна загорается только после остановки кости.",
+            "next": "chapter6.intent.sorcerer",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "ranger"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+            "next": "chapter6.intent.sorcerer",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "ranger"
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+            "next": "chapter6.intent.sorcerer",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "ranger"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter6.intent.sorcerer",
+      "title": "Намерение — Чародей",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Грань замирает под ладонью. Объявите намерение перед броском."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "Разделить нагрузку",
+          "next": "chapter6.throw.sorcerer",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.sorcerer",
+              "value": "Я отпущу обод, когда остальные будут готовы его принять."
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "id": "second",
+          "text": "Разорвать связь с ободом",
+          "next": "chapter6.throw.sorcerer",
+          "effects": [
+            {
+              "op": "set",
+              "key": "intent.sorcerer",
+              "value": "Я доверю свой вес семи броскам и шагну от обода."
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "chapter6.throw.sorcerer",
+      "title": "Открытый бросок — Чародей",
+      "lines": [
+        {
+          "speaker": "Чародей",
+          "text": "{intent.sorcerer}"
+        }
+      ],
+      "choices": [],
+      "check": {
+        "die": 20,
+        "target": "sorcerer",
+        "outcomes": [
+          {
+            "min": 1,
+            "max": 1,
+            "text": "Руна вспыхивает от ошибки предсказания. Намерение произнесено, кольцо приняло его.",
+            "next": "chapter6.release",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.sorcerer",
+                "value": 10
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "sorcerer"
+              }
+            ]
+          },
+          {
+            "min": 2,
+            "max": 5,
+            "text": "Эхо повторяет старый голос. Новый голос всё равно слышат остальные.",
+            "next": "chapter6.release",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.sorcerer",
+                "value": 7
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "sorcerer"
+              }
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "text": "Кольцо принимает слова и медленно встаёт на место.",
+            "next": "chapter6.release",
+            "effects": [
+              {
+                "op": "increment",
+                "key": "madness.sorcerer",
+                "value": 4
+              },
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "sorcerer"
+              }
+            ]
+          },
+          {
+            "min": 11,
+            "max": 16,
+            "text": "Руна загорается только после остановки кости.",
+            "next": "chapter6.release",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "sorcerer"
+              }
+            ]
+          },
+          {
+            "min": 17,
+            "max": 19,
+            "text": "На пустом ободе остаётся фраза, которую он раньше отказывался записывать.",
+            "next": "chapter6.release",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "sorcerer"
+              }
+            ]
+          },
+          {
+            "min": 20,
+            "max": 20,
+            "text": "Линза ждёт, пока кость остановится, и сохраняет число вслед за ней.",
+            "next": "chapter6.release",
+            "effects": [
+              {
+                "op": "addUnique",
+                "key": "ritual_throws",
+                "value": "sorcerer"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chapter6.release",
+      "title": "Память, которую унесут",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я могу сохранить ваши воспоминания. Семь бросков я уже записал."
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "Мы договоримся о том, что каждый возьмёт с собой. Выбрать за другого нельзя."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "В последний раз звучит песня. Каждый напевает своё имя и называет воспоминание, которое хочет сохранить."
+        }
+      ],
+      "choices": [
+        {
+          "id": "accept",
+          "text": "Оставить Глазу свидетельство и отпустить остальные воспоминания",
+          "next": "ending.witness",
+          "effects": [
+            {
+              "op": "set",
+              "key": "memory_choice",
+              "value": "individual"
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "id": "ending.seventh_loop",
+      "title": "Седьмой виток",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "За печатью Глаз закрывается. Семеро снова приходят в себя на каменных ступенях. На этот раз они помнят, откуда поднялись."
+        },
+        {
+          "speaker": "Капитан",
+          "text": "Я закрыл рычаг. Вы слышали это раньше. Теперь я сам вам говорю."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "В воротах семь гнёзд. Камень всё ещё ждёт."
+        }
+      ],
+      "choices": [],
+      "endingSlides": "ending.seventh_loop"
+    },
+    {
+      "id": "ending.free_fall",
+      "title": "Свободное падение",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Семь колец расходятся. Из расколотой линзы поднимаются семь отпечатков и исчезают на рассвете."
+        },
+        {
+          "speaker": "Друид",
+          "text": "Слышите? Корни больше не зовут никого по имени."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "На внешней дороге вспыхивает синее пламя. Кто-то проходит мимо факела, и света позади него не становится меньше."
+        }
+      ],
+      "choices": [],
+      "endingSlides": "ending.free_fall"
+    },
+    {
+      "id": "ending.witness",
+      "title": "Свидетель",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Глаз ждёт, пока остановится седьмая кость. Только тогда на кольце появляется число."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Записано. Вы можете уходить."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "К рассвету каждый уносит выбранное воспоминание. Семь следов на лестнице больше никто не повторяет."
+        }
+      ],
+      "choices": [],
+      "endingSlides": "ending.witness"
+    },
+    {
+      "id": "ending.perfect_roll",
+      "title": "Идеальный бросок",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Позволь мне. Я помню, чем заканчивается каждый твой бросок."
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "Линза произносит ответ за капитана. Идеальное число появляется на ободе, пока кость ещё падает. Кольца сдвигаются к знакомой позиции."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "В этот раз бросьте иначе."
+        }
+      ],
+      "choices": [],
+      "endingSlides": "ending.perfect_roll"
+    }
+  ]
+}

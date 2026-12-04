@@ -1,0 +1,1333 @@
+{
+  "formatVersion": 1,
+  "chapterId": "chapter5",
+  "chapterNumber": 5,
+  "title": "Глава V — Сердце Глаза",
+  "entryNodeId": "chapter5.entry",
+  "nodes": [
+    {
+      "id": "chapter5.entry",
+      "kind": "dialogue",
+      "title": "Сердце Глаза",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Семь колец вращаются перед огромной линзой. Одно звенит после каждого броска, другое — прямо перед ним."
+        },
+        {
+          "speaker": "Глаз",
+          "text": "Много лет назад вы пришли сюда в первый раз. Капитан решил оставить меня внутри вместе с вами. Вы все погибли.",
+          "portrait": "D100"
+        },
+        {
+          "speaker": "{captain}",
+          "text": "Я помню, что кто-то просил закрыть печать. Ответил я. Но почему в твоей версии слышен только мой голос?",
+          "portrait": "Captain"
+        },
+        {
+          "speaker": "Чародей",
+          "text": "Посмотрите на кольца. Они помнят, куда мы падали, и пытаются заставить нас упасть туда же.",
+          "portrait": "Sorcerer"
+        },
+        {
+          "speaker": "Глаз",
+          "text": "С тех пор я сохраняю подземелье. Каждый раз даю вам шанс выбрать иначе.",
+          "portrait": "D100"
+        }
+      ],
+      "choices": [
+        {
+          "id": "continue",
+          "text": "Открыть семь колец",
+          "effects": [],
+          "nextNodeId": "chapter5.ring.warrior"
+        }
+      ]
+    },
+    {
+      "id": "chapter5.ring.warrior",
+      "kind": "dialogue",
+      "title": "Кольцо — Воин",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "На кольце выемка в точности по краю расколотого щита."
+        },
+        {
+          "speaker": "Воин",
+          "text": "Этим щитом я закрывал печать. Сейчас решим, для чего он нам нужен.",
+          "portrait": "Fighter"
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — расколотый щит",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "offered_rings.warrior",
+              "value": true
+            }
+          ],
+          "nextNodeId": "chapter5.ring.bard",
+          "conditions": {
+            "forbiddenFlags": [
+              "spent_signs.warrior"
+            ]
+          }
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "effects": [],
+          "nextNodeId": "chapter5.roll.warrior"
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.warrior",
+      "kind": "dialogue",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь.",
+          "portrait": "D100"
+        }
+      ],
+      "hero": "Fighter",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Fighter",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Цена открытого кольца"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.warrior",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 18
+                }
+              ],
+              "nextNodeId": "chapter5.ring.bard"
+            },
+            "fail": {
+              "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.warrior",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 14
+                }
+              ],
+              "nextNodeId": "chapter5.ring.bard"
+            },
+            "cost": {
+              "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.warrior",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 10
+                }
+              ],
+              "nextNodeId": "chapter5.ring.bard"
+            },
+            "success": {
+              "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.warrior",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 7
+                }
+              ],
+              "nextNodeId": "chapter5.ring.bard"
+            },
+            "high": {
+              "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.warrior",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 5
+                }
+              ],
+              "nextNodeId": "chapter5.ring.bard"
+            },
+            "crit": {
+              "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.warrior",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Fighter",
+                  "delta": 3
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.ring_delay",
+                  "title": "Пауза перед отзвуком",
+                  "description": "Одно из колец способно ждать, прежде чем повторить бросок."
+                }
+              ],
+              "nextNodeId": "chapter5.ring.bard"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter5.ring.bard",
+      "kind": "dialogue",
+      "title": "Кольцо — Бард",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Из кольца доносится песня с пропущенной нотой."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Я отдам свою ноту. Остальные должны произнести свои сами.",
+          "portrait": "Bard"
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — струна седьмой ноты",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "offered_rings.bard",
+              "value": true
+            }
+          ],
+          "nextNodeId": "chapter5.ring.wizard",
+          "conditions": {
+            "forbiddenFlags": [
+              "spent_signs.bard"
+            ]
+          }
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "effects": [],
+          "nextNodeId": "chapter5.roll.bard"
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.bard",
+      "kind": "dialogue",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь.",
+          "portrait": "D100"
+        }
+      ],
+      "hero": "Bard",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Bard",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Цена открытого кольца"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.bard",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Bard",
+                  "delta": 18
+                }
+              ],
+              "nextNodeId": "chapter5.ring.wizard"
+            },
+            "fail": {
+              "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.bard",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Bard",
+                  "delta": 14
+                }
+              ],
+              "nextNodeId": "chapter5.ring.wizard"
+            },
+            "cost": {
+              "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.bard",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Bard",
+                  "delta": 10
+                }
+              ],
+              "nextNodeId": "chapter5.ring.wizard"
+            },
+            "success": {
+              "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.bard",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Bard",
+                  "delta": 7
+                }
+              ],
+              "nextNodeId": "chapter5.ring.wizard"
+            },
+            "high": {
+              "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.bard",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Bard",
+                  "delta": 5
+                }
+              ],
+              "nextNodeId": "chapter5.ring.wizard"
+            },
+            "crit": {
+              "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.bard",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Bard",
+                  "delta": 3
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.ring_delay",
+                  "title": "Пауза перед отзвуком",
+                  "description": "Одно из колец способно ждать, прежде чем повторить бросок."
+                }
+              ],
+              "nextNodeId": "chapter5.ring.wizard"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter5.ring.wizard",
+      "kind": "dialogue",
+      "title": "Кольцо — Волшебник",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Руны повторяют почерк на обороте фрески."
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "Я помню эту поправку. Через неё можно изменить условие печати.",
+          "portrait": "Wizard"
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — кольцо с формулой",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "offered_rings.wizard",
+              "value": true
+            }
+          ],
+          "nextNodeId": "chapter5.ring.druid",
+          "conditions": {
+            "forbiddenFlags": [
+              "spent_signs.wizard"
+            ]
+          }
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "effects": [],
+          "nextNodeId": "chapter5.roll.wizard"
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.wizard",
+      "kind": "dialogue",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь.",
+          "portrait": "D100"
+        }
+      ],
+      "hero": "Wizard",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Wizard",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Цена открытого кольца"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.wizard",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Wizard",
+                  "delta": 18
+                }
+              ],
+              "nextNodeId": "chapter5.ring.druid"
+            },
+            "fail": {
+              "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.wizard",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Wizard",
+                  "delta": 14
+                }
+              ],
+              "nextNodeId": "chapter5.ring.druid"
+            },
+            "cost": {
+              "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.wizard",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Wizard",
+                  "delta": 10
+                }
+              ],
+              "nextNodeId": "chapter5.ring.druid"
+            },
+            "success": {
+              "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.wizard",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Wizard",
+                  "delta": 7
+                }
+              ],
+              "nextNodeId": "chapter5.ring.druid"
+            },
+            "high": {
+              "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.wizard",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Wizard",
+                  "delta": 5
+                }
+              ],
+              "nextNodeId": "chapter5.ring.druid"
+            },
+            "crit": {
+              "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.wizard",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Wizard",
+                  "delta": 3
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.ring_delay",
+                  "title": "Пауза перед отзвуком",
+                  "description": "Одно из колец способно ждать, прежде чем повторить бросок."
+                }
+              ],
+              "nextNodeId": "chapter5.ring.druid"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter5.ring.druid",
+      "kind": "dialogue",
+      "title": "Кольцо — Друид",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Корни оплели наружный обод. Кончики шевелятся в такт дыханию."
+        },
+        {
+          "speaker": "Друид",
+          "text": "Внутри есть те, кто уже хочет отпустить этот день.",
+          "portrait": "Druid"
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — семя в каменной оболочке",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "offered_rings.druid",
+              "value": true
+            }
+          ],
+          "nextNodeId": "chapter5.ring.warlock",
+          "conditions": {
+            "forbiddenFlags": [
+              "spent_signs.druid"
+            ]
+          }
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "effects": [],
+          "nextNodeId": "chapter5.roll.druid"
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.druid",
+      "kind": "dialogue",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь.",
+          "portrait": "D100"
+        }
+      ],
+      "hero": "Druid",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Druid",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Цена открытого кольца"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.druid",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 18
+                }
+              ],
+              "nextNodeId": "chapter5.ring.warlock"
+            },
+            "fail": {
+              "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.druid",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 14
+                }
+              ],
+              "nextNodeId": "chapter5.ring.warlock"
+            },
+            "cost": {
+              "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.druid",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 10
+                }
+              ],
+              "nextNodeId": "chapter5.ring.warlock"
+            },
+            "success": {
+              "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.druid",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 7
+                }
+              ],
+              "nextNodeId": "chapter5.ring.warlock"
+            },
+            "high": {
+              "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.druid",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 5
+                }
+              ],
+              "nextNodeId": "chapter5.ring.warlock"
+            },
+            "crit": {
+              "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.druid",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Druid",
+                  "delta": 3
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.ring_delay",
+                  "title": "Пауза перед отзвуком",
+                  "description": "Одно из колец способно ждать, прежде чем повторить бросок."
+                }
+              ],
+              "nextNodeId": "chapter5.ring.warlock"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter5.ring.warlock",
+      "kind": "dialogue",
+      "title": "Кольцо — Колдун",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "За ободом слышно второе дыхание."
+        },
+        {
+          "speaker": "Колдун",
+          "text": "В договоре было место для сомнения. Кто-то его зачеркнул.",
+          "portrait": "Warlock"
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — грань с договором",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "offered_rings.warlock",
+              "value": true
+            }
+          ],
+          "nextNodeId": "chapter5.ring.ranger",
+          "conditions": {
+            "forbiddenFlags": [
+              "spent_signs.warlock"
+            ]
+          }
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "effects": [],
+          "nextNodeId": "chapter5.roll.warlock"
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.warlock",
+      "kind": "dialogue",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь.",
+          "portrait": "D100"
+        }
+      ],
+      "hero": "Warlock",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Warlock",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Цена открытого кольца"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.warlock",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 18
+                }
+              ],
+              "nextNodeId": "chapter5.ring.ranger"
+            },
+            "fail": {
+              "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.warlock",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 14
+                }
+              ],
+              "nextNodeId": "chapter5.ring.ranger"
+            },
+            "cost": {
+              "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.warlock",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 10
+                }
+              ],
+              "nextNodeId": "chapter5.ring.ranger"
+            },
+            "success": {
+              "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.warlock",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 7
+                }
+              ],
+              "nextNodeId": "chapter5.ring.ranger"
+            },
+            "high": {
+              "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.warlock",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 5
+                }
+              ],
+              "nextNodeId": "chapter5.ring.ranger"
+            },
+            "crit": {
+              "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.warlock",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 3
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.ring_delay",
+                  "title": "Пауза перед отзвуком",
+                  "description": "Одно из колец способно ждать, прежде чем повторить бросок."
+                }
+              ],
+              "nextNodeId": "chapter5.ring.ranger"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter5.ring.ranger",
+      "kind": "dialogue",
+      "title": "Кольцо — Следопыт",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "По ободу кольца тянутся семь царапин, как на ступенях Галереи."
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "По старым меткам я найду путь. Каким путём пойдём, решим вместе.",
+          "portrait": "Ranger"
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — костяная метка тропы",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "offered_rings.ranger",
+              "value": true
+            }
+          ],
+          "nextNodeId": "chapter5.ring.sorcerer",
+          "conditions": {
+            "forbiddenFlags": [
+              "spent_signs.ranger"
+            ]
+          }
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "effects": [],
+          "nextNodeId": "chapter5.roll.ranger"
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.ranger",
+      "kind": "dialogue",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь.",
+          "portrait": "D100"
+        }
+      ],
+      "hero": "Ranger",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Ranger",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Цена открытого кольца"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.ranger",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 18
+                }
+              ],
+              "nextNodeId": "chapter5.ring.sorcerer"
+            },
+            "fail": {
+              "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.ranger",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 14
+                }
+              ],
+              "nextNodeId": "chapter5.ring.sorcerer"
+            },
+            "cost": {
+              "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.ranger",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 10
+                }
+              ],
+              "nextNodeId": "chapter5.ring.sorcerer"
+            },
+            "success": {
+              "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.ranger",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 7
+                }
+              ],
+              "nextNodeId": "chapter5.ring.sorcerer"
+            },
+            "high": {
+              "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.ranger",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 5
+                }
+              ],
+              "nextNodeId": "chapter5.ring.sorcerer"
+            },
+            "crit": {
+              "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.ranger",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 3
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.ring_delay",
+                  "title": "Пауза перед отзвуком",
+                  "description": "Одно из колец способно ждать, прежде чем повторить бросок."
+                }
+              ],
+              "nextNodeId": "chapter5.ring.sorcerer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter5.ring.sorcerer",
+      "kind": "dialogue",
+      "title": "Кольцо — Чародей",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Кольцо на миг становится ребром, и на нём исчезают все числа."
+        },
+        {
+          "speaker": "Чародей",
+          "text": "Я могу удерживать его один. Именно этого оно ждёт.",
+          "portrait": "Sorcerer"
+        }
+      ],
+      "choices": [
+        {
+          "id": "offer_sign",
+          "text": "Вложить классовый знак — оплавленный знак",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "offered_rings.sorcerer",
+              "value": true
+            }
+          ],
+          "nextNodeId": "chapter5.sacrifice",
+          "conditions": {
+            "forbiddenFlags": [
+              "spent_signs.sorcerer"
+            ]
+          }
+        },
+        {
+          "id": "roll",
+          "text": "Предложить добровольный бросок",
+          "effects": [],
+          "nextNodeId": "chapter5.roll.sorcerer"
+        }
+      ]
+    },
+    {
+      "id": "chapter5.roll.sorcerer",
+      "kind": "dialogue",
+      "title": "Цена открытого кольца",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я уже знаю, какой гранью ты упадёшь.",
+          "portrait": "D100"
+        }
+      ],
+      "hero": "Sorcerer",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Sorcerer",
+            "skill": "General",
+            "useAlgorithmModifier": true,
+            "prompt": "Цена открытого кольца"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Кольцо открывается рывком. Линза успевает повторить голос героя.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.sorcerer",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Sorcerer",
+                  "delta": 18
+                }
+              ],
+              "nextNodeId": "chapter5.sacrifice"
+            },
+            "fail": {
+              "text": "Кольцо открыто. Отзвук броска настойчиво гонит героя обратно к линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.sorcerer",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Sorcerer",
+                  "delta": 14
+                }
+              ],
+              "nextNodeId": "chapter5.sacrifice"
+            },
+            "cost": {
+              "text": "Герой размыкает кольцо и принимает на себя его эхо.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.sorcerer",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Sorcerer",
+                  "delta": 10
+                }
+              ],
+              "nextNodeId": "chapter5.sacrifice"
+            },
+            "success": {
+              "text": "Кольцо раскрывается. Число всё ещё слышно в линзе.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.sorcerer",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Sorcerer",
+                  "delta": 7
+                }
+              ],
+              "nextNodeId": "chapter5.sacrifice"
+            },
+            "high": {
+              "text": "Герой удерживает кольцо открытым, пока соседнее входит в зацепление.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.sorcerer",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Sorcerer",
+                  "delta": 5
+                }
+              ],
+              "nextNodeId": "chapter5.sacrifice"
+            },
+            "crit": {
+              "text": "Второй отзвук сбивается. Команда видит, где у механизма пауза.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "offered_rings.sorcerer",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Sorcerer",
+                  "delta": 3
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.ring_delay",
+                  "title": "Пауза перед отзвуком",
+                  "description": "Одно из колец способно ждать, прежде чем повторить бросок."
+                }
+              ],
+              "nextNodeId": "chapter5.sacrifice"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter5.sacrifice",
+      "kind": "dialogue",
+      "title": "Жертва у Сердца",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Кольца раскрылись. Проход к линзе держится на одном обороте. Либо кто-то останется у обода якорем, либо Сердце заберёт то, чем его удержат семеро."
+        },
+        {
+          "speaker": "Чародей",
+          "text": "Однажды я сбил ему ход. Он всё время подставлял мне ту грань, на которой я останусь. Могу удержать обод, пока вы спорите.",
+          "portrait": "Sorcerer"
+        },
+        {
+          "speaker": "Друид",
+          "text": "Если положим в обод по воспоминанию, вес разделится. Выберите каждый то, с чем готовы расстаться.",
+          "portrait": "Druid"
+        }
+      ],
+      "choices": [
+        {
+          "id": "anchor",
+          "text": "Чародей добровольно остаётся якорем",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "heart_sacrifice.sorcerer_anchor",
+              "value": true
+            },
+            {
+              "type": "madness",
+              "hero": "Sorcerer",
+              "delta": 16
+            }
+          ],
+          "nextNodeId": "chapter5.vision"
+        },
+        {
+          "id": "share",
+          "text": "Семеро отдают по одному воспоминанию",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "heart_sacrifice.shared_memories",
+              "value": true
+            },
+            {
+              "type": "flag",
+              "id": "memory_losses.seven_chosen_memories",
+              "value": true
+            },
+            {
+              "type": "unity",
+              "delta": 5
+            }
+          ],
+          "nextNodeId": "chapter5.vision"
+        }
+      ]
+    },
+    {
+      "id": "chapter5.vision",
+      "kind": "dialogue",
+      "title": "Семь граней",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "В линзе шестеро просят капитана закрыть печать. Кому-то видно, как губы у них движутся без звука. Другой слышит тот же приказ, но разными голосами."
+        },
+        {
+          "speaker": "{captain}",
+          "text": "Я слышу ту самую паузу, после которой говорил Клинк. Он выучил её у тебя?",
+          "portrait": "Captain"
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "Линза переставляет события. Карты помогут вернуть их порядок.",
+          "portrait": "Wizard"
+        },
+        {
+          "speaker": "Бард",
+          "text": "Пусть сначала каждое обвинение прозвучит отдельно. Я отвечу тем, что мы сами принесли.",
+          "portrait": "Bard"
+        }
+      ],
+      "choices": [
+        {
+          "id": "continue",
+          "text": "Дальше",
+          "effects": [],
+          "nextNodeId": null
+        }
+      ]
+    }
+  ]
+}

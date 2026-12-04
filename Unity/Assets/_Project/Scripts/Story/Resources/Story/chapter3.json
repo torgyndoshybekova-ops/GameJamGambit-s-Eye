@@ -1,0 +1,717 @@
+{
+  "formatVersion": 1,
+  "chapterId": "chapter3",
+  "chapterNumber": 3,
+  "title": "Глава III — Семь испытаний, один зал",
+  "entryNodeId": "chapter3.entry",
+  "nodes": [
+    {
+      "id": "chapter3.voice",
+      "kind": "dialogue",
+      "title": "Голос капитана",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Я запер их. Тебе ведь хочется услышать это моим голосом, капитан?",
+          "portrait": "D100"
+        },
+        {
+          "speaker": "{captain}",
+          "text": "Последние слова мои. Первых я не говорил.",
+          "portrait": "Captain"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "Линза отворачивается от лица капитана и смотрит прямо на команду."
+        }
+      ],
+      "choices": [
+        {
+          "id": "possession",
+          "text": "Остановить капитана у рычага",
+          "effects": [],
+          "nextNodeId": "chapter3.possession"
+        },
+        {
+          "id": "foreseen",
+          "text": "Рассмотреть видение или продолжить вместе",
+          "effects": [],
+          "nextNodeId": "chapter3.foreseen",
+          "conditions": {
+            "requireNotCaptured": true,
+            "lockedReason": "Сначала верните капитана из захвата."
+          }
+        }
+      ],
+      "hero": "Captain"
+    },
+    {
+      "id": "chapter3.possession",
+      "kind": "dialogue",
+      "title": "На чужой грани",
+      "lines": [
+        {
+          "speaker": "Глаз",
+          "text": "Закрой дверь. Остальные успеют подойти потом.",
+          "portrait": "D100"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "Капитан катится к рычагу. Линза повторяет его голос. Если она захватила героя, команда может вернуть ему контроль."
+        }
+      ],
+      "choices": [
+        {
+          "id": "tokens",
+          "text": "Потратить защитный жетон",
+          "effects": [
+            {
+              "type": "liberate",
+              "hero": "Captain",
+              "madnessAfter": 75
+            },
+            {
+              "type": "unity",
+              "delta": 5
+            },
+            {
+              "type": "flag",
+              "id": "auction.used.lot.named_tokens",
+              "value": true
+            }
+          ],
+          "nextNodeId": null,
+          "conditions": {
+            "requiredFlags": [
+              "auction.won.lot.named_tokens"
+            ],
+            "forbiddenFlags": [
+              "auction.used.lot.named_tokens"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "stand",
+          "text": "Всем вместе удержать рычаг и говорить с героем",
+          "effects": [
+            {
+              "type": "liberate",
+              "hero": "Captain",
+              "madnessAfter": 75
+            },
+            {
+              "type": "unity",
+              "delta": 5
+            },
+            {
+              "type": "madness",
+              "hero": "Captain",
+              "delta": 7
+            }
+          ],
+          "nextNodeId": null
+        }
+      ],
+      "hero": "Captain"
+    },
+    {
+      "id": "chapter3.foreseen",
+      "kind": "dialogue",
+      "title": "На чужой грани",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "В отражении одна кость дёргает рычаг, и двери захлопываются перед остальными. Живой герой рядом вовремя притормаживает."
+        },
+        {
+          "speaker": "Чародей",
+          "text": "Мы ещё стоим вместе. Запомним, как его позвать, если это случится.",
+          "portrait": "Sorcerer"
+        }
+      ],
+      "choices": [
+        {
+          "id": "remember",
+          "text": "Договориться оставаться рядом",
+          "effects": [
+            {
+              "type": "unity",
+              "delta": 5
+            }
+          ],
+          "nextNodeId": null
+        },
+        {
+          "id": "continue",
+          "text": "Покинуть круг",
+          "effects": [],
+          "nextNodeId": null
+        }
+      ]
+    },
+    {
+      "id": "chapter3.entry",
+      "title": "Свидетель",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Семь дверей стоят в круге. Символ над каждой совпадает со знаком одного из героев. В центре семь пустых мест под карты."
+        },
+        {
+          "speaker": "Волшебник",
+          "text": "Всё это время Глаз показывал нам события по одному. Если положим хотя бы четыре свидетельства в круг, сможем открыть выход вместе.",
+          "portrait": "Wizard"
+        },
+        {
+          "speaker": "Воин",
+          "text": "Каждый сам решит, что назвать перед остальными. Дверь осматриваем вдвоём. Одиночек зал возвращает к порогу.",
+          "portrait": "Fighter"
+        },
+        {
+          "text": "Двери расположены кругом. Из каждой открытой двери выходит один герой. Остальные слышат его голос только после того, как он сам решит рассказать, что видел."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "text": "Открыть первые двери",
+          "nextNodeId": "testimony.hall.1"
+        },
+        {
+          "id": "second",
+          "text": "Открыть следующие двери",
+          "nextNodeId": "testimony.hall.2"
+        },
+        {
+          "id": "third",
+          "text": "Открыть последние двери",
+          "nextNodeId": "testimony.hall.3"
+        },
+        {
+          "id": "leave",
+          "text": "Идти дальше с показаниями",
+          "nextNodeId": "chapter3.voice",
+          "conditions": {
+            "minTestimonyCards": 4,
+            "lockedReason": "Нужно четыре открытых показания"
+          }
+        }
+      ]
+    },
+    {
+      "id": "testimony.hall.1",
+      "title": "Двери свидетелей",
+      "kind": "trial",
+      "lines": [
+        {
+          "text": "Выберите дверь."
+        }
+      ],
+      "choices": [
+        {
+          "id": "warrior",
+          "text": "Воин — Щит на рычаге",
+          "nextNodeId": "door.warrior"
+        },
+        {
+          "id": "bard",
+          "text": "Бард — Седьмая нота",
+          "nextNodeId": "door.bard"
+        },
+        {
+          "id": "wizard",
+          "text": "Волшебник — Поправка на сомнение",
+          "nextNodeId": "door.wizard"
+        },
+        {
+          "id": "back",
+          "text": "Вернуться в зал",
+          "nextNodeId": "chapter3.entry"
+        }
+      ]
+    },
+    {
+      "id": "testimony.hall.2",
+      "title": "Двери свидетелей",
+      "kind": "trial",
+      "lines": [
+        {
+          "text": "Выберите дверь."
+        }
+      ],
+      "choices": [
+        {
+          "id": "druid",
+          "text": "Друид — Корни вокруг Сердца",
+          "nextNodeId": "door.druid"
+        },
+        {
+          "id": "warlock",
+          "text": "Колдун — Сколотая грань",
+          "nextNodeId": "door.warlock"
+        },
+        {
+          "id": "ranger",
+          "text": "Следопыт — Семь следов вверх",
+          "nextNodeId": "door.ranger"
+        },
+        {
+          "id": "back",
+          "text": "Вернуться в зал",
+          "nextNodeId": "chapter3.entry"
+        }
+      ]
+    },
+    {
+      "id": "testimony.hall.3",
+      "title": "Двери свидетелей",
+      "kind": "trial",
+      "lines": [
+        {
+          "text": "Выберите дверь."
+        }
+      ],
+      "choices": [
+        {
+          "id": "sorcerer",
+          "text": "Чародей — Число после броска",
+          "nextNodeId": "door.sorcerer"
+        },
+        {
+          "id": "back",
+          "text": "Вернуться в зал",
+          "nextNodeId": "chapter3.entry"
+        }
+      ]
+    },
+    {
+      "id": "door.warrior",
+      "title": "Щит на рычаге",
+      "kind": "trial",
+      "lines": [
+        {
+          "text": "Щит дрожал не от удара. Я вставил кромку между зубцами, как показывал Волшебник, и повернул до седьмой зарубки. Кто отдал приказ, я не видел. Перед тем как закрыть проход, я дождался сигнала команды.\n\nСемь зарубок отмечали ход рычага. По ним видно, что печать закрывали вручную.\n\nЩит мог удерживать проход или закрывать его. В Лазарете остаётся паз, точно подходящий к кромке."
+        }
+      ],
+      "hero": "Fighter",
+      "onEnter": [
+        {
+          "type": "addTestimony",
+          "id": "card.warrior",
+          "hero": "Fighter",
+          "title": "Щит на рычаге",
+          "claim": "Щит дрожал не от удара. Я вставил кромку между зубцами, как показывал Волшебник, и повернул до седьмой зарубки. Кто отдал приказ, я не видел. Перед тем как закрыть проход, я дождался сигнала команды.",
+          "shared": false
+        }
+      ],
+      "choices": [
+        {
+          "id": "share",
+          "text": "Поделиться с командой",
+          "nextNodeId": "door.warrior.shared",
+          "effects": [
+            {
+              "type": "shareTestimony",
+              "id": "card.warrior"
+            },
+            {
+              "type": "flag",
+              "id": "card.warrior",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "forbiddenFlags": [
+              "card.warrior"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "Вернуться в зал",
+          "nextNodeId": "chapter3.entry"
+        }
+      ]
+    },
+    {
+      "id": "door.warrior.shared",
+      "title": "Щит на рычаге",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Команда выслушивает свидетельство. Теперь его можно предъявить в дуэли Алиби."
+        }
+      ],
+      "nextNodeId": "chapter3.entry"
+    },
+    {
+      "id": "door.bard",
+      "title": "Седьмая нота",
+      "kind": "trial",
+      "lines": [
+        {
+          "text": "На каждый голос приходилась своя нота. Мы заранее договорились, что печать закрывается только после седьмой. Я спел самую тихую и услышал, как шестеро ответили. Как звучал капитан, я сегодня уже не различаю.\n\nПесня служила сигналом согласия, который Глаз вырезал из своей версии обряда.\n\nПесню узнают разные люди на Рынке. В видении Глаза она обрывается перед последней нотой."
+        }
+      ],
+      "hero": "Bard",
+      "onEnter": [
+        {
+          "type": "addTestimony",
+          "id": "card.bard",
+          "hero": "Bard",
+          "title": "Седьмая нота",
+          "claim": "На каждый голос приходилась своя нота. Мы заранее договорились, что печать закрывается только после седьмой. Я спел самую тихую и услышал, как шестеро ответили. Как звучал капитан, я сегодня уже не различаю.",
+          "shared": false
+        }
+      ],
+      "choices": [
+        {
+          "id": "share",
+          "text": "Поделиться с командой",
+          "nextNodeId": "door.bard.shared",
+          "effects": [
+            {
+              "type": "shareTestimony",
+              "id": "card.bard"
+            },
+            {
+              "type": "flag",
+              "id": "card.bard",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "forbiddenFlags": [
+              "card.bard"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "Вернуться в зал",
+          "nextNodeId": "chapter3.entry"
+        }
+      ]
+    },
+    {
+      "id": "door.bard.shared",
+      "title": "Седьмая нота",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Команда выслушивает свидетельство. Теперь его можно предъявить в дуэли Алиби."
+        }
+      ],
+      "nextNodeId": "chapter3.entry"
+    },
+    {
+      "id": "door.wizard",
+      "title": "Поправка на сомнение",
+      "kind": "trial",
+      "lines": [
+        {
+          "text": "Я узнаю свой почерк. Число, которое видит Глаз, стоит над чертой. Под ней целый ряд других исходов. Когда мы строили печать, я оставил место для семи отметок. Рядом с каждой можно изменить условие.\n\nФормула описывает вероятности и допускает переписывание условия обряда.\n\nЛюбое несовпадение прогноза с броском оставляет след в рунах. Сердце повторяет прогноз, пока ему дают старое условие."
+        }
+      ],
+      "hero": "Wizard",
+      "onEnter": [
+        {
+          "type": "addTestimony",
+          "id": "card.wizard",
+          "hero": "Wizard",
+          "title": "Поправка на сомнение",
+          "claim": "Я узнаю свой почерк. Число, которое видит Глаз, стоит над чертой. Под ней целый ряд других исходов. Когда мы строили печать, я оставил место для семи отметок. Рядом с каждой можно изменить условие.",
+          "shared": false
+        }
+      ],
+      "choices": [
+        {
+          "id": "share",
+          "text": "Поделиться с командой",
+          "nextNodeId": "door.wizard.shared",
+          "effects": [
+            {
+              "type": "shareTestimony",
+              "id": "card.wizard"
+            },
+            {
+              "type": "flag",
+              "id": "card.wizard",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "forbiddenFlags": [
+              "card.wizard"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "Вернуться в зал",
+          "nextNodeId": "chapter3.entry"
+        }
+      ]
+    },
+    {
+      "id": "door.wizard.shared",
+      "title": "Поправка на сомнение",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Команда выслушивает свидетельство. Теперь его можно предъявить в дуэли Алиби."
+        }
+      ],
+      "nextNodeId": "chapter3.entry"
+    },
+    {
+      "id": "door.druid",
+      "title": "Корни вокруг Сердца",
+      "kind": "trial",
+      "lines": [
+        {
+          "text": "Корни обвили Сердце уже после того, как зал перестал дышать. Они хранят обитателей, которых Глаз снова зовёт в те же комнаты. Один голос просил закрыть печать, другой просил позволить ему наконец уйти.\n\nКорни сохраняют часть обитателей и их память. Желание Глаза продолжать петлю и желания обитателей могут расходиться.\n\nНа срезе корня есть кольца после даты первой экспедиции. Совпадение двух голосов в видениях не доказывает, что они принадлежат одному существу."
+        }
+      ],
+      "hero": "Druid",
+      "onEnter": [
+        {
+          "type": "addTestimony",
+          "id": "card.druid",
+          "hero": "Druid",
+          "title": "Корни вокруг Сердца",
+          "claim": "Корни обвили Сердце уже после того, как зал перестал дышать. Они хранят обитателей, которых Глаз снова зовёт в те же комнаты. Один голос просил закрыть печать, другой просил позволить ему наконец уйти.",
+          "shared": false
+        }
+      ],
+      "choices": [
+        {
+          "id": "share",
+          "text": "Поделиться с командой",
+          "nextNodeId": "door.druid.shared",
+          "effects": [
+            {
+              "type": "shareTestimony",
+              "id": "card.druid"
+            },
+            {
+              "type": "flag",
+              "id": "card.druid",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "forbiddenFlags": [
+              "card.druid"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "Вернуться в зал",
+          "nextNodeId": "chapter3.entry"
+        }
+      ]
+    },
+    {
+      "id": "door.druid.shared",
+      "title": "Корни вокруг Сердца",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Команда выслушивает свидетельство. Теперь его можно предъявить в дуэли Алиби."
+        }
+      ],
+      "nextNodeId": "chapter3.entry"
+    },
+    {
+      "id": "door.warlock",
+      "title": "Сколотая грань",
+      "kind": "trial",
+      "lines": [
+        {
+          "text": "Мой покровитель говорил с той же паузой, что Глаз. На обратной стороне грани написано: «Сомнение допускается». Я слышал, как покровитель прервал приказ, хотя линза продолжала говорить.\n\nПокровитель отделён от самого Глаза и способен сомневаться в его приказах.\n\nНа линзе есть скол той же формы, что и скрытая грань договора. У обоих голосов совпадает одна фраза, но расходятся следующие слова."
+        }
+      ],
+      "hero": "Warlock",
+      "onEnter": [
+        {
+          "type": "addTestimony",
+          "id": "card.warlock",
+          "hero": "Warlock",
+          "title": "Сколотая грань",
+          "claim": "Мой покровитель говорил с той же паузой, что Глаз. На обратной стороне грани написано: «Сомнение допускается». Я слышал, как покровитель прервал приказ, хотя линза продолжала говорить.",
+          "shared": false
+        }
+      ],
+      "choices": [
+        {
+          "id": "share",
+          "text": "Поделиться с командой",
+          "nextNodeId": "door.warlock.shared",
+          "effects": [
+            {
+              "type": "shareTestimony",
+              "id": "card.warlock"
+            },
+            {
+              "type": "flag",
+              "id": "card.warlock",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "forbiddenFlags": [
+              "card.warlock"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "Вернуться в зал",
+          "nextNodeId": "chapter3.entry"
+        }
+      ]
+    },
+    {
+      "id": "door.warlock.shared",
+      "title": "Сколотая грань",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Команда выслушивает свидетельство. Теперь его можно предъявить в дуэли Алиби."
+        }
+      ],
+      "nextNodeId": "chapter3.entry"
+    },
+    {
+      "id": "door.ranger",
+      "title": "Семь следов вверх",
+      "kind": "trial",
+      "lines": [
+        {
+          "text": "Наши свежие следы идут вниз. Под ними я расчистил старые отпечатки. Семь костей катились вверх, и у каждой та же грань стёрта точно там же. На стене моя метка. Я её ещё не сделал.\n\nКоманда уже проходила этим путём. Старые следы отделены от нынешних слоем пыли.\n\nСопоставьте старые отпечатки с нынешними гранями. Семь отметок — семь тел, даже если Глаз покажет на лестнице одного капитана."
+        }
+      ],
+      "hero": "Ranger",
+      "onEnter": [
+        {
+          "type": "addTestimony",
+          "id": "card.ranger",
+          "hero": "Ranger",
+          "title": "Семь следов вверх",
+          "claim": "Наши свежие следы идут вниз. Под ними я расчистил старые отпечатки. Семь костей катились вверх, и у каждой та же грань стёрта точно там же. На стене моя метка. Я её ещё не сделал.",
+          "shared": false
+        }
+      ],
+      "choices": [
+        {
+          "id": "share",
+          "text": "Поделиться с командой",
+          "nextNodeId": "door.ranger.shared",
+          "effects": [
+            {
+              "type": "shareTestimony",
+              "id": "card.ranger"
+            },
+            {
+              "type": "flag",
+              "id": "card.ranger",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "forbiddenFlags": [
+              "card.ranger"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "Вернуться в зал",
+          "nextNodeId": "chapter3.entry"
+        }
+      ]
+    },
+    {
+      "id": "door.ranger.shared",
+      "title": "Семь следов вверх",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Команда выслушивает свидетельство. Теперь его можно предъявить в дуэли Алиби."
+        }
+      ],
+      "nextNodeId": "chapter3.entry"
+    },
+    {
+      "id": "door.sorcerer",
+      "title": "Число после броска",
+      "kind": "trial",
+      "lines": [
+        {
+          "text": "Линза назвала восемнадцать. Я коснулся плиты, и кость упала на шесть. На мгновение в зале стало тихо. Потом я увидел, как шестеро вместе с капитаном держались за кольца, а сама печать уже закрывалась.\n\nГлаз способен ошибаться. В видении у колец присутствовали все семеро.\n\nПрогноз и фактический бросок оставляют разные числа. Участие у колец подтверждает присутствие, но само по себе ещё не доказывает согласие."
+        }
+      ],
+      "hero": "Sorcerer",
+      "onEnter": [
+        {
+          "type": "addTestimony",
+          "id": "card.sorcerer",
+          "hero": "Sorcerer",
+          "title": "Число после броска",
+          "claim": "Линза назвала восемнадцать. Я коснулся плиты, и кость упала на шесть. На мгновение в зале стало тихо. Потом я увидел, как шестеро вместе с капитаном держались за кольца, а сама печать уже закрывалась.",
+          "shared": false
+        }
+      ],
+      "choices": [
+        {
+          "id": "share",
+          "text": "Поделиться с командой",
+          "nextNodeId": "door.sorcerer.shared",
+          "effects": [
+            {
+              "type": "shareTestimony",
+              "id": "card.sorcerer"
+            },
+            {
+              "type": "flag",
+              "id": "card.sorcerer",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "forbiddenFlags": [
+              "card.sorcerer"
+            ],
+            "lockedBehavior": "hide"
+          }
+        },
+        {
+          "id": "back",
+          "text": "Вернуться в зал",
+          "nextNodeId": "chapter3.entry"
+        }
+      ]
+    },
+    {
+      "id": "door.sorcerer.shared",
+      "title": "Число после броска",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Команда выслушивает свидетельство. Теперь его можно предъявить в дуэли Алиби."
+        }
+      ],
+      "nextNodeId": "chapter3.entry"
+    }
+  ]
+}

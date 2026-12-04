@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "claims": [
+    {
+      "id": "eye_first_descent",
+      "text": "Вы здесь впервые. По этой лестнице до вас поднимался только капитан.",
+      "alibiTag": "first_descent"
+    },
+    {
+      "id": "eye_captain_alone",
+      "text": "Капитан запечатал Сердце против вашей воли. Сигнала от команды не было.",
+      "alibiTag": "captain_alone_decided"
+    },
+    {
+      "id": "eye_perfect_prediction",
+      "text": "Я вычислил последний бросок. Ни один из вас не может изменить его. Поэтому я могу решить за всех.",
+      "alibiTag": "eye_infallible"
+    }
+  ]
+}

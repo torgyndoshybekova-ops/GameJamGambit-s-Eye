@@ -46,7 +46,9 @@
       "withhold": {
         "text": "Герой держит увиденное при себе. Дверь остаётся открытой для следующего разговора.",
         "effects": []
-      }
+      },
+      "alibiTag": "team_signal",
+      "contradictsTag": "captain_alone_decided"
     },
     {
       "id": "card.bard",
@@ -75,7 +77,9 @@
       "withhold": {
         "text": "Герой держит увиденное при себе. Дверь остаётся открытой для следующего разговора.",
         "effects": []
-      }
+      },
+      "alibiTag": "shared_oath",
+      "contradictsTag": "captain_alone_decided"
     },
     {
       "id": "card.wizard",
@@ -104,7 +108,9 @@
       "withhold": {
         "text": "Герой держит увиденное при себе. Дверь остаётся открытой для следующего разговора.",
         "effects": []
-      }
+      },
+      "alibiTag": "possible_outcomes",
+      "contradictsTag": "eye_infallible"
     },
     {
       "id": "card.druid",
@@ -133,7 +139,9 @@
       "withhold": {
         "text": "Герой держит увиденное при себе. Дверь остаётся открытой для следующего разговора.",
         "effects": []
-      }
+      },
+      "alibiTag": "earlier_expedition",
+      "contradictsTag": "first_descent"
     },
     {
       "id": "card.warlock",
@@ -162,7 +170,9 @@
       "withhold": {
         "text": "Герой держит увиденное при себе. Дверь остаётся открытой для следующего разговора.",
         "effects": []
-      }
+      },
+      "alibiTag": "doubt_is_allowed",
+      "contradictsTag": "eye_infallible"
     },
     {
       "id": "card.ranger",
@@ -191,7 +201,9 @@
       "withhold": {
         "text": "Герой держит увиденное при себе. Дверь остаётся открытой для следующего разговора.",
         "effects": []
-      }
+      },
+      "alibiTag": "earlier_expedition",
+      "contradictsTag": "first_descent"
     },
     {
       "id": "card.sorcerer",
@@ -220,7 +232,9 @@
       "withhold": {
         "text": "Герой держит увиденное при себе. Дверь остаётся открытой для следующего разговора.",
         "effects": []
-      }
+      },
+      "alibiTag": "prediction_is_fallible",
+      "contradictsTag": "eye_infallible"
     }
   ]
 }

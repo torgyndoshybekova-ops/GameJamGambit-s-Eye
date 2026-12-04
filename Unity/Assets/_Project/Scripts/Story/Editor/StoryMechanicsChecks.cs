@@ -103,23 +103,45 @@ namespace Horse.Gameplay.Story.Editor
             Equal(StoryEnding.PerfectRoll, EndingResolver.Resolve(isolated).Ending, "disunity + no clues + madness forces Perfect Roll");
 
             string root = FindRepository();
-            var lots = StoryMechanicsJson.ReadLots(File.ReadAllText(Path.Combine(root, "Unity/Assets/_Project/Scripts/Auction/Resources/Auction/chapter_ii_lots.json")));
-            Equal(3, lots.Count, "three real JSON lots");
-            Equal(3, StoryMechanicsJson.ReadClaims(File.ReadAllText(Path.Combine(root, "Unity/Assets/_Project/Scripts/Alibi/Resources/Alibi/final_claims.json"))).Count, "three real JSON claims");
+            string authored = Path.Combine(root, "Unity/Assets/_Project/Story");
+            var lots = StoryMechanicsJson.ReadLots(File.ReadAllText(Path.Combine(authored, "auction.json")));
+            Equal(3, lots.Count, "three authored lots");
+            Check(lots[0].Description.Contains("Клинк разворачивает пергамент"), "auction uses the author's pitch");
+            var authoredClaims = StoryMechanicsJson.ReadClaims(File.ReadAllText(Path.Combine(authored, "alibi.json")));
+            Equal(3, authoredClaims.Count, "three authored claims");
+            Check(authoredClaims[0].Text.Contains("По этой лестнице"), "Alibi uses the author's accusation");
+
             var campaign = StoryChapter.FromJson(File.ReadAllText(Path.Combine(root, "Unity/Assets/_Project/Scripts/Story/Resources/Story/campaign_route.json")));
             Check(campaign.Nodes.Count >= 16, "campaign JSON validates");
             var runnerState = new StoryState(42);
+            runnerState.AddTestimony(new TestimonyCard { Id = "trial_card_Bard", Hero = HeroClass.Bard,
+                Title = "Previous save", SharedWithParty = false });
+            string testimony = File.ReadAllText(Path.Combine(authored, "testimony.json"));
+            StoryMechanicsJson.BindTrialTestimony(campaign, runnerState, testimony);
+            Equal("Седьмая нота", runnerState.GetTestimony("trial_card_Bard").Title, "legacy card gets authored wording in place");
+            Equal(0, runnerState.SharedTestimonyCount, "reloading a private legacy card keeps it private");
             var runner = new StoryRunner(campaign, runnerState);
-            foreach (string hero in new[] { "Fighter", "Bard", "Wizard", "Druid" })
+            foreach (string hero in new[] { "Fighter", "Bard", "Wizard" })
             { runner.EnterNode("trial_" + hero); runner.Choose("share"); }
-            Check(runnerState.SharedTestimonyCount >= 4, "real choices produce four shared testimony cards");
-            var realDuel = new AlibiDuel(runnerState, StoryMechanicsJson.ReadClaims(File.ReadAllText(Path.Combine(root, "Unity/Assets/_Project/Scripts/Alibi/Resources/Alibi/final_claims.json"))));
-            Equal(AlibiAnswer.Contradiction, realDuel.Answer(0, "trial_card_Bard"), "campaign testimony answers real Eye claim");
-            Equal(StoryEnding.Witness, EndingResolver.Resolve(runnerState, EndingChoice.WitnessPact).Ending, "real content unlocks Witness");
+            runner.EnterNode("trial_Druid"); runner.Choose("hide");
+            Equal(3, runnerState.SharedTestimonyCount, "private card does not meet the threshold");
+
+            var realDuel = new AlibiDuel(runnerState, authoredClaims);
+            Equal(AlibiAnswer.UnavailableCard, realDuel.Answer(0, "trial_card_Druid"), "a private authored card cannot answer the Eye");
+            Equal(AlibiAnswer.Contradiction, realDuel.Answer(1, "trial_card_Bard"), "the author's card answers the author's accusation");
+            Check(!EndingResolver.CanUnlockWitness(runnerState), "three public cards and an alibi do not unlock Witness");
+            runner.EnterNode("trial_Druid"); runner.Choose("share");
+            Equal(4, runnerState.SharedTestimonyCount, "the fourth distinct public card meets the threshold");
+            runner.EnterNode("trial_Druid"); runner.Choose("hide");
+            Equal(4, runnerState.SharedTestimonyCount, "a published card stays public");
+            Equal(StoryEnding.Witness, EndingResolver.Resolve(runnerState, EndingChoice.WitnessPact).Ending, "authored cards unlock Witness");
+            StoryMechanicsJson.Load(StoryMechanicsJson.Save(runnerState, new AuctionBidHistory()), out var reloaded, out _);
+            Check(EndingResolver.CanUnlockWitness(reloaded), "published cards and alibi survive reload");
+
             var rewardState = new StoryState { Coins = 10 };
             var rewardRound = new AuctionRound(rewardState, new AuctionBidHistory(), lots[2]);
-            Check(rewardRound.Bid(2).Won, "JSON testimony lot can be won");
-            Equal(1, rewardState.SharedTestimonyCount, "JSON reward gives actual shared card");
+            Check(rewardRound.Bid(lots[2].MinimumBid + 1).Won, "authored testimony lot can be won");
+            Equal(1, rewardState.SharedTestimonyCount, "authored lot gives a shared card");
             Check(!new AuctionRound(rewardState, new AuctionBidHistory(), lots[0]).IsResolved, "unrelated lot remains available");
             Throws(() => StoryMechanicsJson.ReadClaims("{\"formatVersion\":2,\"claims\":[]}"), "reject future schema");
             Throws(() => StoryMechanicsJson.Load("{\"bids\":[1.5],\"story\":\"{}\"}", out _, out _), "reject noninteger saved bid");

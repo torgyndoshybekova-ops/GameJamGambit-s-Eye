@@ -1,0 +1,912 @@
+{
+  "formatVersion": 1,
+  "chapterId": "chapter2",
+  "chapterNumber": 2,
+  "title": "Глава II — Рынок последнего шанса",
+  "entryNodeId": "chapter2.square",
+  "nodes": [
+    {
+      "id": "chapter2.square",
+      "kind": "dialogue",
+      "title": "Рынок последнего шанса",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Синие факелы не дают тепла. Клинк расстилает перед прилавком пустую ткань и выкладывает три лота."
+        },
+        {
+          "speaker": "Клинк",
+          "text": "Карта покажет дорогу, которой здесь никто не рисовал. Медальон откроет имя. В семи жетонах хватит места для семерых, если один согласится оставить мне дорогое воспоминание.",
+          "portrait": "D20"
+        },
+        {
+          "speaker": "Бард",
+          "text": "На крышке медальона ноты моей песни. Между шестой и последней пауза, как будто там кто-то должен ответить.",
+          "portrait": "Bard"
+        },
+        {
+          "speaker": "Колдун",
+          "text": "Кроме лотов у него есть амулет. Он шепчет именно тогда, когда торговец отворачивается.",
+          "portrait": "Warlock"
+        }
+      ],
+      "choices": [
+        {
+          "id": "bargain",
+          "text": "Спросить об амулете и цене для Колдуна",
+          "effects": [],
+          "nextNodeId": "chapter2.pact"
+        },
+        {
+          "id": "continue",
+          "text": "Занять место у прилавка",
+          "effects": [],
+          "nextNodeId": "chapter2.auction"
+        }
+      ]
+    },
+    {
+      "id": "chapter2.pact",
+      "kind": "dialogue",
+      "title": "Договор без подписи",
+      "lines": [
+        {
+          "speaker": "Клинк",
+          "text": "Могу укрыть от шёпота, пока амулет цел. С тебя имя того, кого слышишь.",
+          "portrait": "D20"
+        },
+        {
+          "speaker": "Колдун",
+          "text": "Я ни разу его не называл. Но на внутренней стороне грани у меня уже есть договор.",
+          "portrait": "Warlock"
+        }
+      ],
+      "choices": [
+        {
+          "id": "refuse",
+          "text": "Отойти от прилавка вместе",
+          "effects": [
+            {
+              "type": "unity",
+              "delta": 5
+            }
+          ],
+          "nextNodeId": "chapter2.auction"
+        },
+        {
+          "id": "test",
+          "text": "Проверить сделку броском Колдуна",
+          "effects": [],
+          "nextNodeId": "chapter2.pact_roll"
+        }
+      ]
+    },
+    {
+      "id": "chapter2.pact_roll",
+      "kind": "dialogue",
+      "title": "Названное имя",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "Амулет дрожит на открытой ладони Колдуна."
+        }
+      ],
+      "hero": "Warlock",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Warlock",
+            "skill": "Occult",
+            "useAlgorithmModifier": true,
+            "prompt": "Названное имя"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Из уст Колдуна звучит голос Глаза. На внутренней стороне грани проступает часть договора.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 18
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.unsigned_pact",
+                  "title": "Неподписанный договор",
+                  "description": "Внутренняя сторона грани Колдуна хранит договор без имени."
+                }
+              ],
+              "nextNodeId": "chapter2.auction"
+            },
+            "fail": {
+              "text": "Амулет лопается. Голос произносит строчку из договора прежде, чем Колдун её читает.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 12
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.unsigned_pact",
+                  "title": "Неподписанный договор",
+                  "description": "Внутренняя сторона грани Колдуна хранит договор без имени."
+                }
+              ],
+              "nextNodeId": "chapter2.auction"
+            },
+            "cost": {
+              "text": "Колдун произносит половину имени. Амулет на мгновение глушит шёпот.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "items.item.clink_amulet",
+                  "value": true
+                },
+                {
+                  "type": "madness",
+                  "hero": "Warlock",
+                  "delta": 6
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.unsigned_pact",
+                  "title": "Неподписанный договор",
+                  "description": "Внутренняя сторона грани Колдуна хранит договор без имени."
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Warlock",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter2.auction"
+            },
+            "success": {
+              "text": "Колдун читает формулу без имени. Амулет замолкает.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "items.item.clink_amulet",
+                  "value": true
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.unsigned_pact",
+                  "title": "Неподписанный договор",
+                  "description": "Внутренняя сторона грани Колдуна хранит договор без имени."
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Warlock",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter2.auction"
+            },
+            "high": {
+              "text": "Клинк принимает формулу за имя. Колдун успевает прочесть договор до того, как буквы исчезают.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "items.item.clink_amulet",
+                  "value": true
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.unsigned_pact",
+                  "title": "Неподписанный договор",
+                  "description": "Внутренняя сторона грани Колдуна хранит договор без имени."
+                },
+                {
+                  "type": "unity",
+                  "delta": 5
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Warlock",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter2.auction"
+            },
+            "crit": {
+              "text": "Амулет откликается на дыхание Глаза. Колдун сохраняет имя и слышит, как за линзой ему отвечает второе дыхание.",
+              "effects": [
+                {
+                  "type": "flag",
+                  "id": "items.item.clink_amulet",
+                  "value": true
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.unsigned_pact",
+                  "title": "Неподписанный договор",
+                  "description": "Внутренняя сторона грани Колдуна хранит договор без имени."
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.second_breath",
+                  "title": "Второе дыхание",
+                  "description": "Другой голос отвечает Колдуну из-за линзы."
+                },
+                {
+                  "type": "unity",
+                  "delta": 5
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Warlock",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter2.auction"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter2.closed",
+      "kind": "dialogue",
+      "title": "После закрытия",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "В синих факелах догорают фитили. Торговцы исчезают. Из запертых лавок доносятся знакомые голоса."
+        },
+        {
+          "speaker": "Голос из лавки",
+          "text": "В этот раз бросьте иначе."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Это тот самый голос, который учил меня песне. Он никогда не говорил про броски.",
+          "portrait": "Bard"
+        },
+        {
+          "speaker": "Следопыт",
+          "text": "Клинк не ушёл. Он катит тележку через задний двор. Мы можем остаться здесь или пойти по следу.",
+          "portrait": "Ranger"
+        }
+      ],
+      "choices": [
+        {
+          "id": "track",
+          "text": "Проследить за тележкой Клинка",
+          "effects": [],
+          "nextNodeId": "chapter2.track"
+        },
+        {
+          "id": "stay",
+          "text": "Остаться у запертых лавок",
+          "effects": [],
+          "nextNodeId": "chapter2.memory"
+        },
+        {
+          "id": "map",
+          "text": "Потратить карту и обойти ловушку у склада",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "auction.used.lot.route_map",
+              "value": true
+            }
+          ],
+          "nextNodeId": "chapter2.map",
+          "conditions": {
+            "requiredFlags": [
+              "auction.won.lot.route_map"
+            ],
+            "forbiddenFlags": [
+              "auction.used.lot.route_map"
+            ],
+            "lockedBehavior": "hide"
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter2.map",
+      "kind": "dialogue",
+      "title": "Дорога без лестницы",
+      "lines": [
+        {
+          "speaker": "Следопыт",
+          "text": "Плиту под тележкой уже подперли. На карте проход нарисован прямо сквозь стену. Там, где прилавок опирается на кирпичи, есть поворотный камень.",
+          "portrait": "Ranger"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "На потайной полке лежат бирки семи прежних ставок. На дереве виден оттиск медальона. За спиной поворотный камень зажимает тонкую бумагу и рвёт карту."
+        }
+      ],
+      "choices": [
+        {
+          "id": "gather",
+          "text": "Собрать улики и вернуться к команде",
+          "effects": [
+            {
+              "type": "addClue",
+              "id": "clue.market_previous_visit",
+              "title": "Следы прежних ставок",
+              "description": "Отпечатки и даты свидетельствуют о прошлых посещениях Рынка."
+            },
+            {
+              "type": "addClue",
+              "id": "clue.medallion_imprint",
+              "title": "Оттиск медальона",
+              "description": "Царапины на оттиске совпадают с метками подземелья."
+            }
+          ],
+          "nextNodeId": "chapter2.memory"
+        }
+      ]
+    },
+    {
+      "id": "chapter2.track",
+      "kind": "dialogue",
+      "title": "Склад Клинка",
+      "lines": [
+        {
+          "speaker": "Следопыт",
+          "text": "У Клинка новый след поверх старого. Повороты те же, колеи разной глубины.",
+          "portrait": "Ranger"
+        }
+      ],
+      "hero": "Ranger",
+      "choices": [
+        {
+          "id": "roll_d20",
+          "text": "Бросить D20",
+          "roll": {
+            "hero": "Ranger",
+            "skill": "Track",
+            "useAlgorithmModifier": true,
+            "prompt": "Склад Клинка"
+          },
+          "outcomes": {
+            "critFail": {
+              "text": "Заслонка захлопывается, и Следопыт падает на нижнюю лестницу. На каждой ступени повторяются одни и те же семь отпечатков.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 18
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.market_previous_visit",
+                  "title": "Следы прежних ставок",
+                  "description": "Отпечатки и даты свидетельствуют о прошлых посещениях Рынка."
+                }
+              ],
+              "nextNodeId": "chapter2.memory"
+            },
+            "fail": {
+              "text": "Следопыт попадает в засаду у поворота. Пока он отступает, замечает семь дорожек, уходящих вверх под свежими следами.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 12
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.market_previous_visit",
+                  "title": "Следы прежних ставок",
+                  "description": "Отпечатки и даты свидетельствуют о прошлых посещениях Рынка."
+                }
+              ],
+              "nextNodeId": "chapter2.memory"
+            },
+            "cost": {
+              "text": "У задней дверцы лежит старая бирка Клинка с уже знакомой фразой. За ней слышно дыхание торговца.",
+              "effects": [
+                {
+                  "type": "madness",
+                  "hero": "Ranger",
+                  "delta": 6
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.market_previous_visit",
+                  "title": "Следы прежних ставок",
+                  "description": "Отпечатки и даты свидетельствуют о прошлых посещениях Рынка."
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Ranger",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter2.memory"
+            },
+            "success": {
+              "text": "Следопыт находит сложенные бирки семи прежних ставок с отметками тех же костей.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.market_previous_visit",
+                  "title": "Следы прежних ставок",
+                  "description": "Отпечатки и даты свидетельствуют о прошлых посещениях Рынка."
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Ranger",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter2.memory"
+            },
+            "high": {
+              "text": "В складе лежит оттиск капитанского медальона. Царапины на нём совпадают с метками на пути.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.market_previous_visit",
+                  "title": "Следы прежних ставок",
+                  "description": "Отпечатки и даты свидетельствуют о прошлых посещениях Рынка."
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.medallion_imprint",
+                  "title": "Оттиск медальона",
+                  "description": "Царапины на оттиске совпадают с метками подземелья."
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Ranger",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter2.memory"
+            },
+            "crit": {
+              "text": "Следопыт подмечает отпечатки семи продавленных граней на подпорке склада и приносит её остальным.",
+              "effects": [
+                {
+                  "type": "addClue",
+                  "id": "clue.market_previous_visit",
+                  "title": "Следы прежних ставок",
+                  "description": "Отпечатки и даты свидетельствуют о прошлых посещениях Рынка."
+                },
+                {
+                  "type": "addClue",
+                  "id": "clue.medallion_imprint",
+                  "title": "Оттиск медальона",
+                  "description": "Царапины на оттиске совпадают с метками подземелья."
+                },
+                {
+                  "type": "unity",
+                  "delta": 5
+                },
+                {
+                  "type": "arcProgress",
+                  "hero": "Ranger",
+                  "stage": 1
+                }
+              ],
+              "nextNodeId": "chapter2.memory"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapter2.memory",
+      "kind": "dialogue",
+      "title": "Чужие голоса",
+      "lines": [
+        {
+          "speaker": "Голос из лавки",
+          "text": "Оставьте мне одно воспоминание. Я верну вам того, кто в нём говорил."
+        },
+        {
+          "speaker": "Бард",
+          "text": "Повторите за мной первую строчку песни. Если я начну говорить его словами, верните мою.",
+          "portrait": "Bard"
+        },
+        {
+          "speaker": "Рассказчик",
+          "text": "За дверью лежит книга ставок. Дата совпадает с завтрашней датой на фреске, а семь отпечатков уже продавили бумагу."
+        }
+      ],
+      "choices": [
+        {
+          "id": "together",
+          "text": "Вслух вернуть друг другу воспоминания",
+          "effects": [
+            {
+              "type": "unity",
+              "delta": 5
+            },
+            {
+              "type": "addClue",
+              "id": "clue.market_previous_visit",
+              "title": "Следы прежних ставок",
+              "description": "Отпечатки и даты свидетельствуют о прошлых посещениях Рынка."
+            },
+            {
+              "type": "addClue",
+              "id": "clue.song_six_notes",
+              "title": "Пауза в песне",
+              "description": "В паузе после шести голосов ждут последний ответ."
+            }
+          ],
+          "nextNodeId": "chapter2.exit"
+        },
+        {
+          "id": "private",
+          "text": "Ответить голосам по отдельности",
+          "effects": [
+            {
+              "type": "flag",
+              "id": "relied_on_eye.chapter2.memory",
+              "value": true
+            },
+            {
+              "type": "unity",
+              "delta": -7
+            },
+            {
+              "type": "eyeAlert",
+              "delta": 6
+            },
+            {
+              "type": "madness",
+              "hero": "Captain",
+              "delta": 8
+            },
+            {
+              "type": "addClue",
+              "id": "clue.market_previous_visit",
+              "title": "Следы прежних ставок",
+              "description": "Отпечатки и даты свидетельствуют о прошлых посещениях Рынка."
+            }
+          ],
+          "nextNodeId": "chapter2.exit"
+        },
+        {
+          "id": "leave",
+          "text": "Снять оттиск книги и уйти",
+          "effects": [
+            {
+              "type": "addClue",
+              "id": "clue.market_previous_visit",
+              "title": "Следы прежних ставок",
+              "description": "Отпечатки и даты свидетельствуют о прошлых посещениях Рынка."
+            }
+          ],
+          "nextNodeId": "chapter2.exit"
+        }
+      ]
+    },
+    {
+      "id": "chapter2.exit",
+      "kind": "dialogue",
+      "title": "Закрытые двери",
+      "lines": [
+        {
+          "speaker": "Рассказчик",
+          "text": "На оттиске семь следов. Последний совпадает с отпечатком на стене Галереи."
+        },
+        {
+          "speaker": "{captain}",
+          "text": "На Рынке нас ждали. Пойдём туда, где им придётся услышать нас всех.",
+          "portrait": "Captain"
+        }
+      ],
+      "choices": [
+        {
+          "id": "continue",
+          "text": "Дальше",
+          "effects": [],
+          "nextNodeId": null
+        }
+      ]
+    },
+    {
+      "id": "chapter2.auction",
+      "title": "Аукцион",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "speaker": "Клинк",
+          "text": "Аукцион открыт. Ставку делает герой или вся команда. Ушедший лот можете искать в городе после закрытия.",
+          "portrait": "D20"
+        },
+        {
+          "speaker": "Бард",
+          "text": "Если моё воспоминание станет вашей ставкой, спросите меня первым.",
+          "portrait": "Bard"
+        },
+        {
+          "text": "Клинк опускает молоток на ладонь. «Три лота. Ставки называйте вслух. Монету можно вернуть. О памяти подумайте дважды». У пустого прилавка звякает чужая мелочь."
+        }
+      ],
+      "nextNodeId": "auction.lot.1"
+    },
+    {
+      "id": "auction.lot.1",
+      "title": "Карта без лестницы",
+      "kind": "auction",
+      "lines": [
+        {
+          "text": "Клинк разворачивает пергамент. «На ваших стенах этого хода нет. Заглянете туда — смотрите под ноги». На полях начало лестницы помечено наверху, а конец уходит в чёрное пятно."
+        }
+      ],
+      "auction": {
+        "lotId": "lot.route_map",
+        "lotTitle": "Карта без лестницы",
+        "lotDescription": "Клинк разворачивает пергамент. «На ваших стенах этого хода нет. Заглянете туда — смотрите под ноги». На полях начало лестницы помечено наверху, а конец уходит в чёрное пятно.",
+        "coinPrice": 2,
+        "memoryCost": "memory.auction.1",
+        "memoryMadnessCost": 15,
+        "allowExpose": false
+      },
+      "choices": [
+        {
+          "id": "coins",
+          "text": "Перебить ставку за 2 монеты",
+          "nextNodeId": "auction.lot.1.win",
+          "effects": [
+            {
+              "type": "winLot",
+              "lotId": "lot.route_map",
+              "title": "Карта без лестницы",
+              "costCoins": 2
+            },
+            {
+              "type": "flag",
+              "id": "auction.won.lot.route_map",
+              "value": true
+            }
+          ],
+          "conditions": {
+            "minCoins": 2
+          }
+        },
+        {
+          "id": "memory",
+          "text": "Отдать воспоминание капитана",
+          "nextNodeId": "auction.lot.1.win",
+          "effects": [
+            {
+              "type": "winLot",
+              "lotId": "lot.route_map",
+              "title": "Карта без лестницы",
+              "hero": "Captain",
+              "sacrificeMemoryId": "memory.auction.1",
+              "madnessDelta": 15
+            },
+            {
+              "type": "flag",
+              "id": "auction.won.lot.route_map",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "skip",
+          "text": "Пропустить лот",
+          "nextNodeId": "auction.lot.1.skip"
+        }
+      ]
+    },
+    {
+      "id": "auction.lot.1.win",
+      "title": "Карта без лестницы",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Под чужой ставкой на прилавке остаётся пустая ладонь. Клинк протягивает вам карту. На ней есть обход ловушки."
+        }
+      ],
+      "nextNodeId": "auction.lot.2"
+    },
+    {
+      "id": "auction.lot.1.skip",
+      "title": "Карта без лестницы",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Клинк убирает карту. Следопыт замечает, что нарисованные ступени поднимаются в ту сторону, где настоящая лестница спускается."
+        }
+      ],
+      "onEnter": [
+        {
+          "type": "addClue",
+          "id": "clue.upward_tracks",
+          "title": "Следы вверх",
+          "description": "Клинк убирает карту. Следопыт замечает, что нарисованные ступени поднимаются в ту сторону, где настоящая лестница спускается."
+        }
+      ],
+      "nextNodeId": "auction.lot.2"
+    },
+    {
+      "id": "auction.lot.2",
+      "title": "Медальон капитана",
+      "kind": "auction",
+      "lines": [
+        {
+          "text": "На крышке медальона семь зарубок. Бард проводит по ним пальцем и узнаёт ритм песни, которую слышал у ворот. Клинк придерживает цепочку. «Покупатель уже приходил. Ушёл, даже имени своего не назвал»."
+        }
+      ],
+      "auction": {
+        "lotId": "lot.captain_medallion",
+        "lotTitle": "Медальон капитана",
+        "lotDescription": "На крышке медальона семь зарубок. Бард проводит по ним пальцем и узнаёт ритм песни, которую слышал у ворот. Клинк придерживает цепочку. «Покупатель уже приходил. Ушёл, даже имени своего не назвал».",
+        "coinPrice": 3,
+        "memoryCost": "memory.auction.2",
+        "memoryMadnessCost": 15,
+        "allowExpose": false
+      },
+      "choices": [
+        {
+          "id": "coins",
+          "text": "Перебить ставку за 3 монеты",
+          "nextNodeId": "auction.lot.2.win",
+          "effects": [
+            {
+              "type": "winLot",
+              "lotId": "lot.captain_medallion",
+              "title": "Медальон капитана",
+              "costCoins": 3
+            },
+            {
+              "type": "flag",
+              "id": "auction.won.lot.captain_medallion",
+              "value": true
+            },
+            {
+              "type": "addClue",
+              "id": "clue.future_dates",
+              "title": "Завтрашняя дата",
+              "description": "Внутри выгравирована дата, которая наступит только завтра. Лицо на внутренней крышке стёрто. Рядом помещаются семь отметок, сделанных разными руками."
+            }
+          ],
+          "conditions": {
+            "minCoins": 3
+          }
+        },
+        {
+          "id": "memory",
+          "text": "Отдать воспоминание капитана",
+          "nextNodeId": "auction.lot.2.win",
+          "effects": [
+            {
+              "type": "winLot",
+              "lotId": "lot.captain_medallion",
+              "title": "Медальон капитана",
+              "hero": "Captain",
+              "sacrificeMemoryId": "memory.auction.2",
+              "madnessDelta": 15
+            },
+            {
+              "type": "flag",
+              "id": "auction.won.lot.captain_medallion",
+              "value": true
+            },
+            {
+              "type": "addClue",
+              "id": "clue.future_dates",
+              "title": "Завтрашняя дата",
+              "description": "Внутри выгравирована дата, которая наступит только завтра. Лицо на внутренней крышке стёрто. Рядом помещаются семь отметок, сделанных разными руками."
+            }
+          ]
+        },
+        {
+          "id": "skip",
+          "text": "Пропустить лот",
+          "nextNodeId": "auction.lot.2.skip"
+        }
+      ]
+    },
+    {
+      "id": "auction.lot.2.win",
+      "title": "Медальон капитана",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Внутри выгравирована дата, которая наступит только завтра. Лицо на внутренней крышке стёрто. Рядом помещаются семь отметок, сделанных разными руками."
+        }
+      ],
+      "nextNodeId": "auction.lot.3"
+    },
+    {
+      "id": "auction.lot.2.skip",
+      "title": "Медальон капитана",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Клинк закрывает медальон, но Волшебник уже увидел завтрашнюю дату на внутренней крышке."
+        }
+      ],
+      "onEnter": [
+        {
+          "type": "addClue",
+          "id": "clue.future_dates",
+          "title": "Завтрашняя дата",
+          "description": "Клинк закрывает медальон, но Волшебник уже увидел завтрашнюю дату на внутренней крышке."
+        }
+      ],
+      "nextNodeId": "auction.lot.3"
+    },
+    {
+      "id": "auction.lot.3",
+      "title": "Семь жетонов с именами",
+      "kind": "auction",
+      "lines": [
+        {
+          "text": "На жетонах выбиты семь имён. Клинк ставит один на ребро. «Позови товарища его именем, пока говорит Глаз. Я проверял. Но монет за это не беру»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "memory",
+          "text": "Отдать воспоминание капитана",
+          "nextNodeId": "auction.lot.3.win",
+          "effects": [
+            {
+              "type": "winLot",
+              "lotId": "lot.named_tokens",
+              "title": "Семь жетонов с именами",
+              "hero": "Captain",
+              "sacrificeMemoryId": "memory.auction.3",
+              "madnessDelta": 15
+            },
+            {
+              "type": "flag",
+              "id": "auction.won.lot.named_tokens",
+              "value": true
+            },
+            {
+              "type": "addClue",
+              "id": "clue.names_wall",
+              "title": "Зарубки на жетонах",
+              "description": "Герой называет воспоминание и тут же забывает, зачем разжал ладонь. Остальные читают имена на жетонах вслух. Один жетон теплеет."
+            }
+          ]
+        },
+        {
+          "id": "skip",
+          "text": "Пропустить лот",
+          "nextNodeId": "auction.lot.3.skip"
+        }
+      ]
+    },
+    {
+      "id": "auction.lot.3.win",
+      "title": "Семь жетонов с именами",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Герой называет воспоминание и тут же забывает, зачем разжал ладонь. Остальные читают имена на жетонах вслух. Один жетон теплеет."
+        }
+      ],
+      "nextNodeId": "chapter2.closed"
+    },
+    {
+      "id": "auction.lot.3.skip",
+      "title": "Семь жетонов с именами",
+      "kind": "dialogue",
+      "lines": [
+        {
+          "text": "Герои оставляют память при себе. Прежде чем Клинк ссыпает жетоны, Бард видит на них те же имена, что на стене."
+        }
+      ],
+      "onEnter": [
+        {
+          "type": "addClue",
+          "id": "clue.names_wall",
+          "title": "Семь имён",
+          "description": "Герои оставляют память при себе. Прежде чем Клинк ссыпает жетоны, Бард видит на них те же имена, что на стене."
+        }
+      ],
+      "nextNodeId": "chapter2.closed"
+    }
+  ]
+}

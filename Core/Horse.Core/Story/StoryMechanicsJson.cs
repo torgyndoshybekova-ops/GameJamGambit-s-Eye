@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Horse.Core
 {
-    /// <summary>Additive v1 contracts for role 5. Existing Story/*.json schema stays unchanged.</summary>
+    /// <summary>JSON catalogs for the campaign mechanics and the shared save envelope.</summary>
     public static class StoryMechanicsJson
     {
         public static List<AuctionLot> ReadLots(string json)
@@ -51,6 +51,75 @@ namespace Horse.Core
                 result.Add(new AlibiClaim { Id = id, Text = Required(obj, "text"), AlibiTag = Required(obj, "alibiTag") });
             }
             return result;
+        }
+
+        public static void BindTrialTestimony(StoryChapter chapter, StoryState state, string json)
+        {
+            if (chapter == null) throw new ArgumentNullException(nameof(chapter));
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            var root = Root(json);
+            if (JsonReader.Int(root, "schemaVersion", 1) != 1)
+                throw new FormatException("Unsupported testimony schemaVersion");
+            var entries = JsonReader.Arr(root, "cards");
+            if (entries == null || entries.Count != HeroCatalog.Count)
+                throw new FormatException("Testimony requires one card per hero");
+
+            var cards = new Dictionary<HeroClass, (TestimonyCard Card, string Speaker, string Observation)>();
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (object entry in entries)
+            {
+                var item = entry as Dictionary<string, object> ?? throw new FormatException("Invalid testimony card");
+                if (!HeroCatalog.TryParse(Required(item, "heroId"), out HeroClass hero) || cards.ContainsKey(hero))
+                    throw new FormatException("Invalid or duplicate testimony hero");
+                string id = Required(item, "id");
+                if (!ids.Add(id)) throw new FormatException("Duplicate testimony card: " + id);
+                var card = new TestimonyCard
+                {
+                    Id = id,
+                    Hero = hero,
+                    Title = Required(item, "title"),
+                    Claim = Required(item, "testimony"),
+                    AlibiTag = Required(item, "alibiTag"),
+                    ContradictsTag = Required(item, "contradictsTag")
+                };
+                cards.Add(hero, (card, Required(item, "speaker"), Required(item, "observation")));
+            }
+
+            foreach (StoryNode node in chapter.Nodes)
+            {
+                if (node.Kind != StoryNodeKind.Trial || !HeroCatalog.TryParse(node.Hero, out HeroClass hero))
+                    continue;
+                var entry = cards[hero];
+                if (node.Lines.Count > 0)
+                {
+                    node.Lines[0].Text = entry.Card.Claim;
+                    node.Lines[0].Speaker = entry.Speaker;
+                }
+                foreach (StoryChoice choice in node.Choices)
+                foreach (StoryEffect effect in choice.Effects)
+                {
+                    if (effect.Type != StoryEffectType.AddTestimony && effect.Type != StoryEffectType.AddClue)
+                        continue;
+                    effect.Title = entry.Card.Title;
+                    effect.AlibiTag = entry.Card.AlibiTag;
+                    effect.ContradictsTag = entry.Card.ContradictsTag;
+                    if (effect.Type == StoryEffectType.AddClue)
+                    {
+                        effect.Description = entry.Observation;
+                        continue;
+                    }
+                    effect.Claim = entry.Card.Claim;
+                    // Keep the campaign's original key for saved evidence and existing alibi records.
+                    var saved = state.GetTestimony(effect.Id);
+                    if (saved != null)
+                    {
+                        var updated = entry.Card.Clone();
+                        updated.Id = saved.Id;
+                        updated.SharedWithParty = saved.SharedWithParty;
+                        state.AddTestimony(updated);
+                    }
+                }
+            }
         }
 
         public static string Save(StoryState state, AuctionBidHistory history)

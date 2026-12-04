@@ -34,6 +34,8 @@ namespace Horse.Gameplay.Story
         public StoryNodeView CurrentView => _currentView;
         public StoryState CurrentState => _state;
         public D20RollVisualStage RollVisualStage => _d20Stage;
+        /// <summary>Узел продолжения внутри текущей главы после завершения забега по доске (например chapter1.clink).</summary>
+        public string PendingNextNodeId { get; private set; } = string.Empty;
 
         private Canvas _canvas;
         private D20RollVisualStage _d20Stage;
@@ -215,6 +217,7 @@ namespace Horse.Gameplay.Story
             _state = state ?? _state ?? new StoryState();
             _lineIndex = 0;
             _pendingResolution = null;
+            PendingNextNodeId = string.Empty;
 
             _canvas.gameObject.SetActive(true);
             CloseRollOverlay();
@@ -356,6 +359,7 @@ namespace Horse.Gameplay.Story
             // Карточка лота Аукциона
             bool hasAuction = _currentView.Auction != null;
             _auctionBannerRoot.SetActive(hasAuction);
+            StoryUiStyle.SetAnchors(_bodyText.rectTransform, 0f, 0.14f, 1f, hasAuction ? 0.56f : 0.83f);
             if (hasAuction)
             {
                 AuctionSpec a = _currentView.Auction;
@@ -585,6 +589,21 @@ namespace Horse.Gameplay.Story
                 return;
             }
 
+            // Узел kind="run" внутри главы (например chapter1.board → chapter1.clink):
+            // сначала запускаем забег по доске через OnBoardRunRequested, а переход к nextNodeId делаем после возврата.
+            bool midChapterBoardRun = _currentView != null
+                && _currentView.TriggersBoardRun
+                && !string.IsNullOrEmpty(res.RequestedRunLevelId)
+                && !res.ChapterCompleted
+                && OnBoardRunRequested != null;
+            if (midChapterBoardRun)
+            {
+                PendingNextNodeId = res.NextNodeId ?? string.Empty;
+                Hide();
+                OnBoardRunRequested.Invoke(res.RequestedRunLevelId);
+                return;
+            }
+
             if (!string.IsNullOrEmpty(res.NextNodeId) && _runner != null)
             {
                 StoryNodeView nextView = _runner.EnterNode(res.NextNodeId);
@@ -593,6 +612,7 @@ namespace Horse.Gameplay.Story
             }
 
             string chapterId = _currentView != null && _currentView.Chapter != null ? _currentView.Chapter.ChapterId : string.Empty;
+            PendingNextNodeId = string.Empty;
             Hide();
             if (!string.IsNullOrEmpty(res.RequestedRunLevelId))
                 OnBoardRunRequested?.Invoke(res.RequestedRunLevelId);

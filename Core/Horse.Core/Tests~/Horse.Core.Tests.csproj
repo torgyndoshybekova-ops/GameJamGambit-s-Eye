@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Для тех, у кого есть .NET SDK: dotnet run --project Tests~/Horse.Core.Tests.csproj -->
+  <!-- Для тех, у кого есть .NET SDK: запуск через dotnet run из папки Tests~ -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
