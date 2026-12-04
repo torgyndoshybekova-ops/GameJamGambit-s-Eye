@@ -73,6 +73,7 @@ namespace Horse.Gameplay.Story
 
         // Полоса диалога
         private RectTransform _band;
+        private CanvasGroup _bandGroup;
         private Text _sceneTitleText;
         private Text _bodyText;
         private Button _nextLineBtn;
@@ -483,21 +484,22 @@ namespace Horse.Gameplay.Story
             _clock += dt;
 
             // Screen entrance: the band rises from below, the world above it stays visible.
-            _entrance = Mathf.Min(1f, _entrance + dt / .55f);
-            float rise = 1f - Mathf.Pow(1f - _entrance, 3f);
-            _band.anchoredPosition = new Vector2(0f, -180f * (1f - rise));
+            _entrance = Mathf.Min(1f, _entrance + dt / .7f);
+            float rise = 1f - Mathf.Pow(1f - _entrance, 5f);
+            _band.anchoredPosition = new Vector2(0f, -90f * (1f - rise));
+            _bandGroup.alpha = Mathf.Clamp01(_entrance * 2.2f);
 
             // The speaker steps in from the left, then breathes; a new line makes them hop, a click makes them start.
-            _speakerIn = Mathf.Min(1f, _speakerIn + dt / .42f);
-            float step = 1f - Mathf.Pow(1f - _speakerIn, 3f);
-            _hop = Mathf.Max(0f, _hop - dt * 3.2f);
-            _poke = Mathf.Max(0f, _poke - dt * 2.4f);
+            _speakerIn = Mathf.Min(1f, _speakerIn + dt / .6f);
+            float step = 1f - Mathf.Pow(1f - _speakerIn, 4f);
+            _hop = Mathf.Max(0f, _hop - dt * 2.2f);
+            _poke = Mathf.Max(0f, _poke - dt * 1.8f);
             float delay = Mathf.Clamp01((_entrance - .25f) / .75f);
             float enter = step * (1f - Mathf.Pow(1f - delay, 3f));
-            float breathe = Mathf.Sin(_clock * 1.9f);
-            float hop = Mathf.Sin(Mathf.PI * (1f - _hop)) * _hop;
-            float poke = Mathf.Sin(_poke * 18f) * _poke;
-            _speakerRig.anchoredPosition = new Vector2(-140f * (1f - enter), 22f * hop + 2f * breathe);
+            float breathe = Mathf.Sin(_clock * 1.6f);
+            float hop = Mathf.SmoothStep(0f, 1f, Mathf.Sin(Mathf.PI * (1f - _hop))) * _hop;
+            float poke = Mathf.Sin(_poke * 9f) * _poke * _poke;
+            _speakerRig.anchoredPosition = new Vector2(-80f * (1f - enter), 14f * hop + 2f * breathe);
             _speakerRig.localScale = new Vector3(1f + .015f * breathe - .05f * hop + .04f * poke, 1f - .012f * breathe + .07f * hop - .05f * poke, 1f);
             _speakerRig.localRotation = Quaternion.Euler(0f, 0f, 6f * poke + 1.2f * Mathf.Sin(_clock * .8f));
             _portraitImg.color = new Color(1f, 1f, 1f, enter);
@@ -518,15 +520,19 @@ namespace Horse.Gameplay.Story
                 for (int i = 0; i < MaxChoiceButtons; i++)
                 {
                     if (!_choiceButtons[i].gameObject.activeSelf) continue;
-                    float t = _choicesShownAt < 0f ? 0f : Mathf.Clamp01((_clock - _choicesShownAt - i * .08f) / .25f);
-                    _choiceGroups[i].alpha = t;
-                    _choiceGroups[i].blocksRaycasts = t > .5f;
+                    float t = _choicesShownAt < 0f ? 0f : Mathf.Clamp01((_clock - _choicesShownAt - i * .07f) / .4f);
+                    float e = 1f - Mathf.Pow(1f - t, 4f);
+                    _choiceGroups[i].alpha = e;
+                    _choiceGroups[i].blocksRaycasts = t > .3f;
                     var row = (RectTransform)_choiceButtons[i].transform;
-                    row.anchoredPosition = new Vector2(24f * (1f - t) * (1f - t), 0f);
+                    row.anchoredPosition = new Vector2(16f * (1f - e), 0f);
                 }
             }
             if (_linearContinueBtn.gameObject.activeSelf)
-                _linearContinueBtn.GetComponent<CanvasGroup>().alpha = TextDone ? 1f : .35f;
+            {
+                var group = _linearContinueBtn.GetComponent<CanvasGroup>();
+                group.alpha = Mathf.MoveTowards(group.alpha, TextDone ? 1f : .35f, dt * 4f);
+            }
 
             // An aside from the speaker fades out on its own.
             if (_asideLeft > 0f)
@@ -809,7 +815,7 @@ namespace Horse.Gameplay.Story
 
             // 2. The speaker stands at the left of the band, no frame around them.
             _speakerRig = StoryUiStyle.CreateRect("Speaker", root);
-            StoryUiStyle.SetAnchors(_speakerRig, 0.015f, 0.05f, 0.27f, 0.74f);
+            StoryUiStyle.SetAnchors(_speakerRig, 0.13f, 0.05f, 0.33f, 0.7f);
             _speakerRig.pivot = new Vector2(.5f, 0f);
             RectTransform pRt = StoryUiStyle.CreateRect("PortraitImage", _speakerRig);
             StoryUiStyle.SetAnchors(pRt, 0f, 0.16f, 1f, 1f);
@@ -821,15 +827,16 @@ namespace Horse.Gameplay.Story
             poke.onClick.AddListener(OnSpeakerClicked);
 
             _asideText = StoryUiStyle.CreateText(root, "Aside", "", 16, StoryUiStyle.IvoryText, TextAnchor.LowerLeft);
-            StoryUiStyle.SetAnchors(_asideText.rectTransform, 0.2f, 0.62f, 0.55f, 0.78f);
+            StoryUiStyle.SetAnchors(_asideText.rectTransform, 0.28f, 0.58f, 0.62f, 0.74f);
             _asideText.color = new Color(1f, 1f, 1f, 0f);
             AddShade(_asideText);
 
             // 3. The dialogue band: one flat panel along the bottom, the only framed box on the screen.
             Image band = StoryUiStyle.CreatePanel(root, "DialogueBand", NordPalette.WithAlpha(StoryUiStyle.CardBg, .94f), raycast: true);
-            StoryUiStyle.SetAnchors(band.rectTransform, 0.03f, 0.03f, 0.97f, 0.47f);
+            StoryUiStyle.SetAnchors(band.rectTransform, 0.15f, 0.03f, 0.85f, 0.43f);
             StoryUiStyle.AddBorder(band, StoryUiStyle.DividerGold, 2f);
             _band = band.rectTransform;
+            _bandGroup = band.gameObject.AddComponent<CanvasGroup>();
             // Clicking anywhere on the band tells the line to the end, then moves on.
             var bandClick = band.gameObject.AddComponent<Button>();
             bandClick.transition = Selectable.Transition.None;
@@ -838,7 +845,7 @@ namespace Horse.Gameplay.Story
             _speakerRig.SetAsLastSibling();
 
             RectTransform textCol = StoryUiStyle.CreateRect("DialogueColumn", band.transform);
-            StoryUiStyle.SetAnchors(textCol, 0.25f, 0.06f, 0.98f, 0.94f);
+            StoryUiStyle.SetAnchors(textCol, 0.27f, 0.06f, 0.97f, 0.94f);
 
             _speakerNameText = StoryUiStyle.CreateText(textCol, "SpeakerName", "", 20, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
             StoryUiStyle.SetAnchors(_speakerNameText.rectTransform, 0f, 0.84f, 0.5f, 1f);
@@ -857,15 +864,15 @@ namespace Horse.Gameplay.Story
 
             // Under the band, left: the speaker's name plate and madness.
             _heroMadnessText = StoryUiStyle.CreateText(band.transform, "MadnessLbl", "", 13, StoryUiStyle.MintAccent, TextAnchor.MiddleCenter);
-            StoryUiStyle.SetAnchors(_heroMadnessText.rectTransform, 0.01f, 0.08f, 0.235f, 0.17f);
+            StoryUiStyle.SetAnchors(_heroMadnessText.rectTransform, 0.01f, 0.08f, 0.255f, 0.17f);
             Image madTrack = StoryUiStyle.CreatePanel(band.transform, "MadTrack", NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, 0.7f), 0.9f));
-            StoryUiStyle.SetAnchors(madTrack.rectTransform, 0.03f, 0.045f, 0.215f, 0.065f);
+            StoryUiStyle.SetAnchors(madTrack.rectTransform, 0.03f, 0.045f, 0.235f, 0.065f);
             _heroMadnessFill = StoryUiStyle.CreatePanel(madTrack.transform, "MadFill", StoryUiStyle.MintAccent);
             StoryUiStyle.SetAnchors(_heroMadnessFill.rectTransform, 0f, 0f, 0f, 1f);
 
             // 4. Auction lot: its own panel above the band, on the right, over the world.
             Image aucPanel = StoryUiStyle.CreatePanel(root, "AuctionLot", NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthLeather, 0.55f), 0.95f));
-            StoryUiStyle.SetAnchors(aucPanel.rectTransform, 0.55f, 0.5f, 0.97f, 0.8f);
+            StoryUiStyle.SetAnchors(aucPanel.rectTransform, 0.6f, 0.47f, 0.85f, 0.78f);
             StoryUiStyle.AddBorder(aucPanel, StoryUiStyle.AmberAccent, 1.5f);
             _auctionBannerRoot = aucPanel.gameObject;
             _auctionTitleText = StoryUiStyle.CreateText(aucPanel.transform, "AucTitle", "", 18, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
@@ -956,7 +963,7 @@ namespace Horse.Gameplay.Story
             _evidenceDrawerRoot = dim.gameObject;
 
             Image card = StoryUiStyle.CreatePanel(dim.transform, "EvidenceCard", StoryUiStyle.CardBg);
-            StoryUiStyle.SetAnchors(card.rectTransform, 0.14f, 0.12f, 0.86f, 0.88f);
+            UiWindow.Make(card.rectTransform, 780f, 520f);
             StoryUiStyle.AddBorder(card, StoryUiStyle.MintAccent, 2f);
 
             Text title = StoryUiStyle.CreateText(card.transform, "Title", "Журнал: Свидетель, улики и Алиби", 26, StoryUiStyle.MintAccent, TextAnchor.MiddleLeft);
@@ -990,7 +997,7 @@ namespace Horse.Gameplay.Story
             _rollOverlayRoot = dim.gameObject;
 
             Image card = StoryUiStyle.CreatePanel(dim.transform, "D20RollCard", StoryUiStyle.CardBg);
-            StoryUiStyle.SetAnchors(card.rectTransform, 0.16f, 0.10f, 0.84f, 0.90f);
+            UiWindow.Make(card.rectTransform, 820f, 560f);
             StoryUiStyle.AddBorder(card, StoryUiStyle.PrimaryAccent, 2f);
 
             _rollPromptText = StoryUiStyle.CreateText(card.transform, "Prompt", "Бросок D20", 26, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter);

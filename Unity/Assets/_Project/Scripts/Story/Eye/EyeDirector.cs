@@ -309,28 +309,29 @@ namespace Horse.Gameplay.Story.Eye
             if (raycaster) raycaster.enabled = false; // панель только показывает, клики идут на доску
 
             Image card = StoryUiStyle.CreatePanel(canvas.transform, "Eye card", NordPalette.WithAlpha(StoryUiStyle.CardBg, .94f));
-            StoryUiStyle.SetAnchors(card.rectTransform, .64f, .66f, .985f, .975f);
+            StoryUiStyle.SetAnchors(card.rectTransform, .785f, .8f, .985f, .975f); // a small plate in the corner, clear of the windows
             StoryUiStyle.AddBorder(card, StoryUiStyle.DividerGold, 1f);
 
             moodGlow = StoryUiStyle.CreatePanel(card.transform, "Eye glow", StoryUiStyle.EyeViolet);
             StoryUiStyle.SetAnchors(moodGlow.rectTransform, 0f, 1f, 0f, 1f); // no coloured top bar
 
-            moodText = StoryUiStyle.CreateText(card.transform, "Mood", "", 17, StoryUiStyle.IvoryText, TextAnchor.MiddleLeft, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(moodText.rectTransform, .04f, .78f, .96f, .95f);
+            moodText = StoryUiStyle.CreateText(card.transform, "Mood", "", 14, StoryUiStyle.IvoryText, TextAnchor.MiddleLeft, FontStyle.Bold);
+            StoryUiStyle.SetAnchors(moodText.rectTransform, .05f, .74f, .95f, .96f);
 
-            confidenceText = StoryUiStyle.CreateText(card.transform, "Confidence", "", 16, StoryUiStyle.MutedText);
-            StoryUiStyle.SetAnchors(confidenceText.rectTransform, .04f, .64f, .96f, .78f);
+            confidenceText = StoryUiStyle.CreateText(card.transform, "Confidence", "", 12, StoryUiStyle.MutedText);
+            StoryUiStyle.SetAnchors(confidenceText.rectTransform, .05f, .57f, .95f, .74f);
 
             Image track = StoryUiStyle.CreatePanel(card.transform, "Confidence track", NordPalette.WithAlpha(StoryUiStyle.MutedText, .18f));
-            StoryUiStyle.SetAnchors(track.rectTransform, .04f, .59f, .96f, .63f);
+            StoryUiStyle.SetAnchors(track.rectTransform, .05f, .52f, .95f, .56f);
             confidenceFill = StoryUiStyle.CreatePanel(track.transform, "Confidence fill", StoryUiStyle.EyeViolet);
             StoryUiStyle.SetAnchors(confidenceFill.rectTransform, 0f, 0f, 0f, 1f);
 
-            lineText = StoryUiStyle.CreateText(card.transform, "Line", "", 17, StoryUiStyle.PrimaryAccent, TextAnchor.UpperLeft);
-            StoryUiStyle.SetAnchors(lineText.rectTransform, .04f, .2f, .96f, .56f);
+            lineText = StoryUiStyle.CreateText(card.transform, "Line", "", 13, StoryUiStyle.PrimaryAccent, TextAnchor.UpperLeft);
+            StoryUiStyle.SetAnchors(lineText.rectTransform, .05f, .16f, .95f, .5f);
+            lineText.resizeTextForBestFit = true; lineText.resizeTextMinSize = 10; lineText.resizeTextMaxSize = 13;
 
-            lensText = StoryUiStyle.CreateText(card.transform, "Lens", "", 15, StoryUiStyle.AmberAccent);
-            StoryUiStyle.SetAnchors(lensText.rectTransform, .04f, .02f, .62f, .18f);
+            lensText = StoryUiStyle.CreateText(card.transform, "Lens", "", 12, StoryUiStyle.AmberAccent);
+            StoryUiStyle.SetAnchors(lensText.rectTransform, .05f, .01f, .62f, .16f);
             for (int i = 0; i < pips.Length; i++)
             {
                 pips[i] = StoryUiStyle.CreatePanel(card.transform, "Crack " + (i + 1), StoryUiStyle.MutedText);

@@ -181,7 +181,7 @@ namespace Horse.Gameplay.Story
 
             // Главный контейнер (адаптивно с отступами)
             Image frame = StoryUiStyle.CreatePanel(root, "HeroSelectFrame", StoryUiStyle.CardBg, raycast: false);
-            StoryUiStyle.SetAnchors(frame.rectTransform, 0.04f, 0.05f, 0.96f, 0.95f);
+            UiWindow.Make(frame.rectTransform, 1060f, 630f);
             StoryUiStyle.AddBorder(frame, StoryUiStyle.DividerGold, 2f);
 
             // Верхний заголовок

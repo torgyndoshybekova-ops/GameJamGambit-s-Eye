@@ -256,8 +256,7 @@ namespace Horse.Gameplay
 
         void Awake()
         {
-            QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = 60;
+            FramePacing.Apply();
             if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.Portrait;
             rules.JumpDurationMs = RollDurationMs;
             dreamThemeAsset = Resources.Load<ThemeData>("Dream");
@@ -2087,8 +2086,7 @@ namespace Horse.Gameplay
             if (paused) buffered = false;
             else
             {
-                QualitySettings.vSyncCount = 0;
-                Application.targetFrameRate = 60;
+                FramePacing.Apply();
             }
         }
 
@@ -2096,8 +2094,7 @@ namespace Horse.Gameplay
         {
             if (hasFocus)
             {
-                QualitySettings.vSyncCount = 0;
-                Application.targetFrameRate = 60;
+                FramePacing.Apply();
             }
         }
 

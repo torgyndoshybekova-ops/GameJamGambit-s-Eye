@@ -189,7 +189,7 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.Stretch(dim.rectTransform);
 
             Image card = StoryUiStyle.CreatePanel(root, "DossierCard", StoryUiStyle.CardBg);
-            StoryUiStyle.SetAnchors(card.rectTransform, 0.08f, 0.06f, 0.92f, 0.94f);
+            UiWindow.Make(card.rectTransform, 820f, 610f);
             StoryUiStyle.AddBorder(card, StoryUiStyle.EyeViolet, 2f);
 
             // Верхняя полоса заголовка
