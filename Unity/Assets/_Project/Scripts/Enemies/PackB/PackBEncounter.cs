@@ -92,7 +92,12 @@ namespace Horse.Gameplay.Enemies
             Effect?.Invoke(effect);
         }
 
-        public void Dispose()
+        public void Dispose() => Close(false);
+
+        /// <summary>Like Dispose, but living units play their death first (the sweep swallowed them).</summary>
+        public void Retire() => Close(true);
+
+        void Close(bool dramatic)
         {
             if (disposed) return;
             disposed = true;
@@ -101,7 +106,8 @@ namespace Horse.Gameplay.Enemies
             {
                 if (!unit) continue;
                 unit.Effect -= Resolve;
-                Object.Destroy(unit.gameObject);
+                if (dramatic) EnemyMotion.Retire(unit.gameObject);
+                else Object.Destroy(unit.gameObject);
             }
             units.Clear();
         }

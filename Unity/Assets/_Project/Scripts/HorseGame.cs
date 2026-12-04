@@ -8,7 +8,6 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.SceneManagement;
 using Random = UnityEngine.Random;
 
 namespace Horse.Gameplay
@@ -69,6 +68,13 @@ namespace Horse.Gameplay
         EnemyDirector enemies;
         StorySaveStore story;
         HeroSelectScreen heroSelect;
+        CampaignDirector campaign;
+        HeroClass? storyRunHero;
+        RunSummary pendingStorySummary;
+
+        public event Action<RunSummary> StoryRunFinished;
+        /// <summary>A story run's session exists but has not started yet: the Eye listens to it from the first window.</summary>
+        public event Action<GameSession> StorySessionStarted;
         SkyBackdropView skyBackdrop;
         RideHud hud;
         Camera view;
@@ -292,7 +298,7 @@ namespace Horse.Gameplay
                 sfxPool[i] = src;
             }
             story = new StorySaveStore();
-            ActiveHero.Provider = () => HeroCatalog.Get(story.Data.Captain).Id;
+            ActiveHero.Provider = () => HeroCatalog.Get(storyRunHero ?? story.Data.Captain).Id;
             ribbon = new RibbonView(transform, theme, defaultTheme, rules.Columns);
             ThemeData mapTheme = dreamThemeAsset ? dreamThemeAsset : theme;
             BackgroundTheme mapBg = mapTheme && mapTheme.backgroundTheme ? mapTheme.backgroundTheme : ActiveBackground;
@@ -821,27 +827,35 @@ namespace Horse.Gameplay
             if (chapter1 == null || chapter1.Count == 0) return;
             activeLevelIndex = Mathf.Clamp(index, 0, chapter1.Count - 1);
             activeLevel = chapter1[activeLevelIndex];
-            if (rules.Columns != activeLevel.Columns)
-            {
-                rules.Columns = activeLevel.Columns;
-                RebuildRibbonForColumns(rules.Columns);
-            }
-            RefreshHero();
-            levelMap?.SetVisible(false);
-            ribbon?.SetVisible(true);
-            ribbon?.SetKnightVisible(true);
-            ApplyThemeEnvironment();
-            skyBackdrop?.SetMapMode(false, 0f);
-            screen = GameScreen.Playing;
-            menuMusic?.SetActive(false);
-            hud.SetScreen(GameScreen.Playing);
-            Restart(skipIntro: skipIntro);
+            EnterRun(skipIntro);
         }
 
         void StartEndless(bool skipIntro = false)
         {
             activeLevel = null;
             activeLevelIndex = -1;
+            EnterRun(skipIntro);
+        }
+
+        public void StartStoryRun(LevelDefinition level, HeroClass hero)
+        {
+            if (level == null) throw new ArgumentNullException(nameof(level));
+            if (storyRunHero.HasValue) throw new InvalidOperationException("A story run is already active.");
+            level.Validate();
+
+            storyRunHero = hero;
+            activeLevel = level;
+            activeLevelIndex = -1;
+            EnterRun(skipIntro: false);
+        }
+
+        void EnterRun(bool skipIntro)
+        {
+            if (activeLevel != null && rules.Columns != activeLevel.Columns)
+            {
+                rules.Columns = activeLevel.Columns;
+                RebuildRibbonForColumns(rules.Columns);
+            }
             RefreshHero();
             levelMap?.SetVisible(false);
             ribbon?.SetVisible(true);
@@ -867,7 +881,7 @@ namespace Horse.Gameplay
                 if (screen != GameScreen.Playing || pendingEnd || summary) return;
                 screen = GameScreen.Paused;
                 buffered = false;
-                hud.SyncPause(activeLevel);
+                hud.SyncPause(activeLevel, storyRunHero.HasValue);
                 hud.SetScreen(GameScreen.Paused);
             }
             else if (screen == GameScreen.Paused)
@@ -931,6 +945,7 @@ namespace Horse.Gameplay
             session.OnWindowStarted += ShowMoves;
             session.OnMoved += BeginJump;
             session.OnGameOver += GameOver;
+            if (storyRunHero.HasValue) StorySessionStarted?.Invoke(session);
             session.Start();
             scroll = Mathf.Max(session.Horse.Row, session.TapePosition + rules.StartLead);
             ribbon.Pose(session.Horse.Col, session.Horse.Row, 0, 0, scroll);
@@ -1025,7 +1040,7 @@ namespace Horse.Gameplay
 
         void Tap(InputAction.CallbackContext context)
         {
-            if (context.control.device is not Pointer pointer || heroSelect.IsVisible) return;
+            if (context.control.device is not Pointer pointer || heroSelect.IsVisible || screen == GameScreen.Campaign) return;
             Vector2 position = pointer.position.ReadValue();
             if (hud.IsSettingsOpen)
             {
@@ -1099,16 +1114,13 @@ namespace Horse.Gameplay
             switch (action)
             {
                 case MenuAction.PlayCampaign:
-                    EnterLevelMap();
+                    OpenCampaign();
                     break;
                 case MenuAction.PlayEndless:
                     StartEndless();
                     break;
                 case MenuAction.OpenSettings:
                     OpenSettings(true);
-                    break;
-                case MenuAction.StartStory:
-                    SceneManager.LoadScene("Cutscene_Prologue");
                     break;
                 case MenuAction.ChooseHero:
                     heroSelect.Show(story.Data);
@@ -1117,7 +1129,12 @@ namespace Horse.Gameplay
                     Application.Quit();
                     break;
                 case MenuAction.BackToMenu:
-                    EnterMainMenu();
+                    if (storyRunHero.HasValue)
+                    {
+                        SetPaused(false);
+                        session.Quit();
+                    }
+                    else EnterMainMenu();
                     break;
                 case MenuAction.StartSelectedLevel:
                     if (levelMap != null && progressStore.Data.IsUnlocked(chapter1, levelMap.SelectedIndex))
@@ -1127,7 +1144,8 @@ namespace Horse.Gameplay
                     SetPaused(false);
                     break;
                 case MenuAction.RetryRun:
-                    if (activeLevel != null && activeLevelIndex >= 0) StartLevel(activeLevelIndex, skipIntro: true);
+                    if (storyRunHero.HasValue) EnterRun(skipIntro: true);
+                    else if (activeLevel != null && activeLevelIndex >= 0) StartLevel(activeLevelIndex, skipIntro: true);
                     else StartEndless(skipIntro: true);
                     break;
                 case MenuAction.OpenLevelMap:
@@ -1139,6 +1157,54 @@ namespace Horse.Gameplay
                     else
                         EnterLevelMap(activeLevelIndex);
                     break;
+            }
+        }
+
+        void OpenCampaign()
+        {
+            if (!campaign)
+            {
+                var host = new GameObject(nameof(CampaignDirector));
+                host.transform.SetParent(transform, false);
+                campaign = host.AddComponent<CampaignDirector>();
+                campaign.AutoStartOnPlay = false;
+                campaign.BoardRunStarter = StartCampaignBoard;
+                campaign.OnCampaignCancelled += EnterMainMenu;
+                campaign.OnCampaignCompleted += _ => EnterMainMenu();
+                campaign.OnCutsceneStarted += _ => view.enabled = false;
+                campaign.OnChapterStarted += _ => view.enabled = true;
+            }
+
+            ShowCampaignBackdrop();
+            campaign.StartCampaign();
+        }
+
+        void ShowCampaignBackdrop()
+        {
+            screen = GameScreen.Campaign;
+            menuMusic?.SetActive(false);
+            hud.SetScreen(screen);
+        }
+
+        void StartCampaignBoard(string levelId, Action<RunSummary> onCompleted)
+        {
+            LevelDefinition level = chapter1.Find(candidate => candidate.Id == levelId);
+            if (level == null)
+                throw new InvalidOperationException($"Unknown campaign board: {levelId}");
+
+            if (AuctionRewards.ConsumeRunHint(campaign.State))
+            {
+                level = level.Clone();
+                level.Mechanics.Mimic = MimicMode.Open;
+            }
+
+            StoryRunFinished += Complete;
+            StartStoryRun(level, campaign.State.Captain);
+
+            void Complete(RunSummary run)
+            {
+                StoryRunFinished -= Complete;
+                onCompleted(run);
             }
         }
 
@@ -1336,7 +1402,7 @@ namespace Horse.Gameplay
         void ReadKeyboard()
         {
             var kb = Keyboard.current;
-            if (kb == null || heroSelect.IsVisible) return;
+            if (kb == null || heroSelect.IsVisible || screen == GameScreen.Campaign) return;
             if (kb.escapeKey.wasPressedThisFrame)
             {
                 HandleEscape();
@@ -1396,7 +1462,8 @@ namespace Horse.Gameplay
         {
             profile.RecordRun(session);
             SaveProfile();
-            lastRunWasNewRecord = progressStore.Record(session);
+            if (storyRunHero.HasValue) pendingStorySummary = run;
+            else lastRunWasNewRecord = progressStore.Record(session);
             ComputeRunFps(out float avgFps, out float minFps);
             if (!stats.Record(run, firstMoveMs, avgFps, minFps))
                 hud.ShowStatsSaveError();
@@ -1445,6 +1512,24 @@ namespace Horse.Gameplay
                 if (tailFps < runMinFps) runMinFps = tailFps;
             }
             minFps = float.IsFinite(runMinFps) ? Mathf.Min(runMinFps, avgFps) : avgFps;
+        }
+
+        void FinishStoryRun()
+        {
+            RunSummary run = pendingStorySummary;
+            pendingStorySummary = null;
+            storyRunHero = null;
+            inDeathOrbit = false;
+
+            if (campaign && campaign.IsAwaitingBoardRun)
+            {
+                DetachSession();
+                session = null;
+                ShowCampaignBackdrop();
+            }
+            else EnterMainMenu();
+
+            StoryRunFinished?.Invoke(run);
         }
 
         void ShowSummary()
@@ -1695,7 +1780,14 @@ namespace Horse.Gameplay
                     ? LevelCompleteOrbitDuration
                     : DeathOrbitDuration;
                 if (deathOrbitTime >= orbitLen)
+                {
+                    if (pendingStorySummary != null)
+                    {
+                        FinishStoryRun();
+                        return;
+                    }
                     ShowSummary();
+                }
             }
 
             if (shakeRemaining > 0f)

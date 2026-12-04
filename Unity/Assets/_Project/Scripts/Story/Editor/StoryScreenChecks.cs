@@ -34,6 +34,7 @@ namespace Horse.Gameplay.Story.Editor
             "auction.json",
             "alibi.json",
             "testimony.json",
+            "eye_lines.json", // реплики Глаза (Роль 5); если файла нет, EyeLineBook берёт запасные
         };
 
         private static readonly string[] EndingArtFiles =
@@ -279,7 +280,9 @@ namespace Horse.Gameplay.Story.Editor
                     "Expected Cutscene_Heart via GambitCutscene.CutsceneFinished before chapter5");
                 Require(director.CurrentChapter.ChapterId == "chapter5", "Expected chapter5 after Cutscene_Heart");
 
-                // Глава VI: chapter6.entry (4 вступительные реплики) → alibi.claim.1 → PR #7 AlibiScreen → chapter6.decision
+                // Глава VI: chapter6.entry (4 вступительные реплики) → alibi.claim.1 → PR #7 AlibiScreen → chapter6.decision.
+                // Финальный забег против Глаза перед дуэлью проверяет EyeDirectorChecks; здесь линза уже разбита.
+                director.State.SetFlag(CampaignDirector.FinalEyeWonFlag, true);
                 director.OpenChapter("chapter6");
                 Require(director.StoryScreen.CurrentView.Node.Id == "chapter6.entry", "Expected chapter6.entry");
                 for (int i = 0; i < 4; i++)

@@ -13,32 +13,65 @@ namespace Horse.Gameplay.Story
     /// </summary>
     public static class StoryUiStyle
     {
-        public static readonly Color BackdropDim = new Color(0.02f, 0.035f, 0.09f, 0.88f);
-        public static readonly Color CardBg = new Color(0.055f, 0.095f, 0.215f, 0.96f);
-        public static readonly Color CardInnerBg = new Color(0.035f, 0.062f, 0.145f, 0.94f);
-        public static readonly Color TopBarBg = new Color(0.030f, 0.052f, 0.125f, 0.96f);
-        public static readonly Color ButtonBg = new Color(0.088f, 0.145f, 0.305f, 0.96f);
-        public static readonly Color ButtonHoverBg = new Color(0.135f, 0.215f, 0.420f, 0.98f);
-        public static readonly Color ButtonDisabledBg = new Color(0.055f, 0.075f, 0.140f, 0.72f);
-        public static readonly Color PrimaryAccent = new Color(0.92f, 0.73f, 0.32f, 1f);     // тёплое золото рун
-        public static readonly Color MintAccent = new Color(0.42f, 1.00f, 0.84f, 1f);        // бирюза/мятный свет
-        public static readonly Color AmberAccent = new Color(1.00f, 0.72f, 0.28f, 1f);       // янтарь Аукциона
-        public static readonly Color DangerAccent = new Color(1.00f, 0.30f, 0.34f, 1f);      // алый Глаза и безумия
-        public static readonly Color EyeViolet = new Color(0.76f, 0.52f, 1.00f, 1f);         // фиолет Алгоритма
-        public static readonly Color IvoryText = new Color(0.96f, 0.92f, 0.82f, 1f);
-        public static readonly Color MutedText = new Color(0.72f, 0.76f, 0.84f, 0.88f);
-        public static readonly Color DividerGold = new Color(0.86f, 0.68f, 0.34f, 0.55f);
-        public static readonly Color DarkInk = new Color(0.06f, 0.08f, 0.14f, 1f);
+        // Northern palette (NordPalette, after the public "skyrim" palettes on color-hex.com): soot and night panels,
+        // snow text, one pale straw gold; ember, ice and dried blood only where a state has to read.
+        public static readonly Color BackdropDim = NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, .1f), 0.86f);
+        public static readonly Color CardBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.Slate, .34f), 0.95f);
+        public static readonly Color CardInnerBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.Slate, .22f), 0.94f);
+        public static readonly Color TopBarBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.Slate, .2f), 0.90f);
+        public static readonly Color ButtonBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthLeather, .5f), 0.97f);
+        public static readonly Color ButtonHoverBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthBronze, .45f), 0.98f);
+        public static readonly Color ButtonDisabledBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, .3f), 0.72f);
+        public static readonly Color PrimaryAccent = NordPalette.WhiterunStraw;                                  // бледное золото
+        public static readonly Color MintAccent = NordPalette.WinterholdIce;                                     // лёд
+        public static readonly Color AmberAccent = NordPalette.Step(NordPalette.MarkarthEmber, 1.25f);           // угли Аукциона
+        public static readonly Color DangerAccent = NordPalette.Danger;                                          // запёкшаяся кровь
+        public static readonly Color EyeViolet = NordPalette.WindhelmMist;                                       // сиреневый пепел Алгоритма
+        public static readonly Color IvoryText = NordPalette.WinterholdSnow;
+        public static readonly Color MutedText = NordPalette.WithAlpha(NordPalette.WinterholdFrost, 0.88f);
+        public static readonly Color DividerGold = NordPalette.WithAlpha(NordPalette.MarkarthBronze, 0.55f);
+        public static readonly Color DarkInk = NordPalette.Step(NordPalette.DawnstarNight, .4f);
 
-        private static Font _cachedFont;
+        private static Font _cachedFont, _cachedBold, _cachedTitle;
 
-        public static Font UiFont
+        /// <summary>Text size from which CreateText switches to the carved title face (Cormorant SC); bold text from 22.</summary>
+        public const int TitleSizeThreshold = 26;
+
+        static Font LoadFont(string name)
         {
-            get
+            // Alegreya Sans and Cormorant SC (SIL OFL 1.1, see Assets/_Project/Fonts). Built-in font as a fallback.
+            var font = Resources.Load<Font>("GambitFonts/" + name);
+            return font ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+
+        /// <summary>Body text: Alegreya Sans.</summary>
+        public static Font UiFont => _cachedFont ? _cachedFont : _cachedFont = LoadFont("AlegreyaSans-Regular");
+
+        /// <summary>Bold body text and buttons: Alegreya Sans Bold (a real bold face, not a synthetic one).</summary>
+        public static Font UiFontBold => _cachedBold ? _cachedBold : _cachedBold = LoadFont("AlegreyaSans-Bold");
+
+        /// <summary>Headings, chapter names, big numbers: Cormorant SC, like letters carved in stone.</summary>
+        public static Font TitleFont => _cachedTitle ? _cachedTitle : _cachedTitle = LoadFont("CormorantSC-Bold");
+
+        /// <summary>Gives a Text the face that fits its size and weight. Safe to call again after a size change.</summary>
+        public static void ApplyFont(Text txt, int fontSize, FontStyle style)
+        {
+            bool bold = style == FontStyle.Bold || style == FontStyle.BoldAndItalic;
+            if (fontSize >= TitleSizeThreshold || bold && fontSize >= 22)
             {
-                if (_cachedFont == null)
-                    _cachedFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                return _cachedFont;
+                txt.font = TitleFont;
+                txt.fontStyle = style == FontStyle.Italic || style == FontStyle.BoldAndItalic ? FontStyle.Italic : FontStyle.Normal;
+                txt.verticalOverflow = VerticalWrapMode.Overflow; // tall capitals must not be clipped
+            }
+            else if (bold)
+            {
+                txt.font = UiFontBold;
+                txt.fontStyle = style == FontStyle.BoldAndItalic ? FontStyle.Italic : FontStyle.Normal;
+            }
+            else
+            {
+                txt.font = UiFont;
+                txt.fontStyle = style;
             }
         }
 
@@ -76,6 +109,7 @@ namespace Horse.Gameplay.Story
             scaler.matchWidthOrHeight = 0.5f;
 
             go.AddComponent<GraphicRaycaster>();
+            go.AddComponent<UiReveal>(); // screens fade in instead of popping
             return canvas;
         }
 
@@ -104,17 +138,47 @@ namespace Horse.Gameplay.Story
             rt.offsetMax = new Vector2(-right, -top);
         }
 
+        static Sprite _panelSprite;
+        static bool _panelSpriteTried;
+
+        /// <summary>Hand-painted stone slab (Art/Scripts/gen_gambit_paint.py), 9-sliced, tinted by the panel colour.</summary>
+        public static Sprite PanelSprite
+        {
+            get
+            {
+                if (_panelSprite || _panelSpriteTried) return _panelSprite;
+                _panelSpriteTried = true;
+                var tex = Resources.Load<Texture2D>("GambitPaint/PanelStone");
+                if (tex)
+                    _panelSprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), 100f, 0,
+                        SpriteMeshType.FullRect, new Vector4(28, 28, 28, 28));
+                return _panelSprite;
+            }
+        }
+
         public static Image CreatePanel(Transform parent, string name, Color color, bool raycast = false)
         {
             var rt = CreateRect(name, parent);
             var img = rt.gameObject.AddComponent<Image>();
             img.color = color;
             img.raycastTarget = raycast;
+            // Cards, bars and buttons are stone slabs; dims, dividers and fills stay flat.
+            if ((color == CardBg || color == CardInnerBg || color == TopBarBg || color == ButtonBg) && PanelSprite)
+            {
+                img.sprite = PanelSprite;
+                img.type = Image.Type.Sliced;
+                img.color = new Color(color.r * 1.15f, color.g * 1.15f, color.b * 1.15f, color.a);
+            }
             return img;
         }
 
         public static Outline AddBorder(Graphic target, Color color, float thickness = 1.5f)
         {
+            // Outline draws four shifted copies of the whole panel under it. Through a 5 % translucent card those
+            // copies show, and in linear blending 5 % of the gold rim tints the slab olive, so near-opaque cards
+            // with a border become fully opaque. Deliberately see-through panels (alpha below .85) are left alone.
+            if (target is Image slab && slab.color.a >= .85f && slab.color.a < 1f)
+                slab.color = NordPalette.WithAlpha(slab.color, 1f);
             var outline = target.gameObject.AddComponent<Outline>();
             outline.effectColor = color;
             outline.effectDistance = new Vector2(thickness, -thickness);
@@ -126,14 +190,13 @@ namespace Horse.Gameplay.Story
         {
             var rt = CreateRect(name, parent);
             var txt = rt.gameObject.AddComponent<Text>();
-            txt.font = UiFont;
             txt.text = content ?? string.Empty;
             txt.fontSize = fontSize;
             txt.color = color;
             txt.alignment = align;
-            txt.fontStyle = style;
             txt.horizontalOverflow = HorizontalWrapMode.Wrap;
             txt.verticalOverflow = VerticalWrapMode.Truncate;
+            ApplyFont(txt, fontSize, style);
             txt.raycastTarget = false;
             return txt;
         }
@@ -174,10 +237,10 @@ namespace Horse.Gameplay.Story
             switch (band)
             {
                 case D20Band.CritFail: return DangerAccent;
-                case D20Band.Fail: return new Color(0.95f, 0.45f, 0.34f, 1f);
+                case D20Band.Fail: return NordPalette.WhiterunClay;
                 case D20Band.SuccessWithCost: return AmberAccent;
                 case D20Band.Success: return MintAccent;
-                case D20Band.HighSuccess: return new Color(0.55f, 0.92f, 1.00f, 1f);
+                case D20Band.HighSuccess: return NordPalette.WinterholdSnow;
                 case D20Band.CritSuccess: return PrimaryAccent;
                 default: return IvoryText;
             }
@@ -200,7 +263,7 @@ namespace Horse.Gameplay.Story
         public static Color MadnessColor(int madness)
         {
             if (madness >= 100) return DangerAccent;
-            if (madness >= 70) return new Color(1.00f, 0.45f, 0.28f, 1f);
+            if (madness >= 70) return NordPalette.WhiterunClay;
             if (madness >= 40) return AmberAccent;
             return MintAccent;
         }

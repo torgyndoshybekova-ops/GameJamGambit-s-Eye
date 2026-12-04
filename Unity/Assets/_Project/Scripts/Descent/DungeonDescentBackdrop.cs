@@ -1,0 +1,560 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Horse.Gameplay.Descent
+{
+    /// <summary>
+    /// The shaft the heroes sink through on the way to the Eye. Replaces the Horse sky (SkyBackdropView stays
+    /// in the project and is still used by Ride): four parallax layers of wall slide upward, dust and sparks rise,
+    /// each chapter adds its own props, and far below a glowing Eye grows, blinks faster and turns to the hero.
+    /// Opaque vertex-coloured geometry only, no real-time lights or shadows: one draw call per wall segment.
+    /// Origin is the middle of the board; rows run along +Z.
+    /// </summary>
+    public sealed class DungeonDescentBackdrop : MonoBehaviour
+    {
+        static readonly int FogColorId = Shader.PropertyToID("_DescentFogColor");
+        static readonly int FogRangeId = Shader.PropertyToID("_DescentFogRange");
+        static readonly int EyeColorId = Shader.PropertyToID("_DescentEyeColor");
+        static readonly int KeyColorId = Shader.PropertyToID("_DescentKeyColor");
+
+        const float SegmentHeight = 7f, Top = 14f, Bottom = -50f;
+        const float TransitionSeconds = 2.6f;
+
+        sealed class Layer
+        {
+            public readonly List<Transform> segments = new();
+            public float speed, offset;
+            public int kind; // 0 near sides, 1 mid sides, 2 far sides, 3 back wall
+        }
+
+        sealed class Mote
+        {
+            public Transform transform;
+            public float speed, phase, size;
+        }
+
+        readonly List<Layer> layers = new();
+        readonly List<Mote> motes = new();
+        readonly List<Mesh> meshes = new();      // eye, rings and motes: live as long as the backdrop
+        readonly List<Mesh> wallMeshes = new();  // rebuilt with every chapter
+        readonly Transform[] rings = new Transform[7];
+        Material material;
+        Camera view;
+        Transform layerRoot, eye, eyeBall, pupil;
+        DescentLevel from, to;
+        DescentChapter chapter;
+        float blend = 1f, transition = -1f, clock, blinkTimer, blinkPhase = -1f, flare;
+        float extraSpeed, eyeScale = 1f;
+        Vector3? lookTarget;
+        bool rebuiltMidway;
+
+        /// <summary>Current depth for the HUD, animated during a descent.</summary>
+        public float DepthMeters { get; private set; }
+        public DescentChapter Chapter => chapter;
+        public bool IsDescending => transition >= 0f;
+        /// <summary>0..1 strength of the fall effect, for camera shake and HUD.</summary>
+        public float FallStrength { get; private set; }
+        public DescentLevel Level => DescentDepth.Get(chapter);
+
+        public static DungeonDescentBackdrop Create(Transform parent, Camera camera, DescentChapter chapter)
+        {
+            var go = new GameObject("DungeonDescentBackdrop");
+            go.transform.SetParent(parent, false);
+            var backdrop = go.AddComponent<DungeonDescentBackdrop>();
+            backdrop.Build(camera, chapter);
+            return backdrop;
+        }
+
+        void Build(Camera camera, DescentChapter start)
+        {
+            view = camera;
+            Shader shader = Shader.Find("Gambit/Descent Unlit");
+            var kit = DescentKit.Load();
+            if (kit && kit.descentShader) shader = kit.descentShader;
+            material = new Material(shader) { name = "Descent (runtime)", enableInstancing = false };
+            // Hand-painted stone on the shaft walls (the fx pieces keep their own material without paint).
+            var paint = Resources.Load<Texture2D>("GambitPaint/StonePaint");
+            if (paint) Shader.SetGlobalTexture("_GambitPaintTex", paint);
+            material.SetFloat("_PaintStrength", .85f);
+            chapter = start;
+            from = to = DescentDepth.Get(start);
+            DepthMeters = from.DepthMeters;
+            layerRoot = new GameObject("Shaft layers").transform;
+            layerRoot.SetParent(transform, false);
+            for (int kind = 0; kind < 4; kind++)
+                layers.Add(new Layer { kind = kind, speed = kind switch { 0 => .55f, 1 => .36f, 2 => .22f, _ => .13f } });
+            RebuildLayers(from);
+            BuildMotes();
+            BuildEye();
+            ApplyGlobals(0f);
+        }
+
+        /// <summary>Jump straight to a chapter, or fall to it through the layers over 2.6 s.</summary>
+        public void SetChapter(DescentChapter next, bool animate)
+        {
+            if (next == chapter && transition < 0f) return;
+            if (!animate)
+            {
+                chapter = next;
+                from = to = DescentDepth.Get(next);
+                blend = 1f;
+                transition = -1f;
+                DepthMeters = to.DepthMeters;
+                RebuildLayers(to);
+                RebuildEyeRings();
+                return;
+            }
+            from = Current();
+            to = DescentDepth.Get(next);
+            chapter = next;
+            blend = 0f;
+            transition = 0f;
+            rebuiltMidway = false;
+        }
+
+        /// <summary>Extra fall speed, for the intro and the boss entrance. 0 is the calm drift.</summary>
+        public void SetFallBoost(float boost) => extraSpeed = Mathf.Max(0f, boost);
+
+        /// <summary>The Eye turns to look at this world point (the active hero). Null lets it wander.</summary>
+        public void LookAt(Vector3? worldPoint) => lookTarget = worldPoint;
+
+        /// <summary>The Eye has predicted a move: it flares and narrows its pupil.</summary>
+        public void Predict() => flare = 1f;
+
+        /// <summary>Forces a blink now.</summary>
+        public void Blink() => blinkPhase = 0f;
+
+        public Transform EyeTransform => eye;
+
+        DescentLevel Current() => blend >= 1f ? to : from;
+
+        void Update()
+        {
+            float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
+            clock += dt;
+            float fall = 0f;
+            if (transition >= 0f)
+            {
+                transition += dt / TransitionSeconds;
+                float t = Mathf.Clamp01(transition);
+                fall = Mathf.Sin(Mathf.PI * t);
+                fall *= fall;
+                blend = Mathf.SmoothStep(0f, 1f, t);
+                DepthMeters = Mathf.Lerp(from.DepthMeters, to.DepthMeters, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.1f, .9f, t)));
+                if (!rebuiltMidway && t >= .5f)
+                {
+                    rebuiltMidway = true;
+                    RebuildLayers(to);
+                    RebuildEyeRings();
+                }
+                if (t >= 1f)
+                {
+                    transition = -1f;
+                    blend = 1f;
+                    from = to;
+                    DepthMeters = to.DepthMeters;
+                }
+            }
+            FallStrength = Mathf.Max(fall, Mathf.Clamp01(extraSpeed / 8f));
+            float speedScale = 1f + 11f * fall + extraSpeed;
+
+            foreach (Layer layer in layers)
+            {
+                layer.offset += layer.speed * speedScale * dt;
+                float span = layer.segments.Count * SegmentHeight;
+                for (int i = 0; i < layer.segments.Count; i++)
+                {
+                    float y = Bottom + Mathf.Repeat(i * SegmentHeight + layer.offset, span);
+                    Transform segment = layer.segments[i];
+                    Vector3 p = segment.localPosition;
+                    segment.localPosition = new Vector3(p.x, y, p.z);
+                }
+            }
+            AnimateMotes(dt, speedScale, fall);
+            AnimateEye(dt);
+            ApplyGlobals(dt);
+        }
+
+        void ApplyGlobals(float dt)
+        {
+            float k = blend;
+            Color fog = Color.Lerp(from.Fog, to.Fog, k);
+            float near = Mathf.Lerp(from.FogNear, to.FogNear, k), far = Mathf.Lerp(from.FogFar, to.FogFar, k);
+            // Falling through the layers thickens the fog: the shaft blurs past.
+            near *= 1f - .35f * FallStrength;
+            far *= 1f - .25f * FallStrength;
+            float heartbeat = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(clock * 2.4f)), 6f) * Mathf.Lerp(.15f, .6f, k * to.EyeSize);
+            float pulse = Mathf.Clamp01(Mathf.Max(flare, heartbeat) + .2f * FallStrength);
+            Shader.SetGlobalColor(FogColorId, fog);
+            Shader.SetGlobalVector(FogRangeId, new Vector4(near, far, Mathf.Lerp(from.HeightFog, to.HeightFog, k), pulse));
+            Shader.SetGlobalColor(EyeColorId, Color.Lerp(from.Eye, to.Eye, k) * (.6f + .8f * pulse));
+            Shader.SetGlobalColor(KeyColorId, Color.Lerp(from.Key, to.Key, k));
+            if (view) view.backgroundColor = fog;
+        }
+
+        // ---------------------------------------------------------------- walls
+
+        void RebuildLayers(DescentLevel level)
+        {
+            foreach (Layer layer in layers)
+            {
+                foreach (Transform segment in layer.segments) Destroy(segment.gameObject);
+                layer.segments.Clear();
+            }
+            foreach (Mesh mesh in wallMeshes) Destroy(mesh);
+            wallMeshes.Clear();
+            var builder = new DescentMesh();
+            int count = Mathf.CeilToInt((Top - Bottom) / SegmentHeight) + 1;
+            foreach (Layer layer in layers)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    builder.Clear();
+                    var random = new System.Random(1000 * layer.kind + i * 7919 + (int)level.Chapter * 31);
+                    if (layer.kind == 3) BackWall(builder, level, random, i);
+                    else
+                    {
+                        SideWall(builder, level, random, -1, layer.kind, i);
+                        SideWall(builder, level, random, 1, layer.kind, i);
+                    }
+                    Mesh mesh = builder.Build($"Shaft L{layer.kind} S{i}");
+                    wallMeshes.Add(mesh);
+                    var go = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
+                    go.transform.SetParent(layerRoot, false);
+                    go.GetComponent<MeshFilter>().sharedMesh = mesh;
+                    var renderer = go.GetComponent<MeshRenderer>();
+                    renderer.sharedMaterial = material;
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    renderer.receiveShadows = false;
+                    renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                    renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                    layer.segments.Add(go.transform);
+                }
+            }
+        }
+
+        static float Range(System.Random r, float a, float b) => a + (float)r.NextDouble() * (b - a);
+
+        void SideWall(DescentMesh b, DescentLevel level, System.Random r, int side, int depthLayer, int index)
+        {
+            float x = side * (level.ShaftHalfWidth + depthLayer * (depthLayer == 1 ? 5f : 5.5f));
+            float shade = 1f - .22f * depthLayer;
+            Color stone = DescentMesh.Shade(level.Stone, shade);
+            // Stacked blocks along the row axis, each a little out of line: hewn rock, not a clean wall.
+            for (float z = -14f; z < 46f; z += Range(r, 3.2f, 6f))
+            {
+                float w = Range(r, 1.2f, 2.4f), h = Range(r, 2.6f, SegmentHeight - .2f), len = Range(r, 3.4f, 6.4f);
+                float y = Range(r, 0f, SegmentHeight - h);
+                Color c = DescentMesh.Shade(stone, Range(r, .78f, 1.12f));
+                b.Box(new Vector3(x + side * w * .5f + side * Range(r, -.4f, .4f), y + h * .5f, z), new Vector3(w, h, len), c);
+                // Amber rune grooves on the near face.
+                if (r.NextDouble() < .55f)
+                {
+                    float ry = y + Range(r, .4f, h - .4f);
+                    b.Box(new Vector3(x - side * .03f + side * Range(r, -.35f, .05f), ry, z),
+                        new Vector3(.08f, .07f, len * Range(r, .3f, .7f)), DescentMesh.Glow(level.Rune, .35f));
+                }
+            }
+            // A ledge every segment gives the eye a horizontal rhythm that reads as height going by.
+            b.Box(new Vector3(x - side * .2f, SegmentHeight - .25f, 16f), new Vector3(1.1f, .35f, 60f), DescentMesh.Shade(stone, .8f));
+
+            DescentProps props = level.Props;
+            if ((props & DescentProps.Chains) != 0 && depthLayer < 2 && r.NextDouble() < .7f)
+                Chain(b, new Vector3(x - side * Range(r, .8f, 1.6f), SegmentHeight, Range(r, -2f, 24f)), Range(r, 3f, 6.5f), level);
+            if ((props & DescentProps.Roots) != 0 && r.NextDouble() < .65f)
+                Root(b, new Vector3(x - side * .3f, Range(r, 1f, SegmentHeight), Range(r, -4f, 30f)), side, r, level);
+            if ((props & DescentProps.BlueTorches) != 0 && depthLayer == 0 && r.NextDouble() < .75f)
+                Torch(b, new Vector3(x - side * .5f, Range(r, 2f, 5f), Range(r, 0f, 26f)), side, Horse.Gameplay.Story.NordPalette.WinterholdIce);
+            if ((props & DescentProps.Doors) != 0 && depthLayer < 2 && r.NextDouble() < .6f)
+                Door(b, new Vector3(x - side * .1f, .2f, Range(r, 2f, 30f)), side, level, r);
+            if ((props & DescentProps.Mirrors) != 0 && depthLayer < 2 && r.NextDouble() < .55f)
+                Mirror(b, new Vector3(x - side * .2f, 1.2f, Range(r, 0f, 28f)), side, level);
+            if ((props & DescentProps.Bones) != 0 && r.NextDouble() < .8f)
+                Bones(b, new Vector3(x - side * .9f, SegmentHeight - .05f, Range(r, -2f, 28f)), r, level);
+        }
+
+        void BackWall(DescentMesh b, DescentLevel level, System.Random r, int index)
+        {
+            const float z = 38f;
+            Color stone = DescentMesh.Shade(level.Stone, .55f);
+            for (float x = -34f; x < 34f; x += Range(r, 4f, 7f))
+            {
+                float h = Range(r, 3f, SegmentHeight);
+                b.Box(new Vector3(x, Range(r, 0f, SegmentHeight - h) + h * .5f, z + Range(r, -1f, 1.5f)),
+                    new Vector3(Range(r, 3.6f, 7f), h, 2f), DescentMesh.Shade(stone, Range(r, .8f, 1.15f)));
+            }
+            DescentProps props = level.Props;
+            // Gallery fresco: seven figures and one enormous eye above them.
+            if ((props & DescentProps.Frescoes) != 0 && index % 2 == 0)
+                Fresco(b, new Vector3(Range(r, -14f, 14f), 1.2f, z - 1.1f), level);
+            if ((props & DescentProps.Doors) != 0 && index % 3 == 1)
+                for (int i = 0; i < 7; i++)
+                    Door(b, new Vector3(-15f + i * 5f, .3f, z - 1f), 0, level, r);
+            if ((props & DescentProps.BlueTorches) != 0)
+                for (int i = 0; i < 3; i++)
+                    Torch(b, new Vector3(Range(r, -24f, 24f), Range(r, 2f, 5f), z - 1.2f), 0, Horse.Gameplay.Story.NordPalette.WinterholdIce);
+        }
+
+        static void Chain(DescentMesh b, Vector3 top, float length, DescentLevel level)
+        {
+            Color iron = DescentMesh.Shade(new Color(.42f, .44f, .46f), .9f);
+            int links = Mathf.Max(3, Mathf.RoundToInt(length / .32f));
+            for (int i = 0; i < links; i++)
+            {
+                Quaternion turn = Quaternion.Euler(0, i % 2 == 0 ? 0 : 90, 0);
+                b.Box(top + Vector3.down * (i * .32f), new Vector3(.18f, .3f, .05f), iron, turn);
+            }
+            b.Box(top + Vector3.down * (links * .32f + .1f), new Vector3(.22f, .22f, .22f), DescentMesh.Glow(level.Rune, .6f));
+        }
+
+        static void Root(DescentMesh b, Vector3 start, int side, System.Random r, DescentLevel level)
+        {
+            Color bark = DescentMesh.Shade(new Color(.33f, .27f, .2f), 1f);
+            Vector3 p = start;
+            float radius = Range(r, .12f, .22f);
+            for (int i = 0; i < 7; i++)
+            {
+                Vector3 next = p + new Vector3(-side * Range(r, .1f, .5f), -Range(r, .5f, 1.1f), Range(r, -.6f, .6f));
+                b.Rod(p, next, radius, bark);
+                p = next;
+                radius *= .82f;
+            }
+            // Roots feed on memories here: faint mint sap at the tips.
+            b.Ball(p, Vector3.one * .16f, DescentMesh.Glow(Horse.Gameplay.Story.NordPalette.WinterholdIce, .8f));
+        }
+
+        static void Torch(DescentMesh b, Vector3 at, int side, Color flame)
+        {
+            Color iron = new(.25f, .25f, .27f, 0);
+            Vector3 outward = side == 0 ? Vector3.back : Vector3.left * side;
+            b.Box(at, new Vector3(.18f, .5f, .18f), iron);
+            b.Box(at + outward * .25f + Vector3.up * .25f, new Vector3(.36f, .12f, .36f), iron);
+            b.Ball(at + outward * .25f + Vector3.up * .55f, new Vector3(.34f, .6f, .34f), DescentMesh.Glow(flame));
+            b.Ball(at + outward * .25f + Vector3.up * .5f, new Vector3(.2f, .32f, .2f), DescentMesh.Glow(Color.white * .95f));
+        }
+
+        static void Door(DescentMesh b, Vector3 at, int side, DescentLevel level, System.Random r)
+        {
+            Quaternion face = side == 0 ? Quaternion.identity : Quaternion.Euler(0, 90 * side, 0);
+            Color frame = DescentMesh.Shade(level.Stone, 1.25f);
+            b.Box(at + face * new Vector3(-1f, 1.6f, 0), new Vector3(.4f, 3.2f, .5f), frame, face);
+            b.Box(at + face * new Vector3(1f, 1.6f, 0), new Vector3(.4f, 3.2f, .5f), frame, face);
+            b.Box(at + face * new Vector3(0, 3.35f, 0), new Vector3(2.5f, .45f, .5f), frame, face);
+            b.Box(at + face * new Vector3(0, 1.55f, .05f), new Vector3(1.6f, 3.1f, .2f), new Color(.06f, .05f, .08f, 0), face);
+            // Light leaks around the door: each one shows a different vision.
+            b.Box(at + face * new Vector3(0, .02f, -.15f), new Vector3(1.5f, .06f, .1f), DescentMesh.Glow(level.Rune), face);
+            b.Ball(at + face * new Vector3(0, 2.7f, -.12f), new Vector3(.22f, .22f, .1f), DescentMesh.Glow(level.Rune), face);
+        }
+
+        static void Mirror(DescentMesh b, Vector3 at, int side, DescentLevel level)
+        {
+            Quaternion face = Quaternion.Euler(0, 90 * side, 0);
+            b.Box(at + Vector3.up * 1.4f, new Vector3(1.4f, 3f, .2f), new Color(.3f, .26f, .2f, 0), face);
+            b.Box(at + Vector3.up * 1.4f + face * new Vector3(0, 0, -.08f), new Vector3(1.1f, 2.6f, .08f),
+                DescentMesh.Glow(Horse.Gameplay.Story.NordPalette.WinterholdGlacier, .45f), face);
+        }
+
+        static void Bones(DescentMesh b, Vector3 at, System.Random r, DescentLevel level)
+        {
+            Color bone = new(.78f, .74f, .64f, .1f);
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 p = at + new Vector3(Range(r, -.4f, .4f), .05f, Range(r, -1.2f, 1.2f));
+                b.Add(DescentMesh.Capsule, p, Quaternion.Euler(90, Range(r, 0, 180), 0), new Vector3(.08f, .3f, .08f), bone);
+            }
+            b.Ball(at + new Vector3(0, .16f, 0), new Vector3(.3f, .28f, .32f), bone);
+            // The skull's eye sockets still glow faintly: every bed here holds a hero.
+            b.Ball(at + new Vector3(-.07f, .2f, -.14f), Vector3.one * .06f, DescentMesh.Glow(level.Rune, .7f));
+            b.Ball(at + new Vector3(.07f, .2f, -.14f), Vector3.one * .06f, DescentMesh.Glow(level.Rune, .7f));
+        }
+
+        static void Fresco(DescentMesh b, Vector3 at, DescentLevel level)
+        {
+            Color plaster = DescentMesh.Shade(new Color(.55f, .48f, .38f), 1f);
+            b.Box(at + new Vector3(0, 2.6f, .2f), new Vector3(12f, 5.4f, .3f), plaster);
+            Color paint = DescentMesh.Glow(level.Rune, .55f);
+            for (int i = 0; i < 7; i++)
+            {
+                Vector3 p = at + new Vector3(-4.5f + i * 1.5f, 1.1f, 0);
+                b.Add(DescentMesh.Capsule, p, Quaternion.identity, new Vector3(.45f, .7f, .1f), paint);
+                b.Ball(p + Vector3.up * .95f, new Vector3(.36f, .36f, .1f), paint);
+            }
+            b.Ball(at + new Vector3(0, 4f, 0), new Vector3(3.6f, 1.3f, .1f), DescentMesh.Glow(new Color(.9f, .86f, .72f), .6f));
+            b.Ball(at + new Vector3(0, 4f, -.05f), new Vector3(1.1f, 1.1f, .1f), DescentMesh.Glow(level.Eye));
+            b.Box(at + new Vector3(0, 4f, -.1f), new Vector3(.18f, .9f, .1f), new Color(.02f, .01f, .02f, 0));
+        }
+
+        // ---------------------------------------------------------------- dust and sparks
+
+        void BuildMotes()
+        {
+            var b = new DescentMesh();
+            b.Box(Vector3.zero, Vector3.one, DescentMesh.Glow(Color.white));
+            Mesh mesh = b.Build("Mote");
+            meshes.Add(mesh);
+            var root = new GameObject("Rising motes").transform;
+            root.SetParent(transform, false);
+            var random = new System.Random(7);
+            for (int i = 0; i < 64; i++)
+            {
+                var go = new GameObject("Mote", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(root, false);
+                go.GetComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = go.GetComponent<MeshRenderer>();
+                // Sparks share one material per colour band so the glow follows the chapter.
+                renderer.sharedMaterial = material;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                float size = Range(random, .03f, .085f);
+                go.transform.localPosition = new Vector3(Range(random, -9f, 9f), Range(random, -18f, 12f), Range(random, -3f, 30f));
+                motes.Add(new Mote { transform = go.transform, speed = Range(random, .5f, 1.8f), phase = Range(random, 0f, 6.28f), size = size });
+            }
+        }
+
+        void AnimateMotes(float dt, float speedScale, float fall)
+        {
+            float half = Mathf.Lerp(from.ShaftHalfWidth, to.ShaftHalfWidth, blend) + 2f;
+            foreach (Mote mote in motes)
+            {
+                Vector3 p = mote.transform.localPosition;
+                p.y += mote.speed * dt * (1f + 5f * fall + extraSpeed);
+                p.x += Mathf.Sin(clock * 1.3f + mote.phase) * dt * .25f;
+                if (p.y > Top) p.y = Bottom * .4f;
+                p.x = Mathf.Clamp(p.x, -half, half);
+                mote.transform.localPosition = p;
+                float stretch = 1f + 9f * Mathf.Max(fall, Mathf.Clamp01(extraSpeed / 6f));
+                mote.transform.localScale = new Vector3(mote.size, mote.size * stretch, mote.size);
+            }
+        }
+
+        // ---------------------------------------------------------------- the Eye
+
+        void BuildEye()
+        {
+            eye = new GameObject("The Eye").transform;
+            eye.SetParent(transform, false);
+            eye.localPosition = new Vector3(0f, -17f, 36f);
+            var b = new DescentMesh();
+            // Runic housing: bronze plates around the lens.
+            Color bronze = new(.45f, .32f, .2f, .05f);
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i * 22.5f;
+                Quaternion q = Quaternion.Euler(0, 0, a);
+                b.Box(q * new Vector3(0, 3.7f, .3f), new Vector3(1.4f, .7f, .8f), bronze, q);
+            }
+            AddPart("Housing", eye, b);
+
+            eyeBall = new GameObject("Eyeball").transform;
+            eyeBall.SetParent(eye, false);
+            b.Clear();
+            b.Ball(Vector3.zero, new Vector3(6.2f, 4.2f, 3f), new Color(.92f, .84f, .78f, .35f));
+            b.Ball(new Vector3(0, 0, -1.35f), new Vector3(2.9f, 2.9f, .6f), DescentMesh.Glow(Color.white));
+            AddPart("Sclera and iris", eyeBall, b, tint: true);
+            pupil = new GameObject("Pupil").transform;
+            pupil.SetParent(eyeBall, false);
+            pupil.localPosition = new Vector3(0, 0, -1.68f);
+            b.Clear();
+            b.Box(Vector3.zero, new Vector3(.42f, 2.3f, .1f), new Color(.02f, .0f, .02f, 0));
+            AddPart("Slit", pupil, b);
+            RebuildEyeRings();
+        }
+
+        Material eyeTint;
+
+        void AddPart(string name, Transform parent, DescentMesh b, bool tint = false)
+        {
+            Mesh mesh = b.Build(name);
+            meshes.Add(mesh);
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.GetComponent<MeshRenderer>();
+            if (tint)
+            {
+                eyeTint = new Material(material) { name = "Eye iris (runtime)" };
+                renderer.sharedMaterial = eyeTint;
+            }
+            else renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
+        void RebuildEyeRings()
+        {
+            DescentLevel level = to;
+            for (int i = 0; i < rings.Length; i++)
+            {
+                if (rings[i])
+                {
+                    var filter = rings[i].GetComponentInChildren<MeshFilter>();
+                    if (filter && filter.sharedMesh) { meshes.Remove(filter.sharedMesh); Destroy(filter.sharedMesh); }
+                    Destroy(rings[i].gameObject);
+                }
+                rings[i] = null;
+            }
+            // Seven rings of the Heart: only a hint near the top, all seven near the bottom.
+            int visible = Mathf.Clamp(Mathf.RoundToInt(level.EyeSize * 7f), 1, 7);
+            for (int i = 0; i < visible; i++)
+            {
+                var b = new DescentMesh();
+                float radius = 4.6f + i * 1.05f;
+                b.Ring(Vector3.zero, Quaternion.identity, radius, .22f, 28 + i * 4,
+                    i % 2 == 0 ? DescentMesh.Glow(level.Rune, .8f) : new Color(.42f, .3f, .2f, .1f), 300f, i * 40f);
+                var ring = new GameObject("Ring " + (i + 1)).transform;
+                ring.SetParent(eye, false);
+                ring.localRotation = Quaternion.Euler(i * 9f, i * 13f, 0);
+                AddPart("Ring mesh", ring, b);
+                rings[i] = ring;
+            }
+        }
+
+        void AnimateEye(float dt)
+        {
+            float size = Mathf.Lerp(from.EyeSize, to.EyeSize, blend);
+            float blinkSeconds = Mathf.Lerp(from.BlinkSeconds, to.BlinkSeconds, blend);
+            flare = Mathf.Max(0f, flare - dt * 1.3f);
+            eyeScale = Mathf.Lerp(eyeScale, size * (1f + .12f * flare), 1f - Mathf.Exp(-4f * dt));
+            eye.localScale = Vector3.one * eyeScale;
+            // Closer each chapter: the Eye climbs up the shaft towards the heroes.
+            eye.localPosition = new Vector3(0f, Mathf.Lerp(-16f, -6f, size), Mathf.Lerp(33f, 26f, size));
+
+            blinkTimer += dt;
+            if (blinkPhase < 0f && blinkTimer >= blinkSeconds)
+            {
+                blinkTimer = 0f;
+                blinkPhase = 0f;
+            }
+            float lid = 1f;
+            if (blinkPhase >= 0f)
+            {
+                blinkPhase += dt / .22f;
+                lid = Mathf.Abs(1f - 2f * Mathf.Clamp01(blinkPhase));
+                if (blinkPhase >= 1f) blinkPhase = -1f;
+            }
+            eyeBall.localScale = new Vector3(1f, Mathf.Max(.04f, lid), 1f);
+
+            Quaternion target = Quaternion.Euler(Mathf.Sin(clock * .37f) * 8f, Mathf.Sin(clock * .23f) * 14f, 0);
+            if (lookTarget.HasValue)
+            {
+                Vector3 local = eye.InverseTransformPoint(lookTarget.Value);
+                Quaternion look = Quaternion.FromToRotation(Vector3.back, local.normalized);
+                target = Quaternion.RotateTowards(Quaternion.identity, look, 28f);
+            }
+            eyeBall.localRotation = Quaternion.Slerp(eyeBall.localRotation, target, 1f - Mathf.Exp(-5f * dt));
+            pupil.localScale = new Vector3(Mathf.Lerp(1f, .45f, flare), 1f + .15f * flare, 1f);
+            if (eyeTint) eyeTint.color = Color.Lerp(Color.Lerp(from.Eye, to.Eye, blend), Color.white, .25f * flare);
+
+            for (int i = 0; i < rings.Length; i++)
+                if (rings[i]) rings[i].Rotate(0f, 0f, (i % 2 == 0 ? 1f : -1f) * (8f + 5f * i) * (1f + 3f * flare) * dt, Space.Self);
+        }
+
+        void OnDestroy()
+        {
+            foreach (Mesh mesh in meshes) if (mesh) Destroy(mesh);
+            foreach (Mesh mesh in wallMeshes) if (mesh) Destroy(mesh);
+            if (material) Destroy(material);
+            if (eyeTint) Destroy(eyeTint);
+        }
+    }
+}

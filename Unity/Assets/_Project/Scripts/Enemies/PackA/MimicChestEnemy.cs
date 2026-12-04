@@ -13,10 +13,10 @@ namespace Horse.Gameplay.Enemies
 
         protected override void ResetVisual()
         {
-            lid = Model.Find("Lid");
-            fangs = Model.Find("Fangs");
-            throat = Model.Find("Throat");
-            tongue = Model.Find("Tendril");
+            lid = Part("Lid");
+            fangs = Part("Fangs");
+            throat = Part("Throat");
+            tongue = Part("Tendril");
             revealed = false;
             Pose(0, 0);
         }
@@ -26,6 +26,8 @@ namespace Horse.Gameplay.Enemies
             if (player != Cell) return;
             revealed = true;
             age = 0;
+            // Still as furniture, then all at once: a jump, the lid-jaw slams, the tongue whips out.
+            if (Motion) Motion.Strike(Vector3.zero);
             Apply(PlayerEffect.Grab);
             Apply(PlayerEffect.Pseudopod);
             Apply(PlayerEffect.AcidBite);
@@ -38,6 +40,14 @@ namespace Horse.Gameplay.Enemies
             float open = Ease(age / .14f) - .89f * Ease((age - .34f) / .09f)
                 + .81f * Ease((age - .43f) / .2f);
             Pose(open, open * (1 + .32f * Mathf.Sin(Mathf.PI * Mathf.Clamp01((age - .14f) / .2f))));
+        }
+
+        protected override void Defeat()
+        {
+            // Snaps shut before it flies apart into planks.
+            revealed = false;
+            Pose(0, 0);
+            base.Defeat();
         }
 
         void Pose(float open, float reach)

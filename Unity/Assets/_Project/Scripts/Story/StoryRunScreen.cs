@@ -1,73 +1,197 @@
 using System;
 using Horse.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Horse.Gameplay.Story
 {
-    /// <summary>Small board view over the existing deterministic GameSession. No HorseGame changes.</summary>
+    /// <summary>
+    /// A story run over the existing deterministic GameSession. With the descent stage present the run is drawn
+    /// as the 3D board (StoryBoard3D: dice hero, enemies, the Eye); otherwise as the compact text board.
+    /// </summary>
     public sealed class StoryRunScreen : MonoBehaviour
     {
+        const int GoalRow = 65;
         public event Action<RunSummary> Finished;
+        /// <summary>Сессия создана, но ещё не запущена: EyeDirector подписывается здесь, чтобы поймать первое окно.</summary>
+        public event Action<GameSession> SessionStarted;
         Canvas canvas;
-        Text status, prediction;
+        Text status, prediction, enemyLine;
+        Image background, frame;
         readonly Text[,] cells = new Text[8, 5];
         readonly Button[] moves = new Button[4];
+        Button leave;
         GameSession session;
-        bool hints;
+        StoryBoard3D board;
+        bool hints, laidOut, finalRun, endRequested;
+        string chapterName = "ГАЛЕРЕЯ ПРЕДСКАЗАНИЙ";
+        float enemyLineTime;
 
-        public void Open(StoryState state)
+        /// <summary>Optional title for the next run, e.g. the chapter it belongs to.</summary>
+        public void SetChapterName(string name) { if (!string.IsNullOrEmpty(name)) chapterName = name; }
+
+        public void Open(StoryState state) => Open(state, null);
+
+        /// <summary>
+        /// Финальный забег Главы VI: Глаз стартует с памятью кампании (перенос 100%), прогнозы не открываются,
+        /// у забега нет финишной строки (он кончается разбитой линзой или энергией), выйти с уликами нельзя.
+        /// </summary>
+        public void OpenFinal(StoryState state, PlayerProfile eyeMemory) => Open(state, eyeMemory ?? new PlayerProfile());
+
+        void Open(StoryState state, PlayerProfile finalMemory)
         {
             Build();
             canvas.gameObject.SetActive(true);
-            hints = AuctionRewards.ConsumeRunHint(state);
+            finalRun = finalMemory != null;
+            endRequested = false;
+            hints = !finalRun && AuctionRewards.ConsumeRunHint(state);
             GameParams parameters = GameParams.CreateDefault();
             parameters.MimicOpenPredictions = hints;
-            session = new GameSession(unchecked(state.Seed + state.TotalRunsRecorded), parameters: parameters);
+            if (finalRun) parameters.ProfileCarryOverPercent = 100;
+            board ??= StoryBoard3D.TryCreate(parameters);
+            if (board != null)
+            {
+                // The dice hero rolls a little longer than the knight leapt (HorseGame uses the same 400 ms).
+                parameters.JumpDurationMs = 400;
+                board.EnemyEvent -= ShowEnemyEvent;
+                board.EnemyEvent += ShowEnemyEvent;
+            }
+            ApplyLayout(board != null);
+            int seed = unchecked(state.Seed + state.TotalRunsRecorded);
+            session = finalRun ? new GameSession(seed, finalMemory, parameters) : new GameSession(seed, parameters: parameters);
             session.OnGameOver += Complete;
+            if (leave) leave.gameObject.SetActive(!finalRun);
+            board?.Attach(session, seed, withEnemies: true);
+            SessionStarted?.Invoke(session);
             session.Start();
+            board?.Started();
             Refresh();
         }
 
         void Update()
         {
-            if (session == null || !session.IsRunning || !canvas.gameObject.activeSelf) return;
-            session.Tick(Time.unscaledDeltaTime);
+            if (session == null || !canvas || !canvas.gameObject.activeSelf) return;
+            if (session.IsRunning && endRequested)
+            {
+                // The run ends once the last jump has landed, not in the middle of its animation.
+                if (board == null || !board.IsJumping) session.Quit();
+            }
+            else if (session.IsRunning)
+            {
+                ReadKeyboard();
+                // In 3D the tape waits for the first move, like the main game: time to look at the board first.
+                if (board == null || session.InputLog.Count > 0) session.Tick(Time.unscaledDeltaTime);
+            }
+            board?.Tick(Time.unscaledDeltaTime);
+            if (session == null) return;
             Refresh();
             // A finite story expedition; failure also continues the narrative.
-            if (session.IsRunning && session.Horse.Row >= 65) session.Quit();
+            if (!finalRun && session.IsRunning && session.Horse.Row >= GoalRow) session.Quit();
+        }
+
+        void ReadKeyboard()
+        {
+            var keys = Keyboard.current;
+            if (keys == null) return;
+            if (keys.aKey.wasPressedThisFrame || keys.leftArrowKey.wasPressedThisFrame) Move(JumpDir.WideLeft);
+            else if (keys.wKey.wasPressedThisFrame || keys.upArrowKey.wasPressedThisFrame) Move(JumpDir.LongLeft);
+            else if (keys.sKey.wasPressedThisFrame || keys.downArrowKey.wasPressedThisFrame) Move(JumpDir.LongRight);
+            else if (keys.dKey.wasPressedThisFrame || keys.rightArrowKey.wasPressedThisFrame) Move(JumpDir.WideRight);
         }
 
         void Complete(RunSummary summary)
         {
-            canvas.gameObject.SetActive(false);
             session.OnGameOver -= Complete;
+            board?.Detach();
+            canvas.gameObject.SetActive(false);
             Finished?.Invoke(summary);
         }
 
-        void Move(JumpDir dir) { if (session != null && session.IsRunning) session.TryMove(dir); Refresh(); }
+        void Move(JumpDir dir)
+        {
+            if (session == null || !session.IsRunning) return;
+            bool legal = false;
+            foreach (var move in session.GetLegalMoves()) legal |= move.Dir == dir;
+            if (!legal) return;
+            if (board != null && !board.TryBeginJump()) return;
+            if (session.IsRunning) session.TryMove(dir);
+            Refresh();
+        }
+
+        /// <summary>
+        /// Закончить забег (например, линза Глаза разбита). По умолчанию — на следующем кадре, когда прыжок
+        /// приземлился; immediate — сразу (проверки в редакторе). Итог придёт через <see cref="Finished"/>.
+        /// </summary>
+        public void EndRun(bool immediate = false)
+        {
+            if (session == null || !session.IsRunning) return;
+            if (immediate) session.Quit();
+            else endRequested = true;
+        }
+
+        public bool IsFinalRun => finalRun;
+        public bool IsEndRequested => endRequested;
+        /// <summary>Текущий забег (для EyeDirector и проверок); null до первого Open.</summary>
+        public GameSession Session => session;
+
+        internal bool IsOpen => session != null && session.IsRunning && canvas && canvas.gameObject.activeSelf;
+
+        /// <summary>Capture tooling: play the pick-th legal move (wraps), as if a key was pressed.</summary>
+        internal void CaptureMove(int pick)
+        {
+            if (session == null || !session.IsRunning) return;
+            var legal = session.GetLegalMoves();
+            if (legal.Count == 0) return;
+            Move(legal[((pick % legal.Count) + legal.Count) % legal.Count].Dir);
+        }
+
+        internal void CaptureQuit() => session?.Quit();
+
+        void ShowEnemyEvent(string message)
+        {
+            if (!enemyLine) return;
+            enemyLine.text = message;
+            enemyLineTime = 2.4f;
+        }
 
         void Refresh()
         {
             if (session == null) return;
-            status.text = "ГАЛЕРЕЯ ПРЕДСКАЗАНИЙ • ряд " + session.Horse.Row + "/65 • Энергия " + session.Energy +
-                "\nПрыгайте буквой Г на золотые метки. Метки станут монетами для Аукциона.";
-            prediction.text = session.OpenPrediction.HasValue ? "Прогноз Глаза: " + Direction(session.OpenPrediction.Value) :
-                "Глаз уверен на " + session.MimicConfidencePercent + "%";
-            if (hints) prediction.text += " • Карта Клинка открывает прогнозы этого забега";
-            for (int r = 0; r < 8; r++)
-            for (int c = 0; c < 5; c++)
+            // One short line; the how-to only until the first jump.
+            status.text = ShortChapter() + "  ·  " + (finalRun ? "ряд " + session.Horse.Row : session.Horse.Row + "/" + GoalRow) + "  ·  энергия " + session.Energy +
+                (session.InputLog.Count == 0 ? "\nБуквой Г — на золотые метки" : "");
+            prediction.text = session.OpenPrediction.HasValue
+                ? "Алгоритм ждёт " + Direction(session.OpenPrediction.Value) + " — сломайте прогноз"
+                : "Алгоритм · " + session.MimicConfidencePercent + "%";
+            enemyLineTime = Mathf.Max(0f, enemyLineTime - Time.unscaledDeltaTime);
+            if (enemyLineTime <= 0f) enemyLine.text = board != null ? board.EnemyStatus : "";
+            enemyLine.color = enemyLineTime > 0f ? StoryUiStyle.DangerAccent : StoryUiStyle.AmberAccent;
+            if (board == null)
             {
-                int row = session.Horse.Row + r;
-                cells[r, c].text = r == 0 && c == session.Horse.Col ? "D20" : session.GetRow(row).HasMark(c) ? "◆" : "·";
-                cells[r, c].color = r == 0 && c == session.Horse.Col ? StoryUiStyle.MintAccent : StoryUiStyle.PrimaryAccent;
+                for (int r = 0; r < 8; r++)
+                for (int c = 0; c < 5; c++)
+                {
+                    int row = session.Horse.Row + r;
+                    cells[r, c].text = r == 0 && c == session.Horse.Col ? "D20" : session.GetRow(row).HasMark(c) ? "◆" : "·";
+                    cells[r, c].color = r == 0 && c == session.Horse.Col ? StoryUiStyle.MintAccent : StoryUiStyle.PrimaryAccent;
+                }
             }
+            var legalMoves = session.GetLegalMoves();
             for (int i = 0; i < moves.Length; i++)
             {
                 bool legal = false;
-                foreach (var move in session.GetLegalMoves()) if ((int)move.Dir == i) legal = true;
-                moves[i].interactable = legal;
+                foreach (var move in legalMoves) if ((int)move.Dir == i) legal = true;
+                moves[i].interactable = legal && (board == null || !board.IsJumping);
             }
+        }
+
+        /// <summary>"Глава I" out of "Глава I · Галерея предсказаний".</summary>
+        string ShortChapter()
+        {
+            int dot = chapterName.IndexOf(" · ", System.StringComparison.Ordinal);
+            if (dot < 0) dot = chapterName.IndexOf(" • ", System.StringComparison.Ordinal);
+            return dot > 0 ? chapterName.Substring(0, dot) : chapterName;
         }
 
         static string Direction(JumpDir dir) => dir switch
@@ -76,16 +200,24 @@ namespace Horse.Gameplay.Story
             JumpDir.LongRight => "→1 ↑2", _ => "→2 ↑1"
         };
 
+        static string Key(JumpDir dir) => dir switch
+        {
+            JumpDir.WideLeft => "A", JumpDir.LongLeft => "W", JumpDir.LongRight => "S", _ => "D"
+        };
+
         void Build()
         {
             if (canvas != null) return;
-            RectTransform frame = MechanicsUi.Frame(transform, "StoryBoard", out canvas);
-            status = MechanicsUi.Label(frame, "", .03f, .85f, .94f, .12f, 20);
-            prediction = MechanicsUi.Label(frame, "", .03f, .76f, .94f, .08f, 18);
+            RectTransform frameRect = MechanicsUi.Frame(transform, "StoryBoard", out canvas);
+            frame = frameRect.GetComponent<Image>();
+            background = frameRect.parent.GetComponent<Image>();
+            status = MechanicsUi.Label(frameRect, "", .03f, .85f, .94f, .12f, 20);
+            prediction = MechanicsUi.Label(frameRect, "", .03f, .76f, .94f, .08f, 18);
+            enemyLine = MechanicsUi.Label(frameRect, "", .03f, .70f, .94f, .06f, 18);
             for (int r = 0; r < 8; r++)
             for (int c = 0; c < 5; c++)
             {
-                Image cell = StoryUiStyle.CreatePanel(frame, "Tile", (c + r) % 2 == 0 ? StoryUiStyle.ButtonBg : StoryUiStyle.CardInnerBg);
+                Image cell = StoryUiStyle.CreatePanel(frameRect, "Tile", (c + r) % 2 == 0 ? StoryUiStyle.ButtonBg : StoryUiStyle.CardInnerBg);
                 StoryUiStyle.SetAnchors(cell.rectTransform, .25f + c * .10f, .20f + r * .064f, .345f + c * .10f, .26f + r * .064f);
                 cells[r, c] = MechanicsUi.Label(cell.transform, "", 0, 0, 1, 1, 22);
                 cells[r, c].alignment = TextAnchor.MiddleCenter;
@@ -93,9 +225,72 @@ namespace Horse.Gameplay.Story
             for (int i = 0; i < 4; i++)
             {
                 JumpDir direction = (JumpDir)i;
-                moves[i] = MechanicsUi.Button(frame, Direction(direction), .04f + i * .235f, .08f, .215f, .10f, () => Move(direction));
+                moves[i] = MechanicsUi.Button(frameRect, Direction(direction), .04f + i * .235f, .08f, .215f, .10f, () => Move(direction));
             }
-            MechanicsUi.Button(frame, "Вернуться с уликами", .76f, .65f, .21f, .09f, () => session?.Quit());
+            leave = MechanicsUi.Button(frameRect, "Вернуться с уликами", .76f, .65f, .21f, .09f, () => session?.Quit());
         }
+
+        /// <summary>3D: clear the dim and the card so the board shows; buttons go to the bottom corners.</summary>
+        void ApplyLayout(bool threeD)
+        {
+            foreach (Text cell in cells) cell.transform.parent.gameObject.SetActive(!threeD);
+            if (!threeD || laidOut) return;
+            laidOut = true;
+            background.color = Color.clear;
+            background.raycastTarget = false;
+            frame.color = Color.clear;
+            var outline = frame.GetComponent<Outline>();
+            if (outline) outline.enabled = false;
+            StoryUiStyle.SetAnchors(frame.rectTransform, 0f, 0f, 1f, 1f);
+            // Concept HUD: no boxes over the board, only soft shade at the top and bottom edges.
+            Band(frame.transform, "Top shade", .70f, 1f, top: true);
+            Band(frame.transform, "Bottom shade", 0f, .2f, top: false);
+            Place(status, .02f, .885f, .6f, .985f, 20, StoryUiStyle.IvoryText);
+            Place(prediction, .02f, .845f, .6f, .885f, 18, StoryUiStyle.MintAccent);
+            Place(enemyLine, .02f, .805f, .6f, .845f, 17, enemyLine.color);
+            for (int i = 0; i < 4; i++)
+            {
+                JumpDir direction = (JumpDir)i;
+                StoryUiStyle.SetAnchors(moves[i].GetComponent<RectTransform>(), .015f + i * .095f, .025f, .1f + i * .095f, .105f);
+                var label = moves[i].GetComponentInChildren<Text>();
+                if (label) label.text = Key(direction) + "  " + Direction(direction);
+            }
+            StoryUiStyle.SetAnchors(leave.GetComponent<RectTransform>(), .82f, .025f, .985f, .105f);
+        }
+
+        static Sprite shade;
+
+        /// <summary>A vertical fade from deep shadow to clear, drawn behind the HUD text.</summary>
+        static void Band(Transform parent, string name, float y0, float y1, bool top)
+        {
+            if (!shade)
+            {
+                var tex = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "HUD shade" };
+                for (int y = 0; y < 64; y++)
+                {
+                    float t = y / 63f;
+                    tex.SetPixel(0, y, new Color(.01f, .012f, .018f, .9f * t * t * (3f - 2f * t)));
+                }
+                tex.Apply();
+                shade = Sprite.Create(tex, new Rect(0, 0, 1, 64), new Vector2(.5f, .5f), 100f);
+            }
+            Image band = StoryUiStyle.CreatePanel(parent, name, Color.white);
+            band.sprite = shade;
+            StoryUiStyle.SetAnchors(band.rectTransform, 0f, y0, 1f, y1);
+            band.rectTransform.localScale = new Vector3(1f, top ? 1f : -1f, 1f);
+            band.transform.SetAsFirstSibling();
+        }
+
+        static void Place(Text label, float x0, float y0, float x1, float y1, int size, Color color)
+        {
+            StoryUiStyle.SetAnchors(label.rectTransform, x0, y0, x1, y1);
+            label.fontSize = size;
+            label.color = color;
+            var shadow = label.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, .85f);
+            shadow.effectDistance = new Vector2(1.5f, -1.5f);
+        }
+
+        void OnDestroy() => board?.Dispose();
     }
 }

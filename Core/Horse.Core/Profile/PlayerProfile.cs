@@ -64,6 +64,23 @@ namespace Horse.Core
                 throw new InvalidOperationException("Забег ещё не закончен");
             if (session.ProfileRecorded) throw new InvalidOperationException("Этот забег уже записан в профиль");
             session.ProfileRecorded = true;
+            Accumulate(session);
+        }
+
+        /// <summary>
+        /// Учесть законченный забег во втором, параллельном профиле (например, в памяти Глаза за кампанию),
+        /// не помечая сессию: основной профиль игрока по-прежнему записывает её через <see cref="RecordRun"/>.
+        /// </summary>
+        public void Absorb(GameSession session)
+        {
+            if (session == null) throw new ArgumentNullException(nameof(session));
+            if (session.State != SessionState.GameOver || session.Summary == null)
+                throw new InvalidOperationException("Забег ещё не закончен");
+            Accumulate(session);
+        }
+
+        void Accumulate(GameSession session)
+        {
 
             RunSummary s = session.Summary;
             RunsPlayed++;

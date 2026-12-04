@@ -6,6 +6,7 @@ using System.Reflection;
 using Horse.Core;
 using Horse.Gameplay.Alibi;
 using Horse.Gameplay.Auction;
+using Horse.Gameplay.Descent;
 using Horse.Gameplay.Gambit;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -29,7 +30,7 @@ namespace Horse.Gameplay.Story
     /// - В финале вызывает EndingResolver и показывает иллюстрированные слайды endings.slides.json + Art/Story/*.png.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class CampaignDirector : MonoBehaviour
+    public sealed partial class CampaignDirector : MonoBehaviour
     {
         public const string DefaultSaveFileName = "gambit-campaign.json";
         private const string FlagCutscenePrologue = "director_cutscene_prologue_done";
@@ -106,6 +107,10 @@ namespace Horse.Gameplay.Story
         private string _activeCutsceneScene = string.Empty;
         private Action _afterCutscene;
 
+        // Standalone story scene only (no Ride host): the shaft the party falls down between chapters.
+        private DescentStage _descent;
+        private AudioSource _fallVoice;
+
         // Каноническая привязка 7 карт показаний PR #6 (chapter3.json / testimony.json) к 3 утверждениям Глаза (alibi.json / final_claims.json)
         private static readonly Dictionary<string, (string AlibiTag, string ContradictsTag)> CardTagMap =
             new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase)
@@ -126,8 +131,46 @@ namespace Horse.Gameplay.Story
 
         private void Start()
         {
-            if (autoStartOnPlay && !IsRunning)
-                StartCampaign();
+            if (!autoStartOnPlay || IsRunning) return;
+            // Ride hosts the campaign on its own board. Standalone (StoryCampaign.unity) the story gets its own stage:
+            // the descent shaft, the captain's die on the 3D board and the Gambit's Eye intro before the first screen.
+            if (_horseGame == null)
+            {
+                ActiveHero.Provider = () => HeroCatalog.Get(State.Captain).Id;
+                _descent = DescentStage.Ensure(transform, DescentDepth.ForChapter(State.CurrentChapterId));
+                if (!SkipIntroRequested())
+                {
+                    GambitIntro.Play(transform, _descent, StartStandaloneCampaign);
+                    return;
+                }
+            }
+            StartStandaloneCampaign();
+        }
+
+        private void StartStandaloneCampaign()
+        {
+            if (_descent) _descent.Backdrop.SetChapter(DescentDepth.ForChapter(State.CurrentChapterId), animate: false);
+            StartCampaign();
+        }
+
+        private static bool SkipIntroRequested()
+        {
+            foreach (string arg in Environment.GetCommandLineArgs())
+                if (arg == "--skip-intro") return true;
+            return false;
+        }
+
+        /// <summary>Each chapter sinks the party deeper: fall through the shaft when the chapter changes.</summary>
+        private void SinkTo(string chapterId)
+        {
+            if (!_descent) return;
+            DescentChapter next = DescentDepth.ForChapter(chapterId, _descent.Backdrop.Chapter);
+            if (next == _descent.Backdrop.Chapter) return;
+            _descent.Backdrop.SetChapter(next, animate: true);
+            _descent.ShowDepthFor(4f);
+            _descent.Shake(.12f, 2.2f);
+            if (!_fallVoice) _fallVoice = gameObject.AddComponent<AudioSource>();
+            _fallVoice.PlayOneShot(DescentAudio.Fall(), .8f);
         }
 
         private void OnApplicationPause(bool paused) { if (paused) Save(); }
@@ -136,6 +179,7 @@ namespace Horse.Gameplay.Story
         private void OnDestroy()
         {
             GambitCutscene.CutsceneFinished -= HandleCutsceneFinished;
+            ReleaseEye();
         }
 
         /// <summary>Инициализирует экраны, читает campaign.json и endings.slides.json, подписывается на события.</summary>
@@ -188,6 +232,7 @@ namespace Horse.Gameplay.Story
             _endingSlidesScreen.OnRestartRequested += ResetAndRestartCampaign;
 
             GambitCutscene.CutsceneFinished += HandleCutsceneFinished;
+            InitializeEye();
         }
 
         /// <summary>Запускает или продолжает кампанию Gambit's Eye (prologue → chapter1..chapter6 → финал).</summary>
@@ -265,6 +310,7 @@ namespace Horse.Gameplay.Story
             _pendingResumeChapterId = string.Empty;
             _pendingResumeNodeId = string.Empty;
             SyncCapturedSnapshot();
+            _eye?.ForgetCampaign();
             if (persistToDisk && !string.IsNullOrEmpty(_savePath) && File.Exists(_savePath))
             {
                 try { File.Delete(_savePath); }
@@ -363,6 +409,7 @@ namespace Horse.Gameplay.Story
         private void HandleHeroSelectCancelled()
         {
             IsRunning = false;
+            if (OnCampaignCancelled == null && LeaveStandaloneCampaign(restart: false)) return;
             OnCampaignCancelled?.Invoke();
         }
 
@@ -374,6 +421,7 @@ namespace Horse.Gameplay.Story
 
             ReconcileCaptureWard();
             string chId = view.Chapter != null ? view.Chapter.ChapterId : State.CurrentChapterId;
+            SinkTo(chId);
             State.CurrentChapterId = chId;
             State.CurrentNodeId = view.Node.Id;
             State.SetFlag(EnteredFlagKey(chId, view.Node.Id), true);
@@ -389,6 +437,8 @@ namespace Horse.Gameplay.Story
 
             if (ShouldOpenAlibiScreen(view))
             {
+                // Глава VI: сначала финальный забег против Глаза, дуэль Алиби — только с разбитой линзой.
+                if (TryStartFinalEyeRun(view)) return;
                 OpenAlibiMechanic(view);
             }
         }
@@ -620,6 +670,7 @@ namespace Horse.Gameplay.Story
                 return;
 
             // 3. Автономный фолбэк (StoryRunScreen поверх штатного GameSession)
+            if (_descent) _fallbackRunScreen.SetChapterName(_descent.Backdrop.Level.Title.ToUpperInvariant());
             _fallbackRunScreen.Open(State);
         }
 
@@ -675,6 +726,7 @@ namespace Horse.Gameplay.Story
         private void HandleBoardRunCompleted(RunSummary summary)
         {
             if (summary == null) return;
+            if (TryCompleteFinalEyeRun(summary)) return;
             IsAwaitingBoardRun = false;
 
             RecordRun(summary);
@@ -766,7 +818,13 @@ namespace Horse.Gameplay.Story
             _storyScreen?.Hide();
             _heroSelect?.Hide();
             _activeCutsceneScene = sceneName;
-            _afterCutscene = onComplete;
+            // The shaft sleeps while the additive cutscene owns the screen.
+            if (_descent) _descent.Suspend(true);
+            _afterCutscene = () =>
+            {
+                if (_descent) _descent.Suspend(false);
+                onComplete?.Invoke();
+            };
             OnCutsceneStarted?.Invoke(cutscene);
             StartCoroutine(LoadAdditiveCutsceneRoutine(sceneName, canLoadByName));
         }
@@ -821,6 +879,62 @@ namespace Horse.Gameplay.Story
             callback?.Invoke();
         }
 
+        // ------------------------------------------------------------------ Запись трейлера и кадров (GambitCapture)
+
+        internal StoryRunScreen RunScreen => _fallbackRunScreen;
+        internal DescentStage Descent => _descent;
+
+        /// <summary>Capture only: choose a captain and open a chapter at a node, as if the party had walked there.</summary>
+        internal void CaptureOpen(HeroClass hero, string chapterId, string nodeId = null)
+        {
+            State.SelectCaptain(hero);
+            _heroSelect.Hide();
+            _dossierScreen.Hide();
+            _mechanicBusy = false;
+            IsAwaitingBoardRun = false;
+            IsRunning = true;
+            OpenChapterImmediate(chapterId, nodeId);
+        }
+
+        /// <summary>Capture only: the first board run, Chapter I (Gallery of predictions), on the story's own board.</summary>
+        internal void CaptureRun(HeroClass hero)
+        {
+            CaptureOpen(hero, "chapter1", "chapter1.board");
+            _storyScreen.Hide();
+            HandleBoardRunRequested("1-13");
+        }
+
+        /// <summary>Capture only: the Chapter II auction of Clink.</summary>
+        internal void CaptureAuction(HeroClass hero)
+        {
+            CaptureOpen(hero, "chapter2", "auction.lot.1");
+            if (_auctionScreen.IsOpen) return;
+            _mechanicBusy = true;
+            _storyScreen.Hide();
+            _auctionScreen.Open(new AuctionScreenContext(State, BidHistory,
+                LoadAuthoredMechanicsJson("Auction", "chapter_ii_lots", "auction", auctionCatalog)));
+        }
+
+        /// <summary>Capture only: the Chapter VI Alibi duel with the Eye.</summary>
+        internal void CaptureAlibi(HeroClass hero)
+        {
+            CaptureOpen(hero, "chapter6", "chapter6.entry");
+            if (_alibiScreen.IsOpen) return;
+            _mechanicBusy = true;
+            _storyScreen.Hide();
+            EnrichTestimonyContradictionTags();
+            _alibiScreen.Open(new AlibiScreenContext(State,
+                LoadAuthoredMechanicsJson("Alibi", "final_claims", "alibi", alibiCatalog)));
+        }
+
+        /// <summary>Capture only: three published testimony cards (from Story/testimony.json) for the Witness drawer.</summary>
+        internal void CaptureTestimony()
+        {
+            State.AddTestimony(new TestimonyCard { Id = "card.warrior", Hero = HeroClass.Fighter, Title = "Щит на рычаге", Claim = "Щит дрожал не от удара." });
+            State.AddTestimony(new TestimonyCard { Id = "card.wizard", Hero = HeroClass.Wizard, Title = "Поправка на сомнение", Claim = "Я узнаю свой почерк." });
+            State.AddTestimony(new TestimonyCard { Id = "card.sorcerer", Hero = HeroClass.Sorcerer, Title = "Число после броска", Claim = "Линза назвала восемнадцать. Кость упала на шесть." });
+        }
+
         // ------------------------------------------------------------------ Финал: EndingResolver → endings.slides.json + Art/Story/*.png
 
         private void HandleEndingReached(EndingEvaluation _)
@@ -842,8 +956,11 @@ namespace Horse.Gameplay.Story
         private void HandleEndingSlidesFinished(EndingEvaluation evaluation)
         {
             IsRunning = false;
-            Save();
+            // The descent is over: the next start is a new one, not the same ending again.
+            ResetCampaign();
+            bool hosted = OnCampaignCompleted != null;
             OnCampaignCompleted?.Invoke(evaluation);
+            if (!hosted) LeaveStandaloneCampaign(restart: true);
         }
 
         private void ResetAndRestartCampaign()

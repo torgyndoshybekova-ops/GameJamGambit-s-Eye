@@ -230,7 +230,7 @@ namespace Horse.Gameplay.Story
             _metricScoreVal = BuildMetricTile(metricsRow, 3, "СЧЁТ ЗАБЕГА", out _metricScoreSub);
 
             // Блок механики «Алгоритм → D20»
-            Image algoBox = StoryUiStyle.CreatePanel(card.transform, "AlgoImpactBox", new Color(0.08f, 0.09f, 0.24f, 0.94f));
+            Image algoBox = StoryUiStyle.CreatePanel(card.transform, "AlgoImpactBox", NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, 0.45f), 0.94f));
             StoryUiStyle.SetAnchors(algoBox.rectTransform, 0.03f, 0.32f, 0.97f, 0.49f);
             StoryUiStyle.AddBorder(algoBox, StoryUiStyle.EyeViolet, 1.4f);
 
@@ -258,7 +258,7 @@ namespace Horse.Gameplay.Story
                 _heroMadnessLabels[i] = StoryUiStyle.CreateText(cell, "Lbl", HeroCatalog.NameRu((HeroClass)i) + "\n0%", 12, StoryUiStyle.IvoryText, TextAnchor.MiddleCenter);
                 StoryUiStyle.SetAnchors(_heroMadnessLabels[i].rectTransform, 0f, 0.28f, 1f, 1f);
 
-                Image track = StoryUiStyle.CreatePanel(cell, "Track", new Color(0.14f, 0.18f, 0.30f, 0.9f));
+                Image track = StoryUiStyle.CreatePanel(cell, "Track", NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, 0.7f), 0.9f));
                 StoryUiStyle.SetAnchors(track.rectTransform, 0.06f, 0.05f, 0.94f, 0.24f);
                 _heroMadnessFills[i] = StoryUiStyle.CreatePanel(track.transform, "Fill", StoryUiStyle.MintAccent);
                 StoryUiStyle.SetAnchors(_heroMadnessFills[i].rectTransform, 0f, 0f, 0f, 1f);
@@ -281,7 +281,7 @@ namespace Horse.Gameplay.Story
             float w = 0.25f;
             Image tile = StoryUiStyle.CreatePanel(parent, "Metric_" + colIndex, StoryUiStyle.CardInnerBg);
             StoryUiStyle.SetAnchors(tile.rectTransform, colIndex * w + 0.006f, 0f, (colIndex + 1) * w - 0.006f, 1f);
-            StoryUiStyle.AddBorder(tile, new Color(0.30f, 0.38f, 0.56f, 0.55f), 1.1f);
+            StoryUiStyle.AddBorder(tile, NordPalette.WithAlpha(NordPalette.DawnstarIron, 0.5f), 1.1f);
 
             Text hdr = StoryUiStyle.CreateText(tile.transform, "Hdr", title, 12, StoryUiStyle.MutedText, TextAnchor.MiddleCenter, FontStyle.Bold);
             StoryUiStyle.SetAnchors(hdr.rectTransform, 0.04f, 0.72f, 0.96f, 0.95f);
