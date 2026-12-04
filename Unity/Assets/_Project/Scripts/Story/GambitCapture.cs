@@ -375,7 +375,6 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(band.rectTransform, 0f, .07f, 1f, .25f);
             captions.band = band.gameObject.AddComponent<CanvasGroup>();
             captions.word = StoryUiStyle.CreateText(band.transform, "Word", "", 52, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter);
-            captions.word.fontStyle = FontStyle.Bold;
             captions.word.verticalOverflow = VerticalWrapMode.Overflow;
             StoryUiStyle.SetAnchors(captions.word.rectTransform, .02f, .42f, .98f, 1f);
             captions.line = StoryUiStyle.CreateText(band.transform, "Line", "", 26, StoryUiStyle.IvoryText, TextAnchor.MiddleCenter);
@@ -385,7 +384,6 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(card.rectTransform, 0f, .3f, 1f, .78f);
             captions.title = card.gameObject.AddComponent<CanvasGroup>();
             captions.titleWord = StoryUiStyle.CreateText(card.transform, "Word", "", 150, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter);
-            captions.titleWord.fontStyle = FontStyle.Bold;
             captions.titleWord.verticalOverflow = VerticalWrapMode.Overflow;
             StoryUiStyle.SetAnchors(captions.titleWord.rectTransform, 0f, .45f, 1f, 1f);
             captions.titleLine = StoryUiStyle.CreateText(card.transform, "Line", "", 34, StoryUiStyle.IvoryText, TextAnchor.UpperCenter);

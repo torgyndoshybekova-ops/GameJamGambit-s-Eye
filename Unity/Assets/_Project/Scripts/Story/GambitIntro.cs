@@ -50,7 +50,6 @@ namespace Horse.Gameplay.Story
             inscription = Line("Inscription", "«В этот раз бросьте иначе»", 34, StoryUiStyle.DangerAccent, .1f, .36f, .9f, .48f);
             skip = Line("Skip", "Любая клавиша — пропустить", 16, StoryUiStyle.MutedText, .6f, .02f, .98f, .07f);
             skip.alignment = TextAnchor.MiddleRight;
-            title.fontStyle = FontStyle.Bold;
             var glow = title.gameObject.AddComponent<Outline>();
             glow.effectColor = new Color(1f, .35f, .2f, .45f);
             glow.effectDistance = new Vector2(3f, -3f);

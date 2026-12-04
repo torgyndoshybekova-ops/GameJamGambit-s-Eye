@@ -198,9 +198,12 @@ namespace Horse.Gameplay.Story
             var outline = frame.GetComponent<Outline>();
             if (outline) outline.enabled = false;
             StoryUiStyle.SetAnchors(frame.rectTransform, 0f, 0f, 1f, 1f);
-            Plate(status, .015f, .885f, .80f, .985f, 18);
-            Plate(prediction, .015f, .828f, .80f, .878f, 17);
-            Plate(enemyLine, .015f, .776f, .80f, .822f, 16);
+            // Concept HUD: no boxes over the board, only soft shade at the top and bottom edges.
+            Band(frame.transform, "Top shade", .70f, 1f, top: true);
+            Band(frame.transform, "Bottom shade", 0f, .2f, top: false);
+            Place(status, .02f, .885f, .80f, .985f, 21, StoryUiStyle.IvoryText);
+            Place(prediction, .02f, .838f, .80f, .885f, 19, StoryUiStyle.MintAccent);
+            Place(enemyLine, .02f, .795f, .80f, .838f, 18, enemyLine.color);
             for (int i = 0; i < 4; i++)
             {
                 JumpDir direction = (JumpDir)i;
@@ -211,15 +214,37 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(leave.GetComponent<RectTransform>(), .82f, .025f, .985f, .105f);
         }
 
-        static void Plate(Text label, float x0, float y0, float x1, float y1, int size)
+        static Sprite shade;
+
+        /// <summary>A vertical fade from deep shadow to clear, drawn behind the HUD text.</summary>
+        static void Band(Transform parent, string name, float y0, float y1, bool top)
         {
-            RectTransform rect = label.rectTransform;
-            Transform parent = rect.parent;
-            Image plate = StoryUiStyle.CreatePanel(parent, "Plate", new Color(.02f, .03f, .07f, .66f));
-            StoryUiStyle.SetAnchors(plate.rectTransform, x0, y0, x1, y1);
-            label.transform.SetParent(plate.transform, false);
-            StoryUiStyle.SetAnchors(rect, .015f, 0f, .985f, 1f);
+            if (!shade)
+            {
+                var tex = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "HUD shade" };
+                for (int y = 0; y < 64; y++)
+                {
+                    float t = y / 63f;
+                    tex.SetPixel(0, y, new Color(.01f, .012f, .018f, .9f * t * t * (3f - 2f * t)));
+                }
+                tex.Apply();
+                shade = Sprite.Create(tex, new Rect(0, 0, 1, 64), new Vector2(.5f, .5f), 100f);
+            }
+            Image band = StoryUiStyle.CreatePanel(parent, name, Color.white);
+            band.sprite = shade;
+            StoryUiStyle.SetAnchors(band.rectTransform, 0f, y0, 1f, y1);
+            band.rectTransform.localScale = new Vector3(1f, top ? 1f : -1f, 1f);
+            band.transform.SetAsFirstSibling();
+        }
+
+        static void Place(Text label, float x0, float y0, float x1, float y1, int size, Color color)
+        {
+            StoryUiStyle.SetAnchors(label.rectTransform, x0, y0, x1, y1);
             label.fontSize = size;
+            label.color = color;
+            var shadow = label.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, .85f);
+            shadow.effectDistance = new Vector2(1.5f, -1.5f);
         }
 
         void OnDestroy() => board?.Dispose();

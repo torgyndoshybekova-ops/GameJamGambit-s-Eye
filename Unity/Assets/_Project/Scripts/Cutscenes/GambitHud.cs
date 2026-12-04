@@ -57,8 +57,8 @@ namespace Horse.Gameplay.Gambit
         {
             var rect = Rect(parent, name, anchor, anchor, anchor, position, size);
             var text = rect.gameObject.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = fontSize;
+            Horse.Gameplay.Story.StoryUiStyle.ApplyFont(text, fontSize, FontStyle.Normal); // the game's own fonts (OFL)
             text.alignment = alignment;
             text.text = content;
             text.color = color;
