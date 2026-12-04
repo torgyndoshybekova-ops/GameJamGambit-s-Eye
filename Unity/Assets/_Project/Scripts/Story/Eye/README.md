@@ -6,14 +6,18 @@
 
 | Событие забега | Что показывает Глаз | Триггер реплики |
 |---|---|---|
-| Начало забега | обычная реплика или реплика про безумие капитана | `run_start`, `low_madness` (≤ 20), `high_madness` (≥ 60) |
-| Развилка с Мимиком, до хода | «Уверенность N%» и полоса | `confidence` |
+| Начало забега | обычная реплика или реплика про безумие капитана | `run_start`, `low_madness` (≤ 20), `high_madness` (≥ 70) |
+| Развилка с прогнозом от 80% или до 55% | Полоса уверенности и реплика | `confidence`, `fork.unsure` |
 | «ПРОЧИТАН» | торжество | `read`, каждые 3 подряд `read_streak_3` |
 | «ОБМАНУЛ» | трещина | `fooled` |
-| Обман при уверенности ≥ 70% (блеф) или 2-й обман подряд | злость | `bluff` |
-| 2 блефа подряд или 3 обмана подряд | страх, до следующего «ПРОЧИТАН» | `bluff_streak` |
+| Обман при скрытом прогнозе с уверенностью ≥ 70% | злость | `bluff` |
+| 3 обмана подряд | страх, до следующего «ПРОЧИТАН» | `bluff_streak` |
 | Тот же прыжок, что и прошлый (не чаще раза в 4 хода) | насмешка | `repeat_move` |
-| Конец забега | забег уходит в память Глаза | `run_end` |
+| Конец обычного забега | забег уходит в память Глаза | `run.win` или `run.lose` через `run_end` |
+| Меньше четверти энергии или удар врага | Реплика поверх доски | `energy.low`, `enemy.hit` |
+| Итог ставки | Глаз реагирует на ставку | `auction.predicted`, `auction.lost_to_player` |
+| Ответ в Алиби | Глаз признаёт противоречие или отвергает карту | `alibi.wrong`, `alibi.contradiction` |
+| Захват героя | Глаз называет его по имени | `hero.captured` |
 
 Логика без Unity лежит в `EyeMind` и `EyeLens`, реплики — в `EyeLineBook`, память — в `EyeMemory`.
 
@@ -21,36 +25,35 @@
 
 `CampaignDirector.Eye.cs`. Перед дуэлью Алиби (узел `alibi.claim.1`) идёт финальный забег против Глаза:
 
-- Глаз стартует со всей памятью игрока за кампанию. Каждый сюжетный забег добавляется в `gambit-eye-memory.json`
-  (`PlayerProfile.Absorb`), а финальный `GameSession` импортирует её с переносом 100%.
+- Глаз делает скрытые прогнозы на основе всей памяти за кампанию. Обычные сюжетные забеги добавляются в
+  `gambit-eye-memory.json` (`PlayerProfile.Absorb`), а финальный `GameSession` импортирует её с переносом 100%.
 - У линзы 5 трещин. Каждый удачный обман («ОБМАНУЛ») — трещина. Пятая разбивает линзу: забег кончается после приземления,
   ставится флаг `eye_boss.won` и открывается дуэль Алиби.
-- Если забег кончился раньше (энергия, лента), Глаз побеждает: флаг `eye_boss.lost`
-  (`EndingResolver.EyeBossLostFlag`), финал «Идеальный бросок».
+- При поражении можно повторить бой или принять исход. «Принять» сохраняет `eye_boss.lost`
+  (`EndingResolver.EyeBossLostFlag`) и открывает «Идеальный бросок».
 - Выйти с уликами из финального забега нельзя. Сохранение посреди забега при загрузке начинает его заново.
 
 ## Формат `eye_lines.json` (файл Роли 5)
 
-Куда класть: `Unity/Assets/_Project/Story/eye_lines.json`, затем `Tools > Story > Sync Campaign Content` (копия попадёт в
-`Resources/Story` и в сборку). Без пересборки можно положить в `StreamingAssets/Story/eye_lines.json`.
-Образец: `eye_lines.sample.json` рядом с этим файлом.
+Редактируйте `Unity/Assets/StreamingAssets/Story/eye_lines.json`. Затем выполните **Tools → Story → Sync Campaign Content**
+для копии в `Resources/Story`. Каталог из PR #16 использует согласованные ключи с точками.
 
 ```json
 {
-  "schemaVersion": 1,
-  "locale": "ru",
+  "formatVersion": 1,
   "lines": [
-    { "trigger": "read", "text": "Прочитан, {captain}. Как и в прошлый раз." },
-    { "trigger": "read", "text": "У Сердца я читаю вас ещё легче.", "chapter": "chapter5" }
+    { "id": "read.01", "trigger": "read", "text": "Вы снова выбрали {dir}. Я знал.",
+      "minChapter": 0, "maxChapter": 6, "weight": 1 }
   ]
 }
 ```
 
-- `trigger` — один из: `run_start`, `confidence`, `read`, `read_streak_3`, `fooled`, `bluff`, `bluff_streak`,
-  `repeat_move`, `low_madness`, `high_madness`, `run_end`, `boss_start`, `lens_crack`, `lens_shattered`, `boss_wins`.
-- `text` — реплика. Подстановки: `{captain}`, `{confidence}`, `{streak}`, `{cracks}`, `{left}`, `{memory}`.
-- `chapter` — необязательно: `prologue`, `chapter1`…`chapter6`. Реплики главы важнее общих.
-- Реплики одного триггера идут по кругу.
+- `minChapter` и `maxChapter` задают включительный диапазон. Ноль означает пролог. `weight` задаёт частоту выбора.
+- `EyeLineBook` сопоставляет ключи из каталога с триггерами игры. Для обычного окончания `run.win` и `run.lose`
+  используют разные реплики `run_end`. В бою главы VI `run.lose` попадает в `boss_wins`.
+- Подстановки каталога — `{hero}`, `{captain}`, `{percent}`, `{dir}`, `{n}`. Закрытый прогноз не раскрывается через `{dir}`.
+- Прежний формат в `eye_lines.sample.json` поддерживает `schemaVersion`, `chapter` и подстановки
+  `{confidence}`, `{streak}`, `{cracks}`, `{left}`, `{memory}`.
 
 Если файла нет, он битый или в нём нет какого-то триггера, берутся встроенные реплики (`EyeLineBook.Fallback`): игра
 не падает. Неизвестные триггеры и пустые строки пишутся одним предупреждением в лог.

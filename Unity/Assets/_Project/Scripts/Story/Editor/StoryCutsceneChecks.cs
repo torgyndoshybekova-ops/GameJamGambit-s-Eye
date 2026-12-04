@@ -12,8 +12,6 @@ namespace Horse.Gameplay.Story.Editor
         [MenuItem("Tools/Story/Check cutscene assets and skip")]
         public static void Run()
         {
-            CheckCaptionSource(StoryCatalogLoader.LoadChapter("prologue"), true);
-            CheckCaptionSource(StoryCatalogLoader.LoadChapter("chapter5"), false);
             Check("Cutscene_Prologue", GambitCutscene.Chapter.Prologue, 36);
             Check("Cutscene_Heart", GambitCutscene.Chapter.Heart, 30);
             foreach (string model in new[] { "GambitEye", "GambitHeart" })
@@ -22,9 +20,11 @@ namespace Horse.Gameplay.Story.Editor
             Debug.Log("Cutscene durations, dice bindings, Eye/Heart assets and idempotent skip passed.");
         }
 
-        static void CheckCaptionSource(StoryChapter source, bool prologue)
+        static void CheckCaptionSource(CutsceneCaptionTrack track, string chapterId)
         {
-            CutsceneCaptionTrack track = prologue ? CutsceneCaptionTrack.Prologue(source) : CutsceneCaptionTrack.Heart(source);
+            TextAsset original = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Story/" + chapterId + ".json");
+            if (original == null) throw new InvalidOperationException("Missing authored chapter: " + chapterId);
+            StoryChapter source = StoryChapter.FromJson(original.text);
             float previous = -1f;
             foreach (CutsceneCaptionTrack.Cue cue in track.Cues)
             {
@@ -49,7 +49,9 @@ namespace Horse.Gameplay.Story.Editor
                 foreach (var root in preview.GetRootGameObjects())
                     if (root.TryGetComponent(out GambitCutscene found)) cutscene = found;
                 if (!cutscene || cutscene.Duration != duration) throw new InvalidOperationException("Invalid cutscene duration: " + name);
-                if (chapter == GambitCutscene.Chapter.Prologue) GambitDiceBindings.Resolve(cutscene);
+                bool prologue = chapter == GambitCutscene.Chapter.Prologue;
+                CheckCaptionSource(cutscene.LoadCaptionTrack(), prologue ? "prologue" : "chapter5");
+                if (prologue) GambitDiceBindings.Resolve(cutscene);
                 cutscene.Skip(); cutscene.Skip();
                 if (finished != 1) throw new InvalidOperationException("CutsceneFinished must fire once: " + name);
             }

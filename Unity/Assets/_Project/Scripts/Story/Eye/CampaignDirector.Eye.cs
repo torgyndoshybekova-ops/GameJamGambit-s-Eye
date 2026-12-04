@@ -26,7 +26,9 @@ namespace Horse.Gameplay.Story
 
         private EyeDirector _eye;
         private bool _finalEyeRunActive;
-        private StoryNodeView _finalEyeView;
+        private string _finalEyeResumeNode;
+        private Canvas _eyeDefeatCanvas;
+        internal bool IsEyeDefeatVisible => _eyeDefeatCanvas != null && _eyeDefeatCanvas.gameObject.activeSelf;
 
         private void InitializeEye()
         {
@@ -34,6 +36,8 @@ namespace Horse.Gameplay.Story
             _eye.Configure(persistToDisk);
             _eye.LensShattered += HandleEyeLensShattered;
             _fallbackRunScreen.SessionStarted += AttachEye;
+            _auctionScreen.BidResolved += SpeakAuctionResult;
+            _alibiScreen.AnswerResolved += SpeakAlibiResult;
             if (_horseGame != null) _horseGame.StorySessionStarted += AttachEye;
         }
 
@@ -42,6 +46,8 @@ namespace Horse.Gameplay.Story
             if (_eye != null) _eye.LensShattered -= HandleEyeLensShattered;
             if (_fallbackRunScreen != null) _fallbackRunScreen.SessionStarted -= AttachEye;
             if (_horseGame != null) _horseGame.StorySessionStarted -= AttachEye;
+            if (_auctionScreen != null) _auctionScreen.BidResolved -= SpeakAuctionResult;
+            if (_alibiScreen != null) _alibiScreen.AnswerResolved -= SpeakAlibiResult;
         }
 
         private void AttachEye(GameSession session)
@@ -68,18 +74,56 @@ namespace Horse.Gameplay.Story
                 return true;
             }
 
+            _finalEyeResumeNode = view.Node.Id;
+            StartFinalEyeRun();
+            return true;
+        }
+
+        private void StartFinalEyeRun()
+        {
+            HideEyeDefeat();
             _mechanicBusy = true;
             _finalEyeRunActive = true;
-            _finalEyeView = view;
-            _pendingResumeChapterId = chapterId;
-            _pendingResumeNodeId = string.Empty;
+            IsAwaitingBoardRun = true;
+            _pendingResumeChapterId = FinalEyeChapterId;
+            _pendingResumeNodeId = _finalEyeResumeNode;
             _storyScreen.Hide();
             Save();
 
             OnFinalEyeRunStarted?.Invoke();
             _fallbackRunScreen.SetChapterName("ГЛАВА VI · ПОСЛЕДНИЙ БРОСОК");
             _fallbackRunScreen.OpenFinal(State, _eye.Memory.Profile.Clone());
-            return true;
+        }
+
+        private void ShowEyeDefeat()
+        {
+            _mechanicBusy = true;
+            if (_eyeDefeatCanvas == null)
+            {
+                var frame = MechanicsUi.Frame(transform, "EyeDefeat", out _eyeDefeatCanvas);
+                MechanicsUi.Label(frame, "Линза выдержала", .07f, .67f, .86f, .15f, 28);
+                MechanicsUi.Label(frame, "Начать бой заново или принять исход Глаза?", .07f, .46f, .86f, .14f);
+                MechanicsUi.Button(frame, "Повторить бой", .07f, .20f, .40f, .12f, StartFinalEyeRun);
+                MechanicsUi.Button(frame, "Принять", .53f, .20f, .40f, .12f, AcceptEyeDefeat);
+            }
+            _eyeDefeatCanvas.gameObject.SetActive(true);
+        }
+
+        private void HideEyeDefeat()
+        {
+            if (_eyeDefeatCanvas != null) _eyeDefeatCanvas.gameObject.SetActive(false);
+        }
+
+        private void AcceptEyeDefeat()
+        {
+            if (!IsEyeDefeatVisible) return;
+            HideEyeDefeat();
+            _mechanicBusy = false;
+            State.SetFlag(EndingResolver.EyeBossLostFlag);
+            Save();
+            if (CurrentChapter?.GetNode("ending.perfect_roll") != null)
+                OpenChapterImmediate(FinalEyeChapterId, "ending.perfect_roll");
+            else ShowEndingSlides(EndingResolver.Resolve(State));
         }
 
         private void HandleEyeLensShattered()
@@ -92,30 +136,31 @@ namespace Horse.Gameplay.Story
         {
             if (!_finalEyeRunActive) return false;
             _finalEyeRunActive = false;
+            IsAwaitingBoardRun = false;
             _mechanicBusy = false;
 
             bool won = _eye != null && _eye.Lens.IsShattered;
             State.RecordRun(summary);
             ReconcileCaptureWard();
-            State.SetFlag(won ? FinalEyeWonFlag : EndingResolver.EyeBossLostFlag, true);
+            if (won) State.SetFlag(FinalEyeWonFlag);
             Save();
             OnRunRecorded?.Invoke(summary);
             OnFinalEyeRunFinished?.Invoke(won);
 
-            StoryNodeView view = _finalEyeView;
-            _finalEyeView = null;
-            if (won && view != null)
-            {
-                OpenAlibiMechanic(view);
-                return true;
-            }
-            if (won)
-            {
-                OpenChapterImmediate(FinalEyeChapterId, State.CurrentNodeId);
-                return true;
-            }
-            ShowEndingSlides(EndingResolver.Resolve(State));
+            if (won) OpenChapterImmediate(FinalEyeChapterId, _finalEyeResumeNode);
+            else ShowEyeDefeat();
             return true;
+        }
+
+        private void SpeakAuctionResult(AuctionBidResult result) =>
+            _eye.Speak(result.Won ? EyeTrigger.AuctionLostToPlayer : EyeTrigger.AuctionPredicted, State, State.CurrentChapterId, number: result.PlayerBid);
+
+        private void SpeakAlibiResult(AlibiAnswer answer)
+        {
+            if (answer == AlibiAnswer.Contradiction)
+                _eye.Speak(EyeTrigger.AlibiContradiction, State, State.CurrentChapterId);
+            else if (answer == AlibiAnswer.WrongCard || answer == AlibiAnswer.Pressure)
+                _eye.Speak(EyeTrigger.AlibiWrong, State, State.CurrentChapterId);
         }
     }
 }

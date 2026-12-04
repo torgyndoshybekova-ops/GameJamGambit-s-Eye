@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Horse.Core;
 using Horse.Gameplay.Gambit;
+using Horse.Gameplay.Story.Eye;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Horse.Gameplay.Story.Editor
 {
@@ -34,7 +37,7 @@ namespace Horse.Gameplay.Story.Editor
             "auction.json",
             "alibi.json",
             "testimony.json",
-            "eye_lines.json", // реплики Глаза (Роль 5); если файла нет, EyeLineBook берёт запасные
+            "eye_lines.json",
         };
 
         private static readonly string[] EndingArtFiles =
@@ -78,6 +81,7 @@ namespace Horse.Gameplay.Story.Editor
         {
             string repoRoot = Directory.GetParent(Directory.GetParent(Application.dataPath).FullName).FullName;
             string storySrcDir = Path.Combine(Application.dataPath, "_Project", "Story");
+            string streamDir = Path.Combine(Application.streamingAssetsPath, "Story");
             string storyDstDir = Path.Combine(Application.dataPath, "_Project", "Scripts", "Story", "Resources", "Story");
             string artSrcDir = Path.Combine(repoRoot, "Art", "Story");
             string artDstDir = Path.Combine(Application.dataPath, "_Project", "Scripts", "Story", "Resources", "StoryEndings");
@@ -87,7 +91,8 @@ namespace Horse.Gameplay.Story.Editor
             int copiedJson = 0;
             for (int i = 0; i < CampaignStoryFiles.Length; i++)
             {
-                string src = Path.Combine(storySrcDir, CampaignStoryFiles[i]);
+                string src = Path.Combine(streamDir, CampaignStoryFiles[i]);
+                if (!File.Exists(src)) src = Path.Combine(storySrcDir, CampaignStoryFiles[i]);
                 string dst = Path.Combine(storyDstDir, CampaignStoryFiles[i]);
                 if (File.Exists(src))
                 {
@@ -124,6 +129,83 @@ namespace Horse.Gameplay.Story.Editor
             RunCampaignDirectorChecks();
         }
 
+        [Serializable] sealed class EyeLineCatalogCheck { public int formatVersion; public EyeLineCheck[] lines; }
+        [Serializable] sealed class EyeLineCheck
+        {
+            public string id, trigger, text;
+            public int minChapter, maxChapter, weight;
+        }
+
+        static void CheckCompactContent(CampaignManifest manifest)
+        {
+            var keys = new HashSet<string>(StringComparer.Ordinal)
+            {
+                "run.start", "run.start.boss", "fork.confident", "fork.unsure", "read", "read.streak3",
+                "fooled", "bluff", "fooled.streak3", "repeat.pattern", "energy.low", "enemy.hit", "run.win",
+                "run.lose", "madness.high", "hero.captured", "boss.crack", "boss.shatter", "auction.predicted",
+                "auction.lost_to_player", "alibi.wrong", "alibi.contradiction"
+            };
+            string catalog = StoryCatalogLoader.LoadRawStoryJson("eye_lines");
+            var lines = JsonUtility.FromJson<EyeLineCatalogCheck>(catalog);
+            var book = EyeLineBook.FromJson(catalog);
+            Require(book.Problems.Count == 0 && book.AuthoredCount == lines.lines.Length, "EyeLineBook accepts the entire catalogue");
+            foreach (string trigger in keys) Require(book.IsAuthored(trigger), "Authored Eye line for " + trigger);
+            Require(book.IsAuthored(EyeTrigger.RunLost, "chapter3") && book.IsAuthored(EyeTrigger.BossWins, "chapter6"),
+                "Ordinary and final losses share the authored loss without mixing it into wins");
+            var win = lines.lines.Where(l => l.trigger == EyeTrigger.RunWon).Select(l => l.text).ToHashSet();
+            var lose = lines.lines.Where(l => l.trigger == EyeTrigger.RunLost).Select(l => l.text).ToHashSet();
+            Require(win.Contains(book.Next(EyeTrigger.RunWon, "chapter3")), "Won run reads the authored win pool");
+            Require(lose.Contains(book.Next(EyeTrigger.RunLost, "chapter3")), "Ordinary loss reads the authored loss pool");
+            Require(lose.Contains(book.Next(EyeTrigger.BossWins, "chapter6")), "Final loss reads the authored loss pool");
+            Require(!book.IsAuthored(EyeTrigger.BossWins, "chapter5"), "Boss loss is only authored in the final chapter");
+            Debug.Log("EyeLineBook: IsAuthored true for all " + keys.Count + " trigger keys.");
+            Require(lines.formatVersion == 1 && lines.lines.Length is >= 30 and <= 40, "Eye line format and line count");
+            Require(keys.SetEquals(lines.lines.Select(l => l.trigger)), "Eye line trigger contract");
+            Require(lines.lines.Select(l => l.id).Distinct().Count() == lines.lines.Length, "Unique Eye line IDs");
+            foreach (var line in lines.lines)
+                Require(line.text.Length is > 0 and <= 90 && line.weight > 0 && line.minChapter >= 0 &&
+                    line.minChapter <= line.maxChapter && line.maxChapter <= 6, "Invalid Eye line: " + line.id);
+
+            var levelIds = LevelCatalog.Chapter1().Select(level => level.Id).ToHashSet();
+            foreach (var entry in manifest.Chapters)
+            {
+                var chapter = StoryCatalogLoader.LoadChapter(entry.ChapterId);
+                int runs = chapter.Nodes.Count(n => n.Kind == StoryNodeKind.Run);
+                bool prologue = chapter.ChapterId == "prologue";
+                bool finalChapter = chapter.ChapterId == CampaignDirector.FinalEyeChapterId;
+                // В главе VI финальный забег запускает CampaignDirector.Eye.cs (TryStartFinalEyeRun) перед alibi.claim.1.
+                Require(runs == (prologue || finalChapter ? 0 : 1), "Unexpected board run count in " + chapter.ChapterId + ": " + runs);
+                Require(chapter.Nodes.Where(n => n.Kind == StoryNodeKind.Run).All(n => levelIds.Contains(n.RunLevelId)), "Known board IDs");
+                Require(chapter.Nodes.SelectMany(n => n.Lines).All(l => l.Text.Length <= 90), "Short text in " + chapter.ChapterId);
+                int longest = LongestPath(chapter, chapter.EntryNodeId);
+                Require(prologue ? longest == 3 : longest is >= 4 and <= 6, "Text screen budget in " + chapter.ChapterId + ": " + longest);
+                if (!prologue)
+                    Require(chapter.Nodes.Any(n => n.Title == "Что мы узнали" && n.Lines.Count == 1), "Missing chapter takeaway");
+            }
+        }
+
+        static int LongestPath(StoryChapter chapter, string nodeId)
+        {
+            if (string.IsNullOrEmpty(nodeId)) return 0;
+            var node = chapter.GetNode(nodeId);
+            int next = LongestPath(chapter, node.NextNodeId);
+            foreach (var choice in node.Choices)
+            {
+                next = Math.Max(next, LongestPath(chapter, choice.NextNodeId));
+                foreach (var outcome in choice.Outcomes.Values)
+                    next = Math.Max(next, LongestPath(chapter, outcome.NextNodeId));
+            }
+            return next + (node.Kind == StoryNodeKind.Ending ? 0 : Math.Max(1, node.Lines.Count));
+        }
+
+        internal static void Click(GameObject host, string canvasName, string label)
+        {
+            var canvas = host.GetComponentsInChildren<Canvas>(true).Single(c => c.name == canvasName);
+            var button = canvas.GetComponentsInChildren<Button>(true).Single(b => b.GetComponentInChildren<Text>().text == label);
+            Require(button.gameObject.activeInHierarchy && button.interactable, "Unavailable button: " + label);
+            button.onClick.Invoke();
+        }
+
         [MenuItem("Tools/Story/Check Campaign Director")]
         public static void RunCampaignDirectorChecks()
         {
@@ -131,6 +213,7 @@ namespace Horse.Gameplay.Story.Editor
             CampaignManifest manifest = StoryCatalogLoader.LoadCampaignManifest();
             Require(manifest != null && manifest.Chapters.Count == 7,
                 "Expected 7 chapters in campaign.json, got: " + (manifest != null ? manifest.Chapters.Count : 0));
+            CheckCompactContent(manifest);
 
             for (int i = 0; i < manifest.Chapters.Count; i++)
             {
@@ -198,26 +281,20 @@ namespace Horse.Gameplay.Story.Editor
                 director.OnAlibiClosed += res => alibiClosedFired = res.WitnessUnlocked;
                 director.OnCampaignCompleted += ev => completedEnding = ev;
 
-                // Старт кампании → HeroSelectScreen → выбор Барда → Cutscene_Prologue → prologue.wake
+                // New games read the three opening screens before the captain and gate cutscene.
                 director.StartCampaign(new StoryState(2026) { Coins = 12 }, forceRestart: true);
-                Require(director.HeroSelect.IsVisible, "HeroSelectScreen should show before captain is chosen");
+                Require(director.StoryScreen.CurrentView.Node.Id == "prologue.wake", "Expected the seven living dice briefing");
+                Require(!director.HeroSelect.IsVisible, "Captain selection follows the briefing");
+                director.StoryScreen.AdvanceLineOrContinue();
+                Require(director.StoryScreen.CurrentView.Node.Id == "prologue.captain", "Expected the Eye briefing");
+                director.StoryScreen.AdvanceLineOrContinue();
+                Require(director.StoryScreen.CurrentView.Node.Id == "prologue.gate", "Expected the player objective");
+                director.StoryScreen.SelectChoiceById("together");
+                Require(director.HeroSelect.IsVisible, "Captain selection after the third screen");
                 director.HeroSelect.SelectHero(HeroClass.Bard);
                 director.HeroSelect.ConfirmSelection();
-
                 Require(startedCutscenes.Count == 1 && startedCutscenes[0] == GambitCutscene.Chapter.Prologue,
-                    "Expected Cutscene_Prologue via GambitCutscene.CutsceneFinished before prologue");
-                Require(director.CurrentChapter != null && director.CurrentChapter.ChapterId == "prologue",
-                    "Expected prologue to open after Cutscene_Prologue");
-                Require(director.StoryScreen.CurrentView.Node.Id == "prologue.wake",
-                    "Expected entry node prologue.wake");
-
-                // Проходим prologue → автоматический переход в chapter1
-                director.StoryScreen.SelectChoiceById("continue");
-                Require(director.StoryScreen.CurrentView.Node.Id == "prologue.captain", "Expected prologue.captain");
-                director.StoryScreen.AdvanceLineOrContinue();
-                director.StoryScreen.AdvanceLineOrContinue();
-                Require(director.StoryScreen.CurrentView.Node.Id == "prologue.gate", "Expected prologue.gate");
-                director.StoryScreen.SelectChoiceById("together");
+                    "Expected Cutscene_Prologue after the briefing and captain");
 
                 Require(director.CurrentChapter.ChapterId == "chapter1",
                     "Expected automatic transition from prologue to chapter1, got: " + director.CurrentChapter.ChapterId);
@@ -246,10 +323,22 @@ namespace Horse.Gameplay.Story.Editor
                 Require(director.StoryScreen.CurrentView.Node.Id == "chapter1.clink",
                     "Expected chapter1 to resume at chapter1.clink, got: " + director.StoryScreen.CurrentView.Node.Id);
 
-                // Глава II: узел аукциона auction.lot.1 → PR #7 AuctionScreen → возврат в chapter2.closed
+                void EnterBoard(int chapter, string level, string destination)
+                {
+                    director.OpenChapter("chapter" + chapter);
+                    director.StoryScreen.AdvanceLineOrContinue();
+                    Require(director.StoryScreen.CurrentView.Node.Id == "chapter" + chapter + ".board",
+                        "Expected a run in chapter " + chapter);
+                    director.StoryScreen.AdvanceLineOrContinue();
+                    Require(director.IsAwaitingBoardRun && startedBoardRuns[^1] == level, "Board ID for chapter " + chapter);
+                    pendingRunCallback.Invoke(runSummary);
+                    Require(director.StoryScreen.CurrentView.Node.Id == destination, "Post-run node in chapter " + chapter);
+                }
+
+                // Глава II: забег → аукцион → chapter2.closed
                 director.State.Coins = 20;
-                director.OpenChapter("chapter2", "auction.lot.1");
-                Require(director.AuctionView.IsOpen, "PR #7 AuctionScreen should open on auction.lot.1");
+                EnterBoard(2, "1-09", "auction.lot.1");
+                Require(director.AuctionView.IsOpen, "AuctionScreen should open after the Chapter II run");
                 int guard = 0;
                 while (director.AuctionView.IsOpen && guard++ < 6)
                 {
@@ -264,29 +353,29 @@ namespace Horse.Gameplay.Story.Editor
                 Require(director.State.HasFlag("auction.won.lot.route_map") || director.State.HasClue("clue.upward_tracks"),
                     "Expected PR #7 Auction rewards bridged to PR #6 chapter2 flags/clues");
 
-                // Глава III: собираем 4 реальные карты показаний PR #6 (Свидетель)
-                string[] witnessDoors = { "door.warrior", "door.bard", "door.ranger", "door.wizard" };
-                for (int i = 0; i < witnessDoors.Length; i++)
+                // Глава III: забег → зал свидетелей (WitnessHall) → 4 карты показаний → chapter3.voice
+                EnterBoard(3, "1-14", "chapter3.testimony");
+                for (int i = 0; i < 4; i++)
                 {
-                    director.OpenChapter("chapter3", witnessDoors[i]);
-                    director.StoryScreen.SelectChoiceById("share");
+                    Click(host, "WitnessHall", HeroCatalog.NameRu((HeroClass)i));
+                    Click(host, "WitnessHall", "Рассказать всем");
                 }
-                Require(director.State.SharedTestimonyCount >= 4,
-                    "Expected >= 4 shared PR #6 testimony cards, got: " + director.State.SharedTestimonyCount);
+                Require(director.State.SharedTestimonyCount >= 4, "The witness panel shares four distinct cards");
+                Click(host, "WitnessHall", "К голосу капитана");
+                Require(director.StoryScreen.CurrentView.Node.Id == "chapter3.voice", "Witness panel resumes the chapter");
 
-                // Глава V: катсцена Cutscene_Heart по GambitCutscene.CutsceneFinished
-                director.OpenChapter("chapter5");
+                // Главы IV–V: забеги и катсцена Cutscene_Heart
+                EnterBoard(4, "1-10", "chapter4.archive");
+                EnterBoard(5, "1-15", "chapter5.rings");
                 Require(startedCutscenes.Count == 2 && startedCutscenes[1] == GambitCutscene.Chapter.Heart,
-                    "Expected Cutscene_Heart via GambitCutscene.CutsceneFinished before chapter5");
-                Require(director.CurrentChapter.ChapterId == "chapter5", "Expected chapter5 after Cutscene_Heart");
+                    "Expected Cutscene_Heart in chapter five");
 
-                // Глава VI: chapter6.entry (4 вступительные реплики) → alibi.claim.1 → PR #7 AlibiScreen → chapter6.decision.
+                // Глава VI: chapter6.entry → alibi.claim.1 → PR #7 AlibiScreen → chapter6.decision.
                 // Финальный забег против Глаза перед дуэлью проверяет EyeDirectorChecks; здесь линза уже разбита.
                 director.State.SetFlag(CampaignDirector.FinalEyeWonFlag, true);
                 director.OpenChapter("chapter6");
                 Require(director.StoryScreen.CurrentView.Node.Id == "chapter6.entry", "Expected chapter6.entry");
-                for (int i = 0; i < 4; i++)
-                    director.StoryScreen.AdvanceLineOrContinue();
+                director.StoryScreen.AdvanceLineOrContinue();
 
                 Require(director.AlibiView.Duel != null, "PR #7/#8 AlibiScreen should open on alibi.claim.1");
                 int claimIdx = -1;
@@ -309,8 +398,22 @@ namespace Horse.Gameplay.Story.Editor
                 Require(director.StoryScreen.CurrentView.Node.Id == "chapter6.decision",
                     "Expected chapter6 to resume at chapter6.decision, got: " + director.StoryScreen.CurrentView.Node.Id);
 
-                // Финал: EndingResolver → EndingSlidesScreen + Art/Story/*.png для всех 4 канонических концовок
-                EndingEvaluation witnessEval = director.ResolveAndShowEnding(EndingChoice.WitnessPact);
+                // All seven rolls happen in one ritual panel before the final takeaway.
+                director.StoryScreen.SelectChoiceById("rewrite");
+                string[] intentions =
+                {
+                    "Я останусь у рычага.", "Каждому — своя строка.", "Записывать исход после броска.",
+                    "Отпустить тех, кто устал.", "Дать покровителю право возразить.",
+                    "Оставить дорогу тем, кто придёт.", "Отпустить обод, когда все готовы."
+                };
+                foreach (string intention in intentions)
+                    Click(host, "WitnessRitual", intention);
+                Click(host, "WitnessRitual", "Закончить обряд");
+                Require(director.StoryScreen.CurrentView.Node.Id == "chapter6.release", "Final chapter takeaway after all seven rolls");
+                director.StoryScreen.SelectChoiceById("accept");
+                director.StoryScreen.AdvanceLineOrContinue();
+
+                EndingEvaluation witnessEval = EndingResolver.Resolve(director.State);
                 Require(witnessEval.Ending == StoryEnding.Witness, "Expected Witness ending with 4 cards + Alibi contradiction");
                 Require(director.EndingView.IsVisible && director.EndingView.SlideCount == 2,
                     "EndingSlidesScreen should show 2 slides for Witness");

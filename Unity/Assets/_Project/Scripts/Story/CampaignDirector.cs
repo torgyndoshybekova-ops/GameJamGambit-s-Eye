@@ -33,6 +33,7 @@ namespace Horse.Gameplay.Story
     public sealed partial class CampaignDirector : MonoBehaviour
     {
         public const string DefaultSaveFileName = "gambit-campaign.json";
+        private const string FlagBriefingDone = "director_briefing_done";
         private const string FlagCutscenePrologue = "director_cutscene_prologue_done";
         private const string FlagCutsceneHeart = "director_cutscene_heart_done";
         private const string FlagNodeEnteredPrefix = "director_entered_";
@@ -86,6 +87,7 @@ namespace Horse.Gameplay.Story
         public AuctionScreen AuctionView => _auctionScreen;
         public AlibiScreen AlibiView => _alibiScreen;
         public EndingSlidesScreen EndingView => _endingSlidesScreen;
+        public CampaignTrialPanels TrialPanels => _trialPanels;
 
         private HeroSelectScreen _heroSelect;
         private StoryNodeScreen _storyScreen;
@@ -94,6 +96,7 @@ namespace Horse.Gameplay.Story
         private AlibiScreen _alibiScreen;
         private StoryRunScreen _fallbackRunScreen;
         private EndingSlidesScreen _endingSlidesScreen;
+        private CampaignTrialPanels _trialPanels;
 
         private HorseGame _horseGame;
         private string _savePath;
@@ -206,6 +209,7 @@ namespace Horse.Gameplay.Story
             _alibiScreen = GetOrAdd<AlibiScreen>();
             _fallbackRunScreen = GetOrAdd<StoryRunScreen>();
             _endingSlidesScreen = GetOrAdd<EndingSlidesScreen>();
+            _trialPanels = GetOrAdd<CampaignTrialPanels>();
 
             if (diceHeroD20Prefab != null)
                 _storyScreen.SetD20Prefab(diceHeroD20Prefab);
@@ -219,10 +223,10 @@ namespace Horse.Gameplay.Story
             _storyScreen.OnEndingReached += HandleEndingReached;
             _storyScreen.OnChapterCompleted += HandleChapterCompleted;
 
-            _auctionScreen.StateChanged += Save;
+            _auctionScreen.StateChanged += HandleMechanicStateChanged;
             _auctionScreen.Closed += HandleAuctionClosed;
 
-            _alibiScreen.StateChanged += Save;
+            _alibiScreen.StateChanged += HandleMechanicStateChanged;
             _alibiScreen.Closed += HandleAlibiClosed;
 
             _fallbackRunScreen.Finished += HandleBoardRunCompleted;
@@ -256,12 +260,12 @@ namespace Horse.Gameplay.Story
                 SyncCapturedSnapshot();
             }
 
-            if (!State.HasChosenCaptain)
+            bool afterPrologue = Manifest.IndexOfChapter(State.CurrentChapterId) > 0;
+            if (!State.HasChosenCaptain && (afterPrologue || State.HasFlag(FlagBriefingDone)))
             {
                 _heroSelect.Show(State);
                 return;
             }
-
             BeginOrResumeStory();
         }
 
@@ -297,6 +301,11 @@ namespace Horse.Gameplay.Story
             _heroSelect?.Hide();
             _dossierScreen?.Hide();
             _endingSlidesScreen?.Hide();
+            _trialPanels?.Hide();
+            _fallbackRunScreen?.Hide();
+            _eye?.Detach();
+            _finalEyeRunActive = false;
+            HideEyeDefeat();
             Save();
         }
 
@@ -352,18 +361,24 @@ namespace Horse.Gameplay.Story
             bool hasSavedChapter = !string.IsNullOrEmpty(State.CurrentChapterId)
                                 && Manifest.IndexOfChapter(State.CurrentChapterId) >= 0;
 
-            if (!hasSavedChapter && !State.HasFlag(FlagCutscenePrologue))
-            {
-                State.SetFlag(FlagCutscenePrologue, true);
-                Save();
-                PlayCutsceneOrContinue(GambitCutscene.Chapter.Prologue, OpenInitialChapter);
-                return;
-            }
-
-            if (hasSavedChapter)
+            if (State.HasFlag(FlagBriefingDone) && (!hasSavedChapter || State.CurrentChapterId == "prologue"))
+                BeginChapterOne();
+            else if (hasSavedChapter)
                 OpenChapterImmediate(State.CurrentChapterId, State.CurrentNodeId);
             else
                 OpenInitialChapter();
+        }
+
+        private void BeginChapterOne()
+        {
+            if (State.HasFlag(FlagCutscenePrologue))
+            {
+                OpenChapter("chapter1");
+                return;
+            }
+            State.SetFlag(FlagCutscenePrologue, true);
+            Save();
+            PlayCutsceneOrContinue(GambitCutscene.Chapter.Prologue, () => OpenChapter("chapter1"));
         }
 
         private void OpenInitialChapter()
@@ -387,9 +402,7 @@ namespace Horse.Gameplay.Story
                     n.OnEnter.Clear();
             }
 
-            string targetNode = !string.IsNullOrEmpty(startNodeId) && loaded.GetNode(startNodeId) != null
-                ? startNodeId
-                : loaded.EntryNodeId;
+            string targetNode = ResolveResumeNode(loaded, startNodeId);
 
             State.CurrentChapterId = loaded.ChapterId;
             State.CurrentNodeId = targetNode;
@@ -397,6 +410,26 @@ namespace Horse.Gameplay.Story
 
             OnChapterStarted?.Invoke(loaded);
             _storyScreen.OpenChapter(loaded, State, targetNode);
+        }
+
+        private static string ResolveResumeNode(StoryChapter chapter, string nodeId)
+        {
+            if (string.IsNullOrEmpty(nodeId)) return chapter.EntryNodeId;
+            if (chapter.GetNode(nodeId) != null) return nodeId;
+            string checkpoint = chapter.ChapterId switch
+            {
+                "chapter1" => "chapter1.algorithm",
+                "chapter2" => nodeId.StartsWith("auction.", StringComparison.Ordinal) ? "auction.lot.1" :
+                    nodeId == "chapter2.pact" || nodeId == "chapter2.pact_roll" || nodeId == "chapter2.auction" ?
+                        "chapter2.board" : "chapter2.closed",
+                "chapter3" => nodeId == "chapter3.possession" || nodeId == "chapter3.foreseen" ?
+                    "chapter3.voice" : "chapter3.testimony",
+                "chapter5" => "chapter5.rings",
+                "chapter6" => nodeId.StartsWith("chapter6.intent.", StringComparison.Ordinal) ? "chapter6.shared_consent" :
+                    nodeId.StartsWith("alibi.", StringComparison.Ordinal) ? "alibi.claim.1" : "chapter6.ending",
+                _ => chapter.EntryNodeId
+            };
+            return chapter.GetNode(checkpoint) != null ? checkpoint : chapter.EntryNodeId;
         }
 
         private void HandleCaptainConfirmed(HeroClass captain)
@@ -429,6 +462,12 @@ namespace Horse.Gameplay.Story
 
             if (_mechanicBusy) return;
 
+            if (view.Node.Id == "chapter3.testimony" || view.Node.Id == "chapter6.shared_consent")
+            {
+                OpenTrialPanel(view);
+                return;
+            }
+
             if (ShouldOpenAuctionScreen(view))
             {
                 OpenAuctionMechanic(view);
@@ -446,7 +485,9 @@ namespace Horse.Gameplay.Story
         private void HandleChoiceResolved(StoryChoiceResolution resolution)
         {
             ReconcileCaptureWard();
-            if (resolution != null && !string.IsNullOrEmpty(resolution.NextNodeId))
+            bool departingForRun = _storyScreen.CurrentView?.TriggersBoardRun == true
+                                   && !string.IsNullOrEmpty(resolution?.RequestedRunLevelId);
+            if (!departingForRun && resolution != null && !string.IsNullOrEmpty(resolution.NextNodeId))
                 State.CurrentNodeId = resolution.NextNodeId;
             Save();
         }
@@ -454,6 +495,15 @@ namespace Horse.Gameplay.Story
         private void HandleChapterCompleted(string chapterId)
         {
             if (IsAwaitingBoardRun || _mechanicBusy) return;
+
+            if (chapterId == "prologue")
+            {
+                State.SetFlag(FlagBriefingDone, true);
+                Save();
+                if (State.HasChosenCaptain) BeginChapterOne();
+                else _heroSelect.Show(State);
+                return;
+            }
 
             Save();
             CampaignChapterEntry next = Manifest.GetNextChapter(chapterId);
@@ -465,6 +515,30 @@ namespace Horse.Gameplay.Story
 
             EndingEvaluation resolved = EndingResolver.Resolve(State);
             ShowEndingSlides(resolved);
+        }
+
+        private void OpenTrialPanel(StoryNodeView view)
+        {
+            _mechanicBusy = true;
+            _pendingResumeChapterId = view.Chapter.ChapterId;
+            _pendingResumeNodeId = view.Node.NextNodeId;
+            _storyScreen.Hide();
+
+            if (view.Node.Id == "chapter3.testimony")
+            {
+                string json = testimonyCatalog ? testimonyCatalog.text : StoryCatalogLoader.LoadRawStoryJson("testimony");
+                _trialPanels.OpenTestimony(State, json, HandleMechanicStateChanged, CloseTrialPanel);
+            }
+            else
+            {
+                _trialPanels.OpenRitual(State, HandleMechanicStateChanged, CloseTrialPanel);
+            }
+        }
+
+        private void CloseTrialPanel()
+        {
+            _mechanicBusy = false;
+            ResumeAfterMechanic();
         }
 
         // ------------------------------------------------------------------ Аукцион (PR #7/#8 AuctionScreen + AuctionScreenContext)
@@ -736,7 +810,7 @@ namespace Horse.Gameplay.Story
 
             OnRunRecorded?.Invoke(summary);
 
-            if (showDossierAfterRun)
+            if (showDossierAfterRun && _pendingResumeChapterId == "chapter1")
             {
                 string chapterTitle = CurrentChapter != null ? CurrentChapter.Title : "Галерея предсказаний";
                 _dossierScreen.Show(summary, State, chapterTitle);
@@ -971,6 +1045,12 @@ namespace Horse.Gameplay.Story
 
         // ------------------------------------------------------------------ Защита Медальона и сохранение
 
+        private void HandleMechanicStateChanged()
+        {
+            ReconcileCaptureWard();
+            Save();
+        }
+
         private void ReconcileCaptureWard()
         {
             if (State == null) return;
@@ -982,7 +1062,10 @@ namespace Horse.Gameplay.Story
                     State.LiberateHero(hero.Class, 99);
                     State.SetFlag(AuctionRewards.ProtectionFlag, false);
                 }
-                _previouslyCaptured[idx] = State.IsCapturedByEye(hero.Class);
+                bool captured = State.IsCapturedByEye(hero.Class);
+                if (captured && !_previouslyCaptured[idx])
+                    _eye?.Speak(Horse.Gameplay.Story.Eye.EyeTrigger.HeroCaptured, State, State.CurrentChapterId, hero.Class);
+                _previouslyCaptured[idx] = captured;
             }
         }
 

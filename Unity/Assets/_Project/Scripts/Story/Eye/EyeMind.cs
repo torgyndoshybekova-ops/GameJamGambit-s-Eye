@@ -42,25 +42,37 @@ namespace Horse.Gameplay.Story.Eye
         public const string LensCrack = "lens_crack";
         public const string LensShattered = "lens_shattered";
         public const string BossWins = "boss_wins";
+        public const string RunWon = "run.win";
+        public const string RunLost = "run.lose";
+        public const string Unsure = "fork.unsure";
+        public const string LowEnergy = "energy.low";
+        public const string EnemyHit = "enemy.hit";
+        public const string HeroCaptured = "hero.captured";
+        public const string AuctionPredicted = "auction.predicted";
+        public const string AuctionLostToPlayer = "auction.lost_to_player";
+        public const string AlibiWrong = "alibi.wrong";
+        public const string AlibiContradiction = "alibi.contradiction";
 
         /// <summary>Все триггеры: проверка eye_lines.json и запасных реплик.</summary>
         public static readonly string[] All =
         {
             RunStart, Confidence, Read, ReadStreak, Fooled, Bluff, BluffStreak, RepeatMove,
             LowMadness, HighMadness, RunEnd, BossStart, LensCrack, LensShattered, BossWins,
+            Unsure, LowEnergy, EnemyHit, HeroCaptured, AuctionPredicted, AuctionLostToPlayer, AlibiWrong, AlibiContradiction,
         };
 
         /// <summary>Чем выше, тем важнее: реплика с меньшим приоритетом не перебивает видимую более важную.</summary>
         public static int Priority(string trigger) => trigger switch
         {
-            LensShattered or BossWins => 9,
+            LensShattered or BossWins or HeroCaptured => 9,
             BossStart or LensCrack => 8,
             BluffStreak or ReadStreak => 7,
             Bluff => 6,
             Read or Fooled => 5,
             RepeatMove => 4,
             LowMadness or HighMadness or RunStart => 3,
-            RunEnd => 2,
+            RunEnd or RunWon or RunLost => 2,
+            EnemyHit or LowEnergy => 5,
             _ => 1,
         };
     }
@@ -96,7 +108,7 @@ namespace Horse.Gameplay.Story.Eye
         public const int BluffsForFear = 2;
         /// <summary>Безумие капитана, ниже которого Глаз жалуется, что его не слышат.</summary>
         public const int LowMadness = 20;
-        public const int HighMadness = 60;
+        public const int HighMadness = 70;
         /// <summary>Повтор хода комментируется не чаще, чем раз в столько ходов.</summary>
         public const int RepeatCooldownMoves = 4;
 
@@ -153,7 +165,9 @@ namespace Horse.Gameplay.Story.Eye
             openPrediction = predictionShown;
             // Страх держится, пока игрок не даст себя прочитать.
             if (Mood != EyeMood.Afraid) Mood = EyeMood.Confident;
-            return new EyeBeat(Mood, Confidence, EyeTrigger.Confidence);
+            string trigger = Confidence >= 80 ? EyeTrigger.Confidence :
+                Confidence > 0 && Confidence <= 55 ? EyeTrigger.Unsure : null;
+            return new EyeBeat(Mood, Confidence, trigger);
         }
 
         /// <summary>Ход игрока приземлился. Возвращает новое настроение и триггер реплики.</summary>
@@ -191,12 +205,13 @@ namespace Horse.Gameplay.Story.Eye
                     if (BluffStreak >= BluffsForFear || FooledStreak >= FooledStreakForFear)
                     {
                         Mood = EyeMood.Afraid;
-                        trigger = EyeTrigger.BluffStreak;
+                        trigger = FooledStreak % FooledStreakForFear == 0
+                            ? EyeTrigger.BluffStreak : bluff ? EyeTrigger.Bluff : EyeTrigger.Fooled;
                     }
                     else if (bluff || FooledStreak >= 2)
                     {
                         Mood = EyeMood.Angry;
-                        trigger = EyeTrigger.Bluff;
+                        trigger = bluff ? EyeTrigger.Bluff : EyeTrigger.Fooled;
                     }
                     else
                     {
@@ -206,6 +221,7 @@ namespace Horse.Gameplay.Story.Eye
                     break;
 
                 default:
+                    ReadStreak = FooledStreak = BluffStreak = 0;
                     if (Mood == EyeMood.Triumphant || Mood == EyeMood.Cracked || Mood == EyeMood.Confident) Mood = EyeMood.Watching;
                     if (repeated && Moves - lastRepeatLineMove >= RepeatCooldownMoves)
                     {
@@ -229,11 +245,11 @@ namespace Horse.Gameplay.Story.Eye
         }
 
         /// <summary>Обычный забег закончился.</summary>
-        public EyeBeat EndRun()
+        public EyeBeat EndRun(bool? won = null)
         {
             Confidence = 0;
             if (Mood == EyeMood.Confident) Mood = EyeMood.Watching;
-            return new EyeBeat(Mood, 0, EyeTrigger.RunEnd);
+            return new EyeBeat(Mood, 0, won.HasValue ? (won.Value ? EyeTrigger.RunWon : EyeTrigger.RunLost) : EyeTrigger.RunEnd);
         }
 
         public static string MoodTitleRu(EyeMood mood) => mood switch

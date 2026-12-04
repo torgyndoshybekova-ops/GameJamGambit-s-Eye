@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Horse.Core;
 using Horse.Gameplay.Gambit;
 using Horse.Gameplay.Story.Eye;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Horse.Gameplay.Story.Editor
 {
@@ -27,6 +29,7 @@ namespace Horse.Gameplay.Story.Editor
             CheckLens();
             CheckLineBook();
             CheckDirectorOnRealSession();
+            CheckCampaignReactions();
             CheckFinalEyeRun(win: true);
             CheckFinalEyeRun(win: false);
 
@@ -53,9 +56,12 @@ namespace Horse.Gameplay.Story.Editor
             Require(new EyeMind().BeginRun(80, false).Trigger == EyeTrigger.HighMadness, "высокое безумие → high_madness");
             Require(new EyeMind().BeginRun(40, true).Trigger == EyeTrigger.BossStart, "финальный забег → boss_start");
 
-            EyeBeat before = mind.OnWindow(isMimic: true, confidencePercent: 64, predictionShown: false);
-            Require(before.Mood == EyeMood.Confident && before.Confidence == 64 && before.Trigger == EyeTrigger.Confidence,
-                "до хода Глаз объявляет уверенность 64%: " + before);
+            EyeBeat before = mind.OnWindow(isMimic: true, confidencePercent: 80, predictionShown: false);
+            Require(before.Mood == EyeMood.Confident && before.Confidence == 80 && before.Trigger == EyeTrigger.Confidence,
+                "80% triggers the confident line: " + before);
+            Require(mind.OnWindow(true, 55, false).Trigger == EyeTrigger.Unsure, "55% triggers fork.unsure");
+            Require(mind.OnWindow(true, 56, false).Trigger == null, "56% is above the unsure limit");
+            Require(mind.OnWindow(false, 0, false).Trigger == null, "No fork means no confidence line");
 
             EyeBeat read = mind.OnMove(MoveOutcome.Read, JumpDir.LongLeft);
             Require(read.Mood == EyeMood.Triumphant && read.Trigger == EyeTrigger.Read, "прочитал → торжество: " + read);
@@ -76,7 +82,10 @@ namespace Horse.Gameplay.Story.Editor
             Require(angry.Mood == EyeMood.Angry && angry.Trigger == EyeTrigger.Bluff, "блеф при уверенности 85% → злость: " + angry);
             bluffer.OnWindow(true, 90, false);
             EyeBeat afraid = bluffer.OnMove(MoveOutcome.Fooled, JumpDir.LongRight);
-            Require(afraid.Mood == EyeMood.Afraid && afraid.Trigger == EyeTrigger.BluffStreak, "серия блефов → боится: " + afraid);
+            Require(afraid.Mood == EyeMood.Afraid && afraid.Trigger == EyeTrigger.Bluff, "two bluffs provoke fear without a three-move line");
+            bluffer.OnWindow(true, 90, false);
+            Require(bluffer.OnMove(MoveOutcome.Fooled, JumpDir.LongLeft).Trigger == EyeTrigger.BluffStreak,
+                "three tricks trigger fooled.streak3");
             bluffer.OnWindow(true, 60, false);
             Require(bluffer.Mood == EyeMood.Afraid, "страх держится до следующего «прочитал»");
             bluffer.OnMove(MoveOutcome.Read, JumpDir.LongRight);
@@ -156,7 +165,7 @@ namespace Horse.Gameplay.Story.Editor
                 eye.Beat += (beat, line) =>
                 {
                     beats++;
-                    if (beat.Trigger == EyeTrigger.Confidence) confidence++;
+                    if (beat.Mood == EyeMood.Confident && beat.Confidence > 0) confidence++;
                     if (beat.Mood == EyeMood.Triumphant) reads++;
                     if (beat.Mood is EyeMood.Cracked or EyeMood.Angry or EyeMood.Afraid) fooled++;
                 };
@@ -176,6 +185,64 @@ namespace Horse.Gameplay.Story.Editor
             {
                 UnityEngine.Object.DestroyImmediate(host);
             }
+        }
+
+        static void CheckCampaignReactions()
+        {
+            var host = new GameObject("EyeReactionsCheck") { hideFlags = HideFlags.HideAndDontSave };
+            try
+            {
+                CampaignDirector director = NewDirector(host);
+                var state = new StoryState(2026) { Coins = 20 };
+                state.SelectCaptain(HeroClass.Bard);
+                director.StartCampaign(state, forceRestart: true);
+                var eye = director.EyeView;
+                var heard = new List<string>();
+                eye.Beat += (beat, line) => { if (!string.IsNullOrEmpty(line)) heard.Add(beat.Trigger); };
+
+                var run = new GameSession(2026, parameters: new GameParams { StartEnergy = 24 });
+                eye.Attach(run, state, "chapter1");
+                run.Start();
+                Require(heard.Contains(EyeTrigger.LowEnergy), "energy below 25% speaks");
+                run.SpendEnergy(1);
+                Require(heard.Contains(EyeTrigger.EnemyHit), "enemy energy damage speaks");
+                Require(heard.Count(t => t == EyeTrigger.LowEnergy) == 1, "low energy line does not repeat at every hit");
+                run.Quit();
+
+                director.OpenChapter("chapter2", "auction.lot.1");
+                director.AuctionView.SubmitBid();
+                Require(eye.CurrentTrigger == EyeTrigger.AuctionPredicted, "matching a bid triggers auction.predicted");
+                director.AuctionView.NextLot();
+                Canvas auction = host.GetComponentsInChildren<Canvas>(true).Single(c => c.name == "AuctionCanvas");
+                auction.GetComponentInChildren<InputField>().text = (director.AuctionView.CurrentRound.Prediction.Amount + 1).ToString();
+                director.AuctionView.SubmitBid();
+                Require(eye.CurrentTrigger == EyeTrigger.AuctionLostToPlayer, "winning a lot triggers auction.lost_to_player");
+                while (director.AuctionView.IsOpen) director.AuctionView.NextLot();
+
+                director.OpenChapter("chapter4", "chapter4.archive");
+                state.SetMadness(state.Captain, 99);
+                state.SetFlag(AuctionRewards.ProtectionFlag);
+                director.StoryScreen.SelectChoiceById("save");
+                Require(!heard.Contains(EyeTrigger.HeroCaptured), "a ward prevents a false capture announcement");
+                director.OpenChapter("chapter4", "chapter4.archive");
+                director.StoryScreen.SelectChoiceById("save");
+                Require(heard.Count(t => t == EyeTrigger.HeroCaptured) == 1 && !eye.CurrentLine.Contains("{hero}"),
+                    "real capture speaks once and names the captured hero");
+
+                state.SetFlag(CampaignDirector.FinalEyeWonFlag);
+                state.AddTestimony(new TestimonyCard { Id = "wrong", Title = "Wrong", ContradictsTag = "other" });
+                state.AddTestimony(new TestimonyCard { Id = "correct", Title = "Right", ContradictsTag = "first_descent" });
+                director.OpenChapter("chapter6", "alibi.claim.1");
+                director.AlibiView.Answer("missing");
+                Require(!heard.Contains(EyeTrigger.AlibiWrong), "unavailable cards do not trigger alibi.wrong");
+                director.AlibiView.Answer("wrong");
+                Require(eye.CurrentTrigger == EyeTrigger.AlibiWrong, "wrong card triggers alibi.wrong");
+                director.AlibiView.Answer("correct");
+                Require(eye.CurrentTrigger == EyeTrigger.AlibiContradiction, "proved contradiction speaks");
+                director.AlibiView.Answer("correct");
+                Require(heard.Count(t => t == EyeTrigger.AlibiContradiction) == 1, "a solved claim does not emit twice");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(host); }
         }
 
         // ------------------------------------------------------------------ Финальный забег Главы VI
@@ -203,9 +270,22 @@ namespace Horse.Gameplay.Story.Editor
 
                 if (win)
                 {
-                    // Бот ломает прогнозы, пока не разобьёт линзу (повторяем с новыми забегами, если энергия кончилась).
+                    run.Session.SpendEnergy(run.Session.Energy);
+                    Require(finished == false && !director.AlibiView.IsOpen && !director.EndingView.IsVisible,
+                        "Defeat waits for a decision");
+                    StoryScreenChecks.Click(host, "EyeDefeat", "Повторить бой");
+                    Require(director.IsFinalEyeRunActive && run.Session.IsRunning, "Retry starts a fresh run");
+
+                    var cracks = new List<int>();
+                    int shatters = 0;
+                    director.EyeView.Beat += (beat, _) =>
+                    {
+                        if (beat.Trigger == EyeTrigger.LensCrack) cracks.Add(director.EyeView.Lens.Cracks);
+                        if (beat.Trigger == EyeTrigger.LensShattered) shatters++;
+                    };
                     PlayMarks(run.Session, new System.Random(11), 1500, () => director.EyeView.Lens.IsShattered);
-                    Require(director.EyeView.Lens.IsShattered, "бот разбил линзу: трещин " + director.EyeView.Lens.Cracks);
+                    Require(cracks.SequenceEqual(new[] { 1, 2, 3, 4 }) && shatters == 1,
+                        "Five foiled forecasts break the lens: " + director.EyeView.Lens.Cracks);
                     Require(run.IsEndRequested, "разбитая линза завершает забег после приземления");
                     run.EndRun(immediate: true);
                     Require(finished == true, "финальный забег выигран");
@@ -219,7 +299,12 @@ namespace Horse.Gameplay.Story.Editor
                 {
                     run.EndRun(immediate: true);
                     Require(finished == false, "финальный забег проигран");
-                    Require(director.State.HasFlag(EndingResolver.EyeBossLostFlag), "флаг проигрыша сохранён");
+                    Require(!director.State.HasFlag(EndingResolver.EyeBossLostFlag) && !director.EndingView.IsVisible,
+                        "defeat has no permanent effect before accepting");
+                    StoryScreenChecks.Click(host, "EyeDefeat", "Принять");
+                    Require(director.State.HasFlag(EndingResolver.EyeBossLostFlag), "флаг проигрыша сохранён после принятия");
+                    if (!director.EndingView.IsVisible) director.StoryScreen.AdvanceLineOrContinue();
+                    if (!director.EndingView.IsVisible) director.StoryScreen.AdvanceLineOrContinue();
                     Require(director.EndingView.IsVisible && director.EndingView.CurrentEvaluation.Ending == StoryEnding.PerfectRoll,
                         "провал → финал «Идеальный бросок»");
                 }
@@ -307,6 +392,12 @@ namespace Horse.Gameplay.Story.Editor
                         run.EndRun(immediate: true);
                         continue;
                     }
+                    var activeCanvases = host.GetComponentsInChildren<Canvas>();
+                    if (activeCanvases.Any(c => c.name == "EyeDefeat"))
+                    {
+                        StoryScreenChecks.Click(host, "EyeDefeat", target == StoryEnding.PerfectRoll ? "Принять" : "Повторить бой");
+                        continue;
+                    }
                     if (director.DossierScreen.IsVisible) { director.DossierScreen.Continue(); continue; }
                     if (director.AuctionView.IsOpen)
                     {
@@ -320,6 +411,27 @@ namespace Horse.Gameplay.Story.Editor
                         AnswerAlibi(director, target == StoryEnding.Witness);
                         log.Append("  Алиби: противоречие ").Append(director.State.AlibiContradictionFound).Append('\n');
                         director.AlibiView.Close();
+                        continue;
+                    }
+                    if (director.TrialPanels != null && director.TrialPanels.IsOpen)
+                    {
+                        if (director.State.CurrentChapterId == "chapter3")
+                        {
+                            for (int h = 0; h < EndingResolver.MinWitnessCards; h++)
+                            {
+                                director.TrialPanels.SelectTestimony(h);
+                                director.TrialPanels.PublishTestimony();
+                            }
+                            log.Append("  зал свидетелей: открыто ").Append(director.State.SharedTestimonyCount).Append('\n');
+                            director.TrialPanels.Close();
+                        }
+                        else
+                        {
+                            for (int r = 0; r < 10 && !director.TrialPanels.CanClose; r++)
+                                director.TrialPanels.RollIntention(true);
+                            log.Append("  обряд семи намерений завершён\n");
+                            director.TrialPanels.Close();
+                        }
                         continue;
                     }
 
@@ -455,6 +567,7 @@ namespace Horse.Gameplay.Story.Editor
             if (d.DossierScreen.IsVisible) return "досье";
             if (d.AuctionView.IsOpen) return "аукцион";
             if (d.AlibiView.IsOpen) return "алиби";
+            if (d.TrialPanels != null && d.TrialPanels.IsOpen) return "панель " + d.State.CurrentNodeId;
             if (d.IsAwaitingBoardRun) return "ожидание забега";
             if (d.IsAwaitingCutscene) return "ожидание катсцены";
             StoryNodeScreen s = d.StoryScreen;
@@ -492,7 +605,11 @@ namespace Horse.Gameplay.Story.Editor
                     var marks = new List<LegalMove>();
                     foreach (LegalMove move in legal) if (move.HasMark) marks.Add(move);
                     var pool = marks.Count > 0 ? marks : new List<LegalMove>(legal);
-                    if (pool.Count > 0) session.TryMove(pool[random.Next(pool.Count)].Dir);
+                    if (pool.Count > 0)
+                    {
+                        int choice = session.OpenPrediction.HasValue ? pool.FindIndex(m => m.Dir != session.OpenPrediction) : -1;
+                        session.TryMove(pool[choice >= 0 ? choice : random.Next(pool.Count)].Dir);
+                    }
                 }
                 if (until != null && until()) return;
                 if (session.IsRunning) session.Tick(.12f);

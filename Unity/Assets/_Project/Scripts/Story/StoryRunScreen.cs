@@ -12,7 +12,7 @@ namespace Horse.Gameplay.Story
     /// </summary>
     public sealed class StoryRunScreen : MonoBehaviour
     {
-        const int GoalRow = 65;
+        internal const int GoalRow = 65;
         public event Action<RunSummary> Finished;
         /// <summary>Сессия создана, но ещё не запущена: EyeDirector подписывается здесь, чтобы поймать первое окно.</summary>
         public event Action<GameSession> SessionStarted;
@@ -34,8 +34,8 @@ namespace Horse.Gameplay.Story
         public void Open(StoryState state) => Open(state, null);
 
         /// <summary>
-        /// Финальный забег Главы VI: Глаз стартует с памятью кампании (перенос 100%), прогнозы не открываются,
-        /// у забега нет финишной строки (он кончается разбитой линзой или энергией), выйти с уликами нельзя.
+        /// Финальный забег Главы VI: скрытые прогнозы с учётом всей памяти кампании.
+        /// Забег завершается при разрушении линзы или поражении.
         /// </summary>
         public void OpenFinal(StoryState state, PlayerProfile eyeMemory) => Open(state, eyeMemory ?? new PlayerProfile());
 
@@ -76,6 +76,7 @@ namespace Horse.Gameplay.Story
             {
                 // The run ends once the last jump has landed, not in the middle of its animation.
                 if (board == null || !board.IsJumping) session.Quit();
+                else session.Tick(Time.unscaledDeltaTime);
             }
             else if (session.IsRunning)
             {
@@ -110,7 +111,7 @@ namespace Horse.Gameplay.Story
 
         void Move(JumpDir dir)
         {
-            if (session == null || !session.IsRunning) return;
+            if (session == null || !session.IsRunning || endRequested) return;
             bool legal = false;
             foreach (var move in session.GetLegalMoves()) legal |= move.Dir == dir;
             if (!legal) return;
@@ -128,6 +129,17 @@ namespace Horse.Gameplay.Story
             if (session == null || !session.IsRunning) return;
             if (immediate) session.Quit();
             else endRequested = true;
+        }
+
+        internal void Hide()
+        {
+            if (session != null)
+            {
+                session.OnGameOver -= Complete;
+                board?.Detach();
+                session = null;
+            }
+            if (canvas != null) canvas.gameObject.SetActive(false);
         }
 
         public bool IsFinalRun => finalRun;

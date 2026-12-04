@@ -150,6 +150,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Horse.Gameplay.Gambit.GambitCutscene
   chapter: 1
   surface: {fileID: 4800000, guid: 6061c79b1bdf41faa9a648c19dcba255, type: 3}
+  captionChapter: {fileID: 4900000, guid: 4df660f9d8bc4714188fb9b902544f44, type: 3}
   eyeModel: {fileID: 919132149155446097, guid: 4ab08a83b2333465096dabb4b12c9d8b, type: 3}
   heartModel: {fileID: 919132149155446097, guid: d4fd19479376744c6ab7b0b74178e147, type: 3}
   continueExpedition: 1

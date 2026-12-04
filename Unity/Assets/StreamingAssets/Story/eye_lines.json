@@ -1,0 +1,309 @@
+{
+  "formatVersion": 1,
+  "lines": [
+    {
+      "id": "run.start.01",
+      "trigger": "run.start",
+      "text": "Прошу, начинайте. Я приготовил знакомый путь.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "run.start.02",
+      "trigger": "run.start",
+      "text": "{hero}, вы обычно первым смотрите на пол.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "run.start.03",
+      "trigger": "run.start",
+      "text": "Я помню, кем вы входили в прошлый раз.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "run.start.boss.01",
+      "trigger": "run.start.boss",
+      "text": "Капитан, я сохранил для вас прежний бросок.",
+      "minChapter": 6,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "run.start.boss.02",
+      "trigger": "run.start.boss",
+      "text": "Пять ошибок? В прошлый раз хватило одной.",
+      "minChapter": 6,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "run.start.boss.03",
+      "trigger": "run.start.boss",
+      "text": "Прошу к линзе. Я уже выбрал вашу грань.",
+      "minChapter": 6,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "fork.confident.01",
+      "trigger": "fork.confident",
+      "text": "{percent}%. Рука у вас уже повернулась {dir}.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "fork.confident.02",
+      "trigger": "fork.confident",
+      "text": "Пожалуйста, {dir}. Именно там вы ищете опору.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "fork.confident.03",
+      "trigger": "fork.confident",
+      "text": "{hero}, {percent}% — я оставлю вам видимость выбора.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "fork.unsure.01",
+      "trigger": "fork.unsure",
+      "text": "{percent}%. Вы сегодня дольше держите паузу.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "fork.unsure.02",
+      "trigger": "fork.unsure",
+      "text": "Позвольте пересчитать. Вы редко так колеблетесь.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "fork.unsure.03",
+      "trigger": "fork.unsure",
+      "text": "Я вижу два пути. Вы ещё не выдали себя.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "read.01",
+      "trigger": "read",
+      "text": "Вы снова выбрали {dir}. Я знал.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "read.02",
+      "trigger": "read",
+      "text": "Благодарю. Вы всё-таки вернулись к знакомой грани.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "read.03",
+      "trigger": "read",
+      "text": "{hero}, я узнаю этот ход даже по звуку.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "read.streak3.01",
+      "trigger": "read.streak3",
+      "text": "Трижды подряд. Благодарю за ясность.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "fooled.01",
+      "trigger": "fooled",
+      "text": "Приму поправку. Вы выбрали сами.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "fooled.02",
+      "trigger": "fooled",
+      "text": "Понятно. Эту грань я вам не назначал.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "fooled.03",
+      "trigger": "fooled",
+      "text": "Простите. Я принял привычку за обещание.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "bluff.01",
+      "trigger": "bluff",
+      "text": "Я поставил {percent}%. Колебание было вашим ходом.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "fooled.streak3.01",
+      "trigger": "fooled.streak3",
+      "text": "Три ошибки подряд. Позвольте мне помолчать.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "repeat.pattern.01",
+      "trigger": "repeat.pattern",
+      "text": "Я записал этот порядок ещё до вашего прихода.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "energy.low.01",
+      "trigger": "energy.low",
+      "text": "Поберегите силы, {hero}. Я знаю, когда вы замедляетесь.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "enemy.hit.01",
+      "trigger": "enemy.hit",
+      "text": "Прошу осторожнее. Оно ждало именно на этой плите.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "run.win.01",
+      "trigger": "run.win",
+      "text": "Проходите. В этот раз дверь открыли вы.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "run.win.02",
+      "trigger": "run.win",
+      "text": "Путь окончен. Ваш последний ход я запомню.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "run.win.03",
+      "trigger": "run.win",
+      "text": "{hero}, здесь вы обычно оборачиваетесь.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "run.lose.01",
+      "trigger": "run.lose",
+      "text": "Можете отдохнуть. Я сохраню начало.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "run.lose.02",
+      "trigger": "run.lose",
+      "text": "Прошу не спешить. Я помню путь до этой плиты.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "run.lose.03",
+      "trigger": "run.lose",
+      "text": "Так и было записано. Следующая попытка готова.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "madness.high.01",
+      "trigger": "madness.high",
+      "text": "{hero}, берегите свой голос. Он скоро пригодится мне.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "hero.captured.01",
+      "trigger": "hero.captured",
+      "text": "Спасибо, {hero}. Дальше я отвечу вашим голосом.",
+      "minChapter": 0,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "boss.crack.01",
+      "trigger": "boss.crack",
+      "text": "Трещина {n}. Я всё ещё слышу, как вы думаете.",
+      "minChapter": 6,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "boss.shatter.01",
+      "trigger": "boss.shatter",
+      "text": "Пятый ход я не записал. Теперь говорите вы.",
+      "minChapter": 6,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "auction.predicted.01",
+      "trigger": "auction.predicted",
+      "text": "Благодарю. На эту сумму вы рассчитывали и прежде.",
+      "minChapter": 2,
+      "maxChapter": 2,
+      "weight": 1
+    },
+    {
+      "id": "auction.lost_to_player.01",
+      "trigger": "auction.lost_to_player",
+      "text": "Прошу, забирайте лот. Вы оценили его иначе.",
+      "minChapter": 2,
+      "maxChapter": 2,
+      "weight": 1
+    },
+    {
+      "id": "alibi.wrong.01",
+      "trigger": "alibi.wrong",
+      "text": "Вы взяли знакомую карту. Вопрос был о другом.",
+      "minChapter": 6,
+      "maxChapter": 6,
+      "weight": 1
+    },
+    {
+      "id": "alibi.contradiction.01",
+      "trigger": "alibi.contradiction",
+      "text": "Да. Эта деталь есть и в моей памяти.",
+      "minChapter": 6,
+      "maxChapter": 6,
+      "weight": 1
+    }
+  ]
+}
