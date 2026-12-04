@@ -6,10 +6,12 @@ namespace Horse.Gameplay.Story
 {
     public static class MechanicsUi
     {
-        public static RectTransform Frame(Transform parent, string name, out Canvas canvas)
+        /// <param name="plain">True for in-game HUDs: nothing built in this canvas gets the menu skin.</param>
+        public static RectTransform Frame(Transform parent, string name, out Canvas canvas, bool plain = false)
         {
             StoryUiStyle.EnsureEventSystem();
             canvas = StoryUiStyle.CreateOverlayCanvas(parent, name, 150);
+            if (plain) StoryUiStyle.MarkPlain(canvas.transform);
             Image background = StoryUiStyle.CreatePanel(canvas.transform, "Background", StoryUiStyle.BackdropDim, true);
             StoryUiStyle.Stretch(background.rectTransform);
             Image frame = StoryUiStyle.CreatePanel(background.transform, "Frame", StoryUiStyle.CardBg, true);

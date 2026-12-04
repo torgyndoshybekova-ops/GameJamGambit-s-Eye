@@ -1,23 +1,17 @@
-# UI textures for Gambit's Eye, made from code only (no photos, no third-party art). Companion of gen_gambit_paint.py.
-#   UiFrame.png  128x128 RGBA, 9-slice border 22: bronze bevelled rim, corner studs and an inner shadow over a
-#                transparent centre. Laid over dark panels and buttons so they read as carved, framed slabs.
-#   UiGrain.png  256x256 RGBA, tileable: faint light scratches, chips and dark pits. Tiled over dark panels.
-#   UiPlate.png  128x128 RGB, 9-slice border 24: light brushed metal with a raised bevel, an engraved inner line
-#                and corner rivets. Multiplied by the colour of gold / ice / violet buttons, bars and badges.
+# UI textures for Gambit's Eye in a Skyrim-like menu style, made from code only (no photos, no third-party art).
+# Companion of gen_gambit_paint.py.
+#   UiSmoke.png  256x256 RGB: dark-smoke card: soft clouds, brighter middle, edges falling off (vignette).
+#                Multiplied by the panel colour, stretched over the whole panel.
+#   UiFrame.png  128x128 RGBA, 9-slice border 24: thin double line in pale silver with angular corner knots and
+#                a soft inner shadow over a transparent centre. White, so the panel's border colour can tint it.
+#   UiGrain.png  256x256 RGBA, tileable: very faint dust, scratches and soot over the smoke.
+#   UiSheen.png  64x64 RGB: vertical sheen (lit top edge, darker bottom) for light accent fills and badges.
 # usage: python gen_gambit_ui.py <output folder>
 import math, os, random, sys
 from PIL import Image, ImageDraw, ImageFilter
 
 OUT = sys.argv[1]
 os.makedirs(OUT, exist_ok=True)
-
-BRONZE_LIGHT = (232, 196, 120)
-BRONZE_MID = (168, 124, 62)
-BRONZE_DARK = (74, 50, 24)
-
-
-def lerp(a, b, t):
-    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(len(a)))
 
 
 def tile_noise(size, cells, seed):
@@ -33,108 +27,85 @@ def tile_noise(size, cells, seed):
     return big.crop((size, size, size * 2, size * 2))
 
 
-def frame(size=128, border=22):
-    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+def smoke(size=256):
+    clouds = tile_noise(size, 4, 11).load()
+    wisps = tile_noise(size, 12, 23).load()
+    img = Image.new('RGB', (size, size))
     px = img.load()
-    rim = 6  # outer bevel width
     for y in range(size):
         for x in range(size):
-            d = min(x, y, size - 1 - x, size - 1 - y)  # distance to the nearest edge
-            if d == 0:
-                px[x, y] = (12, 8, 4, 235)  # dark outer line
-            elif d <= rim:
-                # Lit from the top left: top/left faces bright, bottom/right faces dark
-                lit = (x == d or y == d) and not (size - 1 - x == d or size - 1 - y == d)
-                t = (d - 1) / (rim - 1)
-                ridge = 1 - abs(t - .45) * 1.6  # brightest a little inside the rim
-                base = lerp(BRONZE_MID, BRONZE_LIGHT, max(0, ridge)) if lit else lerp(BRONZE_DARK, BRONZE_MID, max(0, ridge) * .7)
-                px[x, y] = base + (255,)
-            elif d == rim + 1:
-                px[x, y] = (20, 13, 6, 200)  # dark inner line
-            elif d < border + 6:
-                # Inner shadow fading into the slab
-                a = int(120 * (1 - (d - rim - 2) / (border + 4 - rim)) ** 2)
-                px[x, y] = (0, 0, 0, max(0, a))
+            u, v = x / (size - 1) * 2 - 1, y / (size - 1) * 2 - 1
+            vignette = 1 - .42 * min(1, (abs(u) ** 3 + abs(v) ** 3))      # squarish falloff to the edges
+            top = .04 * (1 - (y / size))                                   # a little lighter towards the top
+            c = vignette + top + (clouds[x, y] - 128) / 128 * .07 + (wisps[x, y] - 128) / 128 * .03
+            c = max(0., min(1., c))
+            px[x, y] = (int(c * 255), int(c * 252), int(c * 246))
+    return img
+
+
+def frame(size=128, border=24):
+    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            d = min(x, y, size - 1 - x, size - 1 - y)
+            if d < border:
+                a = int(80 * (1 - d / border) ** 2)  # inner shadow towards the rim
+                px[x, y] = (0, 0, 0, a)
     draw = ImageDraw.Draw(img)
-    # Corner studs: small bronze diamonds sitting on the rim
-    for cx, cy in ((10, 10), (size - 11, 10), (10, size - 11), (size - 11, size - 11)):
-        r = 5
-        draw.polygon([(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)], fill=BRONZE_DARK + (255,))
+    line = (236, 230, 214, 235)
+    faint = (236, 230, 214, 110)
+    o, i = 3, 7  # outer and inner line insets
+    draw.rectangle((o, o, size - 1 - o, size - 1 - o), outline=line, width=1)
+    draw.rectangle((i, i, size - 1 - i, size - 1 - i), outline=faint, width=1)
+    # Angular corner knots: a short heavy bracket hugging the corner and a small diamond on the inner line
+    for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        cx = o if sx > 0 else size - 1 - o
+        cy = o if sy > 0 else size - 1 - o
+        draw.line([(cx, cy), (cx + sx * 14, cy)], fill=line, width=3)
+        draw.line([(cx, cy), (cx, cy + sy * 14)], fill=line, width=3)
+        dx, dy = cx + sx * (i - o + 4), cy + sy * (i - o + 4)
         r = 3
-        draw.polygon([(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)], fill=BRONZE_LIGHT + (255,))
-        img.putpixel((cx - 1, cy - 1), (255, 240, 200, 255))
+        draw.polygon([(dx, dy - r), (dx + r, dy), (dx, dy + r), (dx - r, dy)], fill=line)
+        # a cut notch so the bracket reads as a carved Nordic corner, not a plain box
+        draw.line([(cx + sx * 16, cy + sy * 2), (cx + sx * 20, cy + sy * 2)], fill=faint, width=1)
+        draw.line([(cx + sx * 2, cy + sy * 16), (cx + sx * 2, cy + sy * 20)], fill=faint, width=1)
     return img
 
 
 def grain(size=256):
     rnd = random.Random(2412)
-    mottle = tile_noise(size, 8, 77)
-    fine = tile_noise(size, 64, 91)
+    fine = tile_noise(size, 64, 91).load()
     img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
     px = img.load()
-    m, f = mottle.load(), fine.load()
     for y in range(size):
         for x in range(size):
-            v = (m[x, y] - 128) * .3 + (f[x, y] - 128) * .7  # -128..128, mostly fine grain
-            if v > 0:
-                px[x, y] = (236, 222, 196, int(min(255, v * .26)))   # pale dust on the high spots
-            else:
-                px[x, y] = (0, 0, 0, int(min(255, -v * .34)))       # soot in the low spots
+            v = fine[x, y] - 128
+            px[x, y] = (232, 226, 210, int(v * .16)) if v > 0 else (0, 0, 0, int(-v * .22))
     draw = ImageDraw.Draw(img)
-
-    def wrapped_line(points, fill, width):
-        for dx in (-size, 0, size):
-            for dy in (-size, 0, size):
-                draw.line([(x + dx, y + dy) for x, y in points], fill=fill, width=width)
-
-    for _ in range(46):  # scratches
+    for _ in range(30):  # hairline scratches, wrapped so the tile stays seamless
         x, y = rnd.uniform(0, size), rnd.uniform(0, size)
-        a, length = rnd.uniform(0, math.pi), rnd.uniform(8, 34)
-        pts = [(x, y)]
-        for _ in range(3):
-            a += rnd.uniform(-.25, .25)
-            x, y = x + math.cos(a) * length / 3, y + math.sin(a) * length / 3
-            pts.append((x, y))
-        wrapped_line(pts, (240, 230, 210, rnd.randint(22, 48)), 1)
-    for _ in range(140):  # pits
-        x, y = rnd.randrange(size), rnd.randrange(size)
-        r = rnd.choice((1, 1, 1, 2))
-        for dx in (-size, 0, size):
-            for dy in (-size, 0, size):
-                draw.ellipse((x + dx - r, y + dy - r, x + dx + r, y + dy + r), fill=(0, 0, 0, rnd.randint(50, 110)))
+        a, length = rnd.uniform(0, math.pi), rnd.uniform(10, 30)
+        pts = [(x, y), (x + math.cos(a) * length, y + math.sin(a) * length)]
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size):
+                draw.line([(p[0] + ox, p[1] + oy) for p in pts], fill=(240, 234, 220, rnd.randint(14, 30)), width=1)
     return img
 
 
-def plate(size=128, border=24):
-    rnd = random.Random(515)
+def sheen(size=64):
     img = Image.new('RGB', (size, size))
     px = img.load()
-    streak = [rnd.uniform(-1, 1) for _ in range(size)]
-    streak = [sum(streak[(y + k) % size] for k in range(-2, 3)) / 5 for y in range(size)]  # soft horizontal brushing
     for y in range(size):
+        t = y / (size - 1)
+        c = 1.0 if y == 0 else .97 - .22 * t  # lit top edge, darker towards the bottom
         for x in range(size):
-            d = min(x, y, size - 1 - x, size - 1 - y)
-            v = .86 + streak[y] * .05 + rnd.uniform(-.025, .025)
-            if d == 0:
-                v = .28
-            elif d <= 4:
-                lit = (x == d or y == d) and not (size - 1 - x == d or size - 1 - y == d)
-                v = 1.0 if lit else .52
-            elif d == 9:
-                v = .58  # engraved line
-            elif d == 10:
-                v = 1.0  # its lit lower lip
-            v = max(0., min(1., v))
-            c = int(v * 255)
-            px[x, y] = (c, int(c * .985), int(c * .955))
-    draw = ImageDraw.Draw(img)
-    for cx, cy in ((15, 15), (size - 16, 15), (15, size - 16), (size - 16, size - 16)):
-        draw.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), fill=(120, 116, 110))
-        draw.ellipse((cx - 2, cy - 2, cx + 1, cy + 1), fill=(255, 252, 244))
-    return img.filter(ImageFilter.SMOOTH)
+            px[x, y] = (int(c * 255),) * 3
+    return img
 
 
+smoke().filter(ImageFilter.GaussianBlur(1)).save(os.path.join(OUT, 'UiSmoke.png'))
 frame().save(os.path.join(OUT, 'UiFrame.png'))
 grain().save(os.path.join(OUT, 'UiGrain.png'))
-plate().save(os.path.join(OUT, 'UiPlate.png'))
-print('UiFrame.png UiGrain.png UiPlate.png ->', OUT)
+sheen().save(os.path.join(OUT, 'UiSheen.png'))
+print('UiSmoke.png UiFrame.png UiGrain.png UiSheen.png ->', OUT)

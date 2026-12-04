@@ -220,7 +220,8 @@ namespace Horse.Gameplay.Story
         void Build()
         {
             if (canvas != null) return;
-            RectTransform frameRect = MechanicsUi.Frame(transform, "StoryBoard", out canvas);
+            // Gameplay HUD: no menu skin over the board
+            RectTransform frameRect = MechanicsUi.Frame(transform, "StoryBoard", out canvas, plain: true);
             frame = frameRect.GetComponent<Image>();
             background = frameRect.parent.GetComponent<Image>();
             status = MechanicsUi.Label(frameRect, "", .03f, .85f, .94f, .12f, 20);
