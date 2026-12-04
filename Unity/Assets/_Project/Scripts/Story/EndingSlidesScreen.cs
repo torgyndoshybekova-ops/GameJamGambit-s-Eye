@@ -31,6 +31,8 @@ namespace Horse.Gameplay.Story
 
         private Image _cardBorder;
         private Text _titleText;
+        private Text _verdictText;
+        private float _reveal = 1f;
         private Text _subtitleText;
         private Text _counterText;
         private Image _slideImage;
@@ -50,6 +52,10 @@ namespace Horse.Gameplay.Story
         private void Update()
         {
             if (!IsVisible) return;
+            _reveal = Mathf.Min(1f, _reveal + Mathf.Min(Time.unscaledDeltaTime, .05f) / .8f);
+            float eased = 1f - (1f - _reveal) * (1f - _reveal);
+            _slideBodyText.color = NordPalette.WithAlpha(StoryUiStyle.IvoryText, eased);
+            _verdictText.transform.localScale = Vector3.one * (1f + .08f * (1f - eased));
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
 
@@ -91,6 +97,9 @@ namespace Horse.Gameplay.Story
             CurrentSlideIndex = 0;
             _canvas.gameObject.SetActive(true);
             RefreshSlide();
+            // The ending happens to the Eye itself: it calms and watches, shatters, is caged by the seven rings, or wins.
+            Backdrop()?.PlayEnding(EyeEndingFor(evaluation.Ending));
+            StoryAmbience.SetDialogue(true);
         }
 
         public void NextOrFinish()
@@ -133,7 +142,26 @@ namespace Horse.Gameplay.Story
 
         public void Hide()
         {
+            if (_canvas != null && _canvas.gameObject.activeSelf)
+            {
+                Backdrop()?.PlayEnding(Horse.Gameplay.Descent.EyeEnding.None);
+                StoryAmbience.SetDialogue(false);
+            }
             if (_canvas != null) _canvas.gameObject.SetActive(false);
+        }
+
+        private static Horse.Gameplay.Descent.DungeonDescentBackdrop Backdrop() =>
+            Application.isPlaying ? FindFirstObjectByType<Horse.Gameplay.Descent.DungeonDescentBackdrop>() : null;
+
+        public static Horse.Gameplay.Descent.EyeEnding EyeEndingFor(StoryEnding ending)
+        {
+            switch (ending)
+            {
+                case StoryEnding.Witness: return Horse.Gameplay.Descent.EyeEnding.Watch;
+                case StoryEnding.FreeFall: return Horse.Gameplay.Descent.EyeEnding.Shatter;
+                case StoryEnding.PerfectRoll: return Horse.Gameplay.Descent.EyeEnding.Triumph;
+                default: return Horse.Gameplay.Descent.EyeEnding.Cage;
+            }
         }
 
         private void RefreshSlide()
@@ -146,29 +174,46 @@ namespace Horse.Gameplay.Story
 
             Color accent = EndingAccent(CurrentEvaluation.Ending);
             _cardBorder.color = accent;
-            _titleText.text = "ФИНАЛ: «" + CurrentEvaluation.TitleRu.ToUpperInvariant() + "»";
-            _titleText.color = accent;
+            _verdictText.text = Verdict(CurrentEvaluation.Ending);
+            _verdictText.color = accent;
+            _titleText.text = "Финал «" + CurrentEvaluation.TitleRu + "»";
             _subtitleText.text = CurrentEvaluation.SubtitleRu;
-            _counterText.text = "Слайд " + (idx + 1) + " / " + _slides.Count;
+            _counterText.text = (idx + 1) + " из " + _slides.Count;
 
+            // The illustration stays loaded for the save and the checks; the ending itself plays on the Eye in the shaft.
             _slideImage.sprite = StoryCatalogLoader.LoadEndingSlideSprite(slide.ImagePath, CurrentEvaluation.Ending);
             _slideImage.preserveAspect = true;
             _slideBodyText.text = slide.Text;
+            _reveal = 0f;
 
             _verdictStatsText.gameObject.SetActive(isLast);
             if (isLast)
             {
-                string alibiStr = CurrentEvaluation.AlibiContradictionFound ? "Алиби вскрыто ✓" : "Алиби не вскрыто";
+                string alibiStr = CurrentEvaluation.AlibiContradictionFound ? "Алиби вскрыто" : "Алиби не вскрыто";
                 _verdictStatsText.text =
-                    "Свидетель: " + CurrentEvaluation.SharedTestimonyCards + "/4 карт   •   " +
-                    alibiStr + "   •   Улики: " + CurrentEvaluation.ClueCount +
-                    "   •   Сплочённость: " + CurrentEvaluation.TeamUnity + "%" +
-                    "   •   Ср. безумие: " + CurrentEvaluation.AverageMadness + "%";
+                    "Свидетель " + CurrentEvaluation.SharedTestimonyCards + " из 4, " +
+                    alibiStr.ToLowerInvariant() + ", улик " + CurrentEvaluation.ClueCount +
+                    ", сплочённость " + CurrentEvaluation.TeamUnity + "%" +
+                    ", среднее безумие " + CurrentEvaluation.AverageMadness + "%";
             }
 
             _prevBtn.gameObject.SetActive(idx > 0);
             _restartBtn.gameObject.SetActive(isLast);
-            _nextBtnLabel.text = isLast ? "ЗАВЕРШИТЬ КАМПАНИЮ" : "ДАЛЕЕ →";
+            _nextBtnLabel.text = isLast ? "Завершить кампанию" : "Дальше";
+        }
+
+        /// <summary>Who won. Two endings beat the Eye, two are its victory (the Seventh Turn repeats the old seal).</summary>
+        public static bool IsVictory(StoryEnding ending) => ending == StoryEnding.Witness || ending == StoryEnding.FreeFall;
+
+        public static string Verdict(StoryEnding ending)
+        {
+            switch (ending)
+            {
+                case StoryEnding.Witness: return "Победа. Глаз больше не решает за вас";
+                case StoryEnding.FreeFall: return "Победа, но дорогой ценой";
+                case StoryEnding.PerfectRoll: return "Поражение. Глаз победил";
+                default: return "Поражение. Петля замкнулась снова";
+            }
         }
 
         private static Color EndingAccent(StoryEnding ending)
@@ -190,66 +235,65 @@ namespace Horse.Gameplay.Story
             _canvas = StoryUiStyle.CreateOverlayCanvas(transform, "EndingSlidesCanvas", canvasSortingOrder);
             RectTransform root = _canvas.GetComponent<RectTransform>();
 
-            Image dim = StoryUiStyle.CreatePanel(root, "Backdrop", new Color(0.01f, 0.018f, 0.05f, 0.94f), raycast: true);
+            // A light veil: the ending plays on the Eye in the shaft behind the text.
+            Image dim = StoryUiStyle.CreatePanel(root, "Backdrop", new Color(0.01f, 0.018f, 0.05f, 0.3f), raycast: true);
             StoryUiStyle.Stretch(dim.rectTransform);
 
-            Image frame = StoryUiStyle.CreatePanel(root, "EndingFrame", StoryUiStyle.CardBg);
-            StoryUiStyle.SetAnchors(frame.rectTransform, 0.05f, 0.04f, 0.95f, 0.96f);
-            StoryUiStyle.AddBorder(frame, StoryUiStyle.DividerGold, 2f);
+            _verdictText = StoryUiStyle.CreateText(root, "Verdict", "", 40, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter);
+            StoryUiStyle.SetAnchors(_verdictText.rectTransform, 0.05f, 0.84f, 0.95f, 0.95f);
+            Shade(_verdictText);
+            _titleText = StoryUiStyle.CreateText(root, "Title", "", 20, StoryUiStyle.IvoryText, TextAnchor.MiddleCenter, FontStyle.Bold);
+            StoryUiStyle.SetAnchors(_titleText.rectTransform, 0.05f, 0.78f, 0.95f, 0.84f);
+            Shade(_titleText);
+            _subtitleText = StoryUiStyle.CreateText(root, "Sub", "", 15, StoryUiStyle.MutedText, TextAnchor.MiddleCenter);
+            StoryUiStyle.SetAnchors(_subtitleText.rectTransform, 0.05f, 0.74f, 0.95f, 0.78f);
+            Shade(_subtitleText);
 
-            _cardBorder = StoryUiStyle.CreatePanel(frame.transform, "TopAccent", StoryUiStyle.PrimaryAccent);
-            StoryUiStyle.SetAnchors(_cardBorder.rectTransform, 0f, 0.988f, 1f, 1f);
-
-            // Заголовок финала
-            Image topBar = StoryUiStyle.CreatePanel(frame.transform, "Header", StoryUiStyle.TopBarBg);
-            StoryUiStyle.SetAnchors(topBar.rectTransform, 0f, 0.88f, 1f, 0.988f);
-
-            _titleText = StoryUiStyle.CreateText(topBar.transform, "Title", "", 26, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_titleText.rectTransform, 0.025f, 0.32f, 0.78f, 0.96f);
-
-            _subtitleText = StoryUiStyle.CreateText(topBar.transform, "Sub", "", 14, StoryUiStyle.MutedText, TextAnchor.MiddleLeft);
-            StoryUiStyle.SetAnchors(_subtitleText.rectTransform, 0.025f, 0.05f, 0.78f, 0.38f);
-
-            _counterText = StoryUiStyle.CreateText(topBar.transform, "Counter", "Слайд 1 / 2", 15, StoryUiStyle.IvoryText, TextAnchor.MiddleRight, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_counterText.rectTransform, 0.78f, 0.12f, 0.975f, 0.88f);
-
-            // Иллюстрация из Art/Story/*.png
-            Image artFrame = StoryUiStyle.CreatePanel(frame.transform, "SlideArtFrame", new Color(0.015f, 0.022f, 0.06f, 0.98f));
-            StoryUiStyle.SetAnchors(artFrame.rectTransform, 0.03f, 0.33f, 0.97f, 0.86f);
-            StoryUiStyle.AddBorder(artFrame, StoryUiStyle.DividerGold, 1.4f);
-
-            RectTransform imgRt = StoryUiStyle.CreateRect("SlideImage", artFrame.transform);
-            StoryUiStyle.Stretch(imgRt, 8f, 8f);
+            // Иллюстрация из Art/Story/*.png: загружается, но не показывается (финал играет Глаз в шахте)
+            RectTransform imgRt = StoryUiStyle.CreateRect("SlideImage", root);
+            StoryUiStyle.SetAnchors(imgRt, 0f, 0f, 0f, 0f);
             _slideImage = imgRt.gameObject.AddComponent<Image>();
             _slideImage.preserveAspect = true;
             _slideImage.raycastTarget = false;
+            _slideImage.enabled = false;
 
-            // Текст эпилога
-            Image captionBox = StoryUiStyle.CreatePanel(frame.transform, "CaptionBox", StoryUiStyle.CardInnerBg);
-            StoryUiStyle.SetAnchors(captionBox.rectTransform, 0.03f, 0.14f, 0.97f, 0.31f);
-            StoryUiStyle.AddBorder(captionBox, new Color(0.32f, 0.38f, 0.56f, 0.5f), 1.1f);
+            // Epilogue text: one band along the bottom, like the dialogue.
+            Image frame = StoryUiStyle.CreatePanel(root, "EndingFrame", NordPalette.WithAlpha(StoryUiStyle.CardBg, .94f));
+            StoryUiStyle.SetAnchors(frame.rectTransform, 0.05f, 0.04f, 0.95f, 0.36f);
+            StoryUiStyle.AddBorder(frame, StoryUiStyle.DividerGold, 2f);
+            _cardBorder = StoryUiStyle.FrameOf(frame) ?? frame;
 
-            _slideBodyText = StoryUiStyle.CreateText(captionBox.transform, "Caption", "", 20, StoryUiStyle.IvoryText, TextAnchor.MiddleCenter);
-            StoryUiStyle.Stretch(_slideBodyText.rectTransform, 20f, 10f);
+            _slideBodyText = StoryUiStyle.CreateText(frame.transform, "Caption", "", 21, StoryUiStyle.IvoryText, TextAnchor.MiddleLeft);
+            StoryUiStyle.SetAnchors(_slideBodyText.rectTransform, 0.03f, 0.36f, 0.88f, 0.94f);
+            _slideBodyText.lineSpacing = 1.1f;
+            _counterText = StoryUiStyle.CreateText(frame.transform, "Counter", "", 14, StoryUiStyle.MutedText, TextAnchor.UpperRight);
+            StoryUiStyle.SetAnchors(_counterText.rectTransform, 0.88f, 0.7f, 0.98f, 0.94f);
 
-            _verdictStatsText = StoryUiStyle.CreateText(frame.transform, "VerdictStats", "", 13, StoryUiStyle.MintAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_verdictStatsText.rectTransform, 0.03f, 0.095f, 0.97f, 0.138f);
+            _verdictStatsText = StoryUiStyle.CreateText(frame.transform, "VerdictStats", "", 13, StoryUiStyle.MintAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
+            StoryUiStyle.SetAnchors(_verdictStatsText.rectTransform, 0.03f, 0.24f, 0.97f, 0.36f);
 
             // Навигация
-            _prevBtn = StoryUiStyle.CreateButton(frame.transform, "BtnPrev", "← НАЗАД", 15,
+            _prevBtn = StoryUiStyle.CreateButton(frame.transform, "BtnPrev", "Назад", 15,
                 StoryUiStyle.ButtonBg, StoryUiStyle.IvoryText, StoryUiStyle.DividerGold,
                 PreviousSlide, out _, out _);
-            StoryUiStyle.SetAnchors(_prevBtn.GetComponent<RectTransform>(), 0.03f, 0.022f, 0.22f, 0.09f);
+            StoryUiStyle.SetAnchors(_prevBtn.GetComponent<RectTransform>(), 0.03f, 0.05f, 0.2f, 0.21f);
 
-            _restartBtn = StoryUiStyle.CreateButton(frame.transform, "BtnRestart", "НОВЫЙ ВИТОК", 15,
+            _restartBtn = StoryUiStyle.CreateButton(frame.transform, "BtnRestart", "Новый виток", 15,
                 StoryUiStyle.ButtonBg, StoryUiStyle.AmberAccent, StoryUiStyle.AmberAccent,
                 RequestRestart, out _, out _);
-            StoryUiStyle.SetAnchors(_restartBtn.GetComponent<RectTransform>(), 0.24f, 0.022f, 0.46f, 0.09f);
+            StoryUiStyle.SetAnchors(_restartBtn.GetComponent<RectTransform>(), 0.22f, 0.05f, 0.42f, 0.21f);
 
-            _nextBtn = StoryUiStyle.CreateButton(frame.transform, "BtnNext", "ДАЛЕЕ →", 17,
+            _nextBtn = StoryUiStyle.CreateButton(frame.transform, "BtnNext", "Дальше", 17,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
                 NextOrFinish, out _, out _nextBtnLabel);
-            StoryUiStyle.SetAnchors(_nextBtn.GetComponent<RectTransform>(), 0.56f, 0.022f, 0.97f, 0.09f);
+            StoryUiStyle.SetAnchors(_nextBtn.GetComponent<RectTransform>(), 0.7f, 0.05f, 0.97f, 0.21f);
+        }
+
+        private static void Shade(Text t)
+        {
+            var shade = t.gameObject.AddComponent<Shadow>();
+            shade.effectColor = new Color(0f, 0f, 0f, .85f);
+            shade.effectDistance = new Vector2(1.5f, -1.5f);
         }
     }
 }

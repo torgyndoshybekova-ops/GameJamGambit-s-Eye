@@ -2,7 +2,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\build-windows.ps1                  # next patch: 0.9.0 -> 0.9.1
 #   powershell -ExecutionPolicy Bypass -File Tools\build-windows.ps1 -Version 1.0.0   # explicit number
-#   ... -IfChanged    skip when nothing but the version changed since the last build
+#   ... -IfChanged    skip when nothing in Unity\ or Core\ but the version changed since the last build
 #   ... -Smoke        start the built game headless for 25 s and fail on exceptions
 #
 # Needs Unity 6000.3.28f1 with Windows Build Support (Mono) and Unity Hub (it hands out the license).
@@ -32,7 +32,8 @@ if ((Test-Path (Join-Path $project "Temp\UnityLockfile")) -and (Get-Process Unit
 $head = (git -C $repo rev-parse HEAD).Trim()
 if ($IfChanged -and (Test-Path $marker)) {
     $lastVersion, $last = (Get-Content $marker -Raw).Trim() -split '\s+'
-    git -C $repo diff --quiet $last $head -- . ":(exclude)$settings"
+    # Only the game counts: Unity project and Core package, not docs, tools or the version line itself
+    git -C $repo diff --quiet $last $head -- Unity Core ":(exclude)$settings"
     if ($LASTEXITCODE -eq 0) { Write-Host "NOTHING NEW since v$lastVersion ($($last.Substring(0, 7)))"; exit 0 }
 }
 

@@ -83,8 +83,8 @@ namespace Horse.Gameplay.Story
             int totalForks = snapshot.ReadCount + snapshot.FooledCount;
 
             _chapterSubText.text = string.IsNullOrEmpty(chapterTitle)
-                ? (string.IsNullOrEmpty(snapshot.LevelId) ? "ОТЧЁТ ПОСЛЕ ЗАБЕГА" : "ГЛАВА / УРОВЕНЬ " + snapshot.LevelId)
-                : chapterTitle.ToUpperInvariant();
+                ? (string.IsNullOrEmpty(snapshot.LevelId) ? "Отчёт после забега" : "Уровень " + snapshot.LevelId)
+                : chapterTitle;
 
             // Главная фраза «Досье Алгоритма»
             LastHeadline = "Глаз угадал тебя на " + guessed + "%";
@@ -93,12 +93,12 @@ namespace Horse.Gameplay.Story
                 ? StoryUiStyle.DangerAccent
                 : (guessed >= 45 ? StoryUiStyle.AmberAccent : StoryUiStyle.MintAccent);
 
-            _styleVerdictText.text = "СТИЛЬ: " + snapshot.StyleTitleRu.ToUpperInvariant() + "  —  " + snapshot.StyleDescriptionRu;
+            _styleVerdictText.text = "Ваш стиль: " + snapshot.StyleTitleRu + ". " + snapshot.StyleDescriptionRu;
 
             _metricGuessedVal.text = totalForks > 0 ? guessed + "%" : "—";
             _metricGuessedVal.color = _headlineText.color;
             _metricGuessedSub.text = totalForks > 0
-                ? ("Прочитан: " + snapshot.ReadCount + " / Обманул: " + snapshot.FooledCount)
+                ? ("Прочитан " + snapshot.ReadCount + ", обманул " + snapshot.FooledCount)
                 : "Развилок Глаза не было";
 
             _metricBluffsVal.text = snapshot.BluffCount.ToString();
@@ -106,47 +106,47 @@ namespace Horse.Gameplay.Story
 
             _metricStreakVal.text = snapshot.BestFooledStreak.ToString();
             _metricScoreVal.text = snapshot.Score.ToString();
-            _metricScoreSub.text = "Дистанция: " + snapshot.Distance + " р.";
+            _metricScoreSub.text = "Пройдено рядов: " + snapshot.Distance;
 
             // Прямой механический расчёт влияния Алгоритма на броски D20 в следующей сюжетной сцене
             int guessedMod = D20Roll.AlgorithmGuessedModifier(guessed, true);
             int bluffMod = D20Roll.AlgorithmBluffModifier(snapshot.BluffCount, true);
             int algoTotal = guessedMod + bluffMod;
 
-            _algoEffectTitle.text = "МЕХАНИКА «АЛГОРИТМ» → МОДИФИКАТОР СЛЕДУЮЩИХ БРОСКОВ D20: " + FormatSigned(algoTotal);
+            _algoEffectTitle.text = "Алгоритм меняет следующие броски D20 на " + FormatSigned(algoTotal);
             _algoEffectTitle.color = algoTotal > 0 ? StoryUiStyle.MintAccent : (algoTotal < 0 ? StoryUiStyle.DangerAccent : StoryUiStyle.PrimaryAccent);
 
             string captainNote = string.Empty;
             if (state != null)
             {
                 if (state.Captain == HeroClass.Wizard && guessedMod < 0)
-                    captainNote = "\n• Пассивка капитана-Волшебника («Поправка формулы»): ослабит штраф Алгоритма ещё на +1.";
+                    captainNote = "\nКапитан-Волшебник («Поправка формулы») ослабит штраф Алгоритма ещё на 1.";
                 else if (state.Captain == HeroClass.Sorcerer && snapshot.BluffCount >= 1)
-                    captainNote = "\n• Пассивка капитана-Чародея («Срыв прогноза»): даст дополнительный +1 за блефы.";
+                    captainNote = "\nКапитан-Чародей («Срыв прогноза») даст ещё +1 за блефы.";
             }
 
             _algoEffectBody.text =
-                "• Точность прогноза Глаза (" + guessed + "%): " + FormatSigned(guessedMod) + " к D20" +
-                "\n• Блефы против высокой уверенности (" + snapshot.BluffCount + "): " + FormatSigned(bluffMod) + " к D20" +
+                "Точность прогноза Глаза (" + guessed + "%): " + FormatSigned(guessedMod) + " к D20" +
+                "\nБлефы против высокой уверенности (" + snapshot.BluffCount + "): " + FormatSigned(bluffMod) + " к D20" +
                 captainNote;
 
             // Нижняя строка состояния партии (7 героев, Свидетель, Алиби, Аукцион)
             if (state != null)
             {
-                string alibiState = state.AlibiContradictionFound ? "Алиби: ПРОТИВОРЕЧИЕ НАЙДЕНО" : "Алиби: проверка не завершена";
+                string alibiState = state.AlibiContradictionFound ? "Алиби: противоречие найдено" : "Алиби: проверка не завершена";
                 _partySummaryHeader.text =
-                    "ПАРТИЯ  •  Капитан: " + HeroCatalog.NameRu(state.Captain) +
-                    "   |   Свидетель: " + state.SharedTestimonyCount + "/4 карт" +
+                    "Капитан " + HeroCatalog.NameRu(state.Captain) +
+                    ", Свидетель " + state.SharedTestimonyCount + " из 4" +
                     "   |   " + alibiState +
-                    "   |   Сплочённость: " + state.TeamUnity + "%" +
-                    "   |   Монеты: " + state.Coins;
+                    ", сплочённость " + state.TeamUnity + "%" +
+                    ", монет " + state.Coins;
 
                 for (int i = 0; i < HeroCatalog.Count; i++)
                 {
                     HeroClass hc = (HeroClass)i;
                     int mad = state.GetMadness(hc);
                     bool cap = state.IsCapturedByEye(hc);
-                    _heroMadnessLabels[i].text = HeroCatalog.NameRu(hc) + "\n" + (cap ? "ЗАХВАТ" : mad + "%");
+                    _heroMadnessLabels[i].text = HeroCatalog.NameRu(hc) + "\n" + (cap ? "во власти Глаза" : mad + "%");
                     _heroMadnessLabels[i].color = cap ? StoryUiStyle.DangerAccent : StoryUiStyle.IvoryText;
                     _heroMadnessFills[i].color = StoryUiStyle.MadnessColor(mad);
                     _heroMadnessFills[i].rectTransform.anchorMax = new Vector2(Mathf.Clamp01(mad / 100f), 1f);
@@ -154,7 +154,7 @@ namespace Horse.Gameplay.Story
             }
             else
             {
-                _partySummaryHeader.text = "СОСТОЯНИЕ ПАРТИИ (передайте StoryState для отображения безумия 7 героев)";
+                _partySummaryHeader.text = "Безумие отряда появится после начала кампании";
                 for (int i = 0; i < HeroCatalog.Count; i++)
                 {
                     _heroMadnessLabels[i].text = HeroCatalog.NameRu((HeroClass)i) + "\n0%";
@@ -201,7 +201,7 @@ namespace Horse.Gameplay.Story
             Image top = StoryUiStyle.CreatePanel(card.transform, "TopHeader", StoryUiStyle.TopBarBg);
             StoryUiStyle.SetAnchors(top.rectTransform, 0f, 0.87f, 1f, 1f);
 
-            Text title = StoryUiStyle.CreateText(top.transform, "Title", "ДОСЬЕ АЛГОРИТМА", 26, StoryUiStyle.EyeViolet, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Text title = StoryUiStyle.CreateText(top.transform, "Title", "Досье Алгоритма", 26, StoryUiStyle.EyeViolet, TextAnchor.MiddleCenter, FontStyle.Bold);
             StoryUiStyle.SetAnchors(title.rectTransform, 0.1f, 0.36f, 0.9f, 0.94f);
 
             _chapterSubText = StoryUiStyle.CreateText(top.transform, "Sub", "", 13, StoryUiStyle.MutedText, TextAnchor.MiddleCenter);
@@ -222,12 +222,12 @@ namespace Horse.Gameplay.Story
             RectTransform metricsRow = StoryUiStyle.CreateRect("MetricsRow", card.transform);
             StoryUiStyle.SetAnchors(metricsRow, 0.03f, 0.51f, 0.97f, 0.67f);
 
-            _metricGuessedVal = BuildMetricTile(metricsRow, 0, "УГАДАНО ГЛАЗОМ", out _metricGuessedSub);
-            _metricBluffsVal = BuildMetricTile(metricsRow, 1, "БЛЕФЫ ПРОТИВ ГЛАЗА", out Text bluffsSub);
+            _metricGuessedVal = BuildMetricTile(metricsRow, 0, "Угадано Глазом", out _metricGuessedSub);
+            _metricBluffsVal = BuildMetricTile(metricsRow, 1, "Блефы против Глаза", out Text bluffsSub);
             bluffsSub.text = "Срыв прогноза ≥70%";
-            _metricStreakVal = BuildMetricTile(metricsRow, 2, "ЛУЧШАЯ СЕРИЯ", out Text streakSub);
+            _metricStreakVal = BuildMetricTile(metricsRow, 2, "Лучшая серия", out Text streakSub);
             streakSub.text = "Обманул подряд";
-            _metricScoreVal = BuildMetricTile(metricsRow, 3, "СЧЁТ ЗАБЕГА", out _metricScoreSub);
+            _metricScoreVal = BuildMetricTile(metricsRow, 3, "Счёт забега", out _metricScoreSub);
 
             // Блок механики «Алгоритм → D20»
             Image algoBox = StoryUiStyle.CreatePanel(card.transform, "AlgoImpactBox", NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, 0.45f), 0.94f));
@@ -265,12 +265,12 @@ namespace Horse.Gameplay.Story
             }
 
             // Нижние кнопки действий
-            _continueBtn = StoryUiStyle.CreateButton(card.transform, "BtnContinue", "ПРОДОЛЖИТЬ КАМПАНИЮ", 18,
+            _continueBtn = StoryUiStyle.CreateButton(card.transform, "BtnContinue", "Продолжить кампанию", 18,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
                 Continue, out _, out _);
             StoryUiStyle.SetAnchors(_continueBtn.GetComponent<RectTransform>(), 0.30f, 0.03f, 0.70f, 0.115f);
 
-            _retryBtn = StoryUiStyle.CreateButton(card.transform, "BtnRetry", "ПЕРЕИГРАТЬ ЗАБЕГ", 14,
+            _retryBtn = StoryUiStyle.CreateButton(card.transform, "BtnRetry", "Переиграть забег", 14,
                 StoryUiStyle.ButtonBg, StoryUiStyle.IvoryText, StoryUiStyle.DividerGold,
                 RetryRun, out _, out _);
             StoryUiStyle.SetAnchors(_retryBtn.GetComponent<RectTransform>(), 0.73f, 0.035f, 0.97f, 0.11f);

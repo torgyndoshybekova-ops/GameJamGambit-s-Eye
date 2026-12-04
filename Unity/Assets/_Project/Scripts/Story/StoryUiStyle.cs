@@ -14,22 +14,26 @@ namespace Horse.Gameplay.Story
     public static class StoryUiStyle
     {
         // Northern palette (NordPalette, after the public "skyrim" palettes on color-hex.com): soot and night panels,
-        // snow text, one pale straw gold; ember, ice and dried blood only where a state has to read.
+        // snow text, brass gold frames. One light for everything: the Eye's ember fire glows up from below every
+        // card and a cold frost line runs along the top. Accents are the saturated steps of the same palette:
+        // gold (primary), frost (Свидетель), fire (Аукцион, the Eye), crimson (danger), arcane violet (Алгоритм).
         public static readonly Color BackdropDim = NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, .1f), 0.86f);
-        public static readonly Color CardBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.Slate, .34f), 0.95f);
-        public static readonly Color CardInnerBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.Slate, .22f), 0.94f);
-        public static readonly Color TopBarBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.Slate, .2f), 0.90f);
+        public static readonly Color CardBg = NordPalette.WithAlpha(NordPalette.Step(Color.Lerp(NordPalette.Slate, NordPalette.MarkarthLeather, .3f), .36f), 0.95f);
+        public static readonly Color CardInnerBg = NordPalette.WithAlpha(NordPalette.Step(Color.Lerp(NordPalette.Slate, NordPalette.SolitudeChar, .35f), .24f), 0.94f);
+        public static readonly Color TopBarBg = NordPalette.WithAlpha(NordPalette.Step(Color.Lerp(NordPalette.Slate, NordPalette.WindhelmBlue, .4f), .24f), 0.90f);
         public static readonly Color ButtonBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthLeather, .5f), 0.97f);
+        public static readonly Color ButtonPrimaryBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthBronze, .42f), 0.98f);
         public static readonly Color ButtonHoverBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthBronze, .45f), 0.98f);
         public static readonly Color ButtonDisabledBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, .3f), 0.72f);
-        public static readonly Color PrimaryAccent = NordPalette.WhiterunStraw;                                  // бледное золото
-        public static readonly Color MintAccent = NordPalette.WinterholdIce;                                     // лёд
-        public static readonly Color AmberAccent = NordPalette.Step(NordPalette.MarkarthEmber, 1.25f);           // угли Аукциона
-        public static readonly Color DangerAccent = NordPalette.Danger;                                          // запёкшаяся кровь
-        public static readonly Color EyeViolet = NordPalette.WindhelmMist;                                       // сиреневый пепел Алгоритма
+        public static readonly Color PrimaryAccent = new(.96f, .80f, .42f);                                      // золото
+        public static readonly Color MintAccent = new(.48f, .80f, .86f);                                         // морозная бирюза
+        public static readonly Color AmberAccent = new(1f, .55f, .2f);                                           // огонь Глаза и Аукциона
+        public static readonly Color DangerAccent = new(.86f, .26f, .22f);                                       // багрянец
+        public static readonly Color EyeViolet = new(.67f, .53f, .95f);                                          // чародейский фиолет Алгоритма
+        public static readonly Color FrameBrass = Color.Lerp(NordPalette.WhiterunStraw, NordPalette.MarkarthEmber, .35f); // латунь рамок
         public static readonly Color IvoryText = NordPalette.WinterholdSnow;
         public static readonly Color MutedText = NordPalette.WithAlpha(NordPalette.WinterholdFrost, 0.88f);
-        public static readonly Color DividerGold = NordPalette.WithAlpha(NordPalette.MarkarthBronze, 0.55f);
+        public static readonly Color DividerGold = NordPalette.WithAlpha(FrameBrass, 0.6f);
         public static readonly Color DarkInk = NordPalette.Step(NordPalette.DawnstarNight, .4f);
 
         private static Font _cachedFont, _cachedBold, _cachedTitle;
@@ -156,20 +160,97 @@ namespace Horse.Gameplay.Story
             }
         }
 
-        public static Image CreatePanel(Transform parent, string name, Color color, bool raycast = false)
+        // Menu frame from Art/Scripts/gen_gambit_ui.py (Resources/GambitUi): one thin line, nothing else.
+        static Sprite _frameSprite;
+        static bool _uiSpritesTried;
+
+        static Sprite LoadSprite(string path, float border)
+        {
+            var tex = Resources.Load<Texture2D>(path);
+            return tex ? Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(border, border, border, border)) : null;
+        }
+
+        /// <summary>Thin single line (9-sliced), tinted by the border colour. Only the outer panel of a window has it.</summary>
+        public static Sprite FrameSprite
+        {
+            get
+            {
+                if (!_uiSpritesTried) { _uiSpritesTried = true; _frameSprite = LoadSprite("GambitUi/UiFrame", 8); }
+                return _frameSprite;
+            }
+        }
+
+        // Full-screen dims, hairlines and glows never get a frame.
+        static readonly string[] FlatLayers = { "Backdrop", "Background", "Overlay", "Shade", "Dim", "Veil", "Glow", "Accent", "Divider", "Hairline" };
+
+        // Gameplay HUDs (the board run) stay clean: no smoke, grain or frames under anything built inside them.
+        static readonly System.Collections.Generic.HashSet<Transform> PlainRoots = new();
+
+        /// <summary>Everything created under <paramref name="root"/> keeps flat colours: use it for in-game HUDs.</summary>
+        public static void MarkPlain(Transform root)
+        {
+            if (root) PlainRoots.Add(root);
+        }
+
+        static bool IsPlain(Transform t)
+        {
+            if (PlainRoots.Count == 0) return false;
+            PlainRoots.RemoveWhere(r => !r);
+            for (; t; t = t.parent)
+                if (PlainRoots.Contains(t)) return true;
+            return false;
+        }
+
+        static float Luminance(Color c) => c.r * .3f + c.g * .59f + c.b * .11f;
+
+        public static Image CreatePanel(Transform parent, string name, Color color, bool raycast = false) =>
+            CreatePanel(parent, name, color, raycast, frame: true);
+
+        static Image CreatePanel(Transform parent, string name, Color color, bool raycast, bool frame)
         {
             var rt = CreateRect(name, parent);
             var img = rt.gameObject.AddComponent<Image>();
             img.color = color;
             img.raycastTarget = raycast;
-            // Cards, bars and buttons are stone slabs; dims, dividers and fills stay flat.
-            if ((color == CardBg || color == CardInnerBg || color == TopBarBg || color == ButtonBg) && PanelSprite)
-            {
-                img.sprite = PanelSprite;
-                img.type = Image.Type.Sliced;
-                img.color = new Color(color.r * 1.15f, color.g * 1.15f, color.b * 1.15f, color.a);
-            }
+            if (frame) ApplySkin(img, name);
             return img;
+        }
+
+        /// <summary>
+        /// Flat panels in solid colours: no gradients, glows, grain or nested boxes. Only the outermost dark panel of a
+        /// window gets one thin brass line; everything inside it is separated by colour and space, not by borders.
+        /// </summary>
+        static void ApplySkin(Image img, string name)
+        {
+            Color color = img.color;
+            if (color.a < .8f || color == Color.white || IsPlain(img.transform) || Luminance(color) > .4f) return;
+            foreach (string flat in FlatLayers)
+                if (name.IndexOf(flat, StringComparison.OrdinalIgnoreCase) >= 0) return;
+            if (name.IndexOf("Track", StringComparison.OrdinalIgnoreCase) >= 0) return;
+            for (Transform up = img.transform.parent; up; up = up.parent)
+                if (up.Find("Frame")) return;
+            Overlay(img, "Frame", FrameSprite, Image.Type.Sliced, NordPalette.WithAlpha(FrameBrass, .7f));
+        }
+
+        static void Overlay(Image host, string name, Sprite sprite, Image.Type type, Color tint)
+        {
+            if (!sprite) return;
+            var rt = CreateRect(name, host.transform);
+            Stretch(rt);
+            rt.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            var overlay = rt.gameObject.AddComponent<Image>();
+            overlay.sprite = sprite;
+            overlay.type = type;
+            overlay.color = tint;
+            overlay.raycastTarget = false;
+        }
+
+        /// <summary>The skin's line frame on a panel, if it has one.</summary>
+        public static Image FrameOf(Graphic panel)
+        {
+            Transform t = panel ? panel.transform.Find("Frame") : null;
+            return t ? t.GetComponent<Image>() : null;
         }
 
         public static Outline AddBorder(Graphic target, Color color, float thickness = 1.5f)
@@ -179,10 +260,39 @@ namespace Horse.Gameplay.Story
             // with a border become fully opaque. Deliberately see-through panels (alpha below .85) are left alone.
             if (target is Image slab && slab.color.a >= .85f && slab.color.a < 1f)
                 slab.color = NordPalette.WithAlpha(slab.color, 1f);
-            var outline = target.gameObject.AddComponent<Outline>();
+            // The outer window shows its border through the line frame and needs no outline at all.
+            Image frameLine = FrameOf(target);
+            var outline = target.gameObject.AddComponent<AccentOutline>();
             outline.effectColor = color;
-            outline.effectDistance = new Vector2(thickness, -thickness);
+            outline.effectDistance = new Vector2(1f, -1f);
+            if (frameLine)
+            {
+                frameLine.color = NordPalette.WithAlpha(color, Mathf.Max(.7f, color.a));
+                outline.enabled = false;
+            }
             return outline;
+        }
+
+        /// <summary>
+        /// A border that only shows when it means something: a neutral brass or grey line (the default "box around
+        /// everything") is not drawn, an accent colour (selected, locked, a secret word's state) is.
+        /// </summary>
+        public sealed class AccentOutline : Outline
+        {
+            public override void ModifyMesh(VertexHelper vh)
+            {
+                if (IsNeutral(effectColor)) return;
+                base.ModifyMesh(vh);
+            }
+
+            static bool IsNeutral(Color c)
+            {
+                if (c.a < .5f) return true;
+                float max = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), min = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
+                bool grey = max - min < .12f;
+                bool brass = Mathf.Abs(c.r - FrameBrass.r) < .06f && Mathf.Abs(c.g - FrameBrass.g) < .06f && Mathf.Abs(c.b - FrameBrass.b) < .06f;
+                return grey || brass;
+            }
         }
 
         public static Text CreateText(Transform parent, string name, string content, int fontSize, Color color,
@@ -204,20 +314,26 @@ namespace Horse.Gameplay.Story
         public static Button CreateButton(Transform parent, string name, string caption, int fontSize,
             Color bgColor, Color textColor, Color borderColor, Action onClick, out Image bgImage, out Text label)
         {
-            bgImage = CreatePanel(parent, name, bgColor, raycast: true);
-            AddBorder(bgImage, borderColor, 1.5f);
+            // A light-coloured (primary) button is not a bright slab: a dark button with its caption in the accent
+            // colour. Buttons have no frame or glow; they read by their fill and lighten on hover.
+            bool primary = Luminance(bgColor) > .4f && !IsPlain(parent);
+            bgImage = CreatePanel(parent, name, primary ? ButtonPrimaryBg : bgColor, raycast: true, frame: false);
+            if (!primary) AddBorder(bgImage, borderColor, 1.5f);
 
             var btn = bgImage.gameObject.AddComponent<Button>();
             btn.targetGraphic = bgImage;
             ColorBlock colors = btn.colors;
             colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
+            colors.highlightedColor = new Color(1.6f, 1.5f, 1.35f, 1f); // dark fills need a strong lift to read as hover
             colors.pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f);
             colors.disabledColor = new Color(0.55f, 0.55f, 0.60f, 0.72f);
+            colors.fadeDuration = .08f;
             btn.colors = colors;
             if (onClick != null) btn.onClick.AddListener(() => onClick());
+            bgImage.gameObject.AddComponent<UiPress>();
 
-            label = CreateText(bgImage.transform, "Label", caption, fontSize, textColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+            label = CreateText(bgImage.transform, "Label", caption, fontSize, primary ? bgColor : textColor,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
             Stretch(label.rectTransform, 12f, 6f);
             return btn;
         }
