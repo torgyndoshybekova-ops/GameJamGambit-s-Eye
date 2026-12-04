@@ -54,7 +54,7 @@ namespace Horse.Gameplay.Story
         {
             if (_eye == null || session == null) return;
             string chapterId = CurrentChapter != null ? CurrentChapter.ChapterId : State.CurrentChapterId;
-            _eye.Attach(session, State, chapterId, boss: _finalEyeRunActive);
+            _eye.Attach(session, State, chapterId, boss: _finalEyeRunActive, worldEye: _fallbackRunScreen.EyeFor(session));
         }
 
         /// <summary>
@@ -94,6 +94,9 @@ namespace Horse.Gameplay.Story
             _fallbackRunScreen.SetChapterName("ГЛАВА VI · ПОСЛЕДНИЙ БРОСОК");
             _fallbackRunScreen.OpenFinal(State, _eye.Memory.Profile.Clone());
         }
+
+        /// <summary>Автопроход: нажать «Принять» на экране «Линза выдержала».</summary>
+        internal void AcceptEyeDefeatForWalk() => AcceptEyeDefeat();
 
         private void ShowEyeDefeat()
         {
