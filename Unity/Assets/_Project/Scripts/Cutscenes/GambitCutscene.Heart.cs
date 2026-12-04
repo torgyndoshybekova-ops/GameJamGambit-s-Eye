@@ -27,8 +27,20 @@ namespace Horse.Gameplay.Gambit
         readonly List<Mesh> baked = new();
         readonly List<(Material material, Color glow)> warmed = new();
         Material[] stones, warmStones;
-        Material mortar, trim, iron, bronzeTrim, flameOuter, flameInner, rune, dustMote;
+        Material mortar, trim, iron, bronzeTrim, flameOuter, flameInner, rune, dustMote, cloth, gold;
         System.Random random;
+
+        // Painted stone: the baked stone is drawn with the shaft's hand-painted stone shader instead of flat colour.
+        readonly Dictionary<Material, Material> paintOf = new();
+        readonly List<(Material paint, Color tint, bool warm)> painted = new();
+        readonly HashSet<Material> paintable = new();
+        Shader paintShader;
+
+        // The vision's moving light: runes on the ring, threads from each of the seven to the seal, pillars of light.
+        readonly List<Renderer> ringRunes = new();
+        readonly List<Renderer>[] threads = new List<Renderer>[7];
+        readonly Transform[] pillars = new Transform[7];
+        MaterialPropertyBlock glowBlock;
 
         void HeartPalette()
         {
@@ -54,6 +66,14 @@ namespace Horse.Gameplay.Gambit
             flameInner = stage.Surface("#ffe08a", 2.2f);
             rune = stage.Surface("#93d7d9", .7f);
             dustMote = stage.Surface("#e8d9b8", .9f);
+            cloth = stage.Surface("#6b2420");
+            gold = stage.Surface("#d6a24e", .35f, .6f);
+            foreach (Material m in stones) paintable.Add(m);
+            foreach (Material m in warmStones) paintable.Add(m);
+            paintable.Add(mortar);
+            paintable.Add(trim);
+            paintable.Add(cloth);
+            glowBlock = new MaterialPropertyBlock();
         }
 
         // ------------------------------------------------------------------ the chamber
@@ -91,17 +111,65 @@ namespace Horse.Gameplay.Gambit
         {
             var stoneRoot = GambitStage.Group(parent, "Vision stone", Vector3.zero);
             var torches = new List<Vector3> { new(-4.6f, 2.3f, 3.05f), new(-2.2f, 2.3f, 3.05f), new(2.2f, 2.3f, 3.05f), new(4.6f, 2.3f, 3.05f) };
-            Flagstones(stoneRoot, -6f, 6f, -5.5f, 3.3f, 0f, 1.1f);
+            Flagstones(stoneRoot, -6.6f, 6.6f, -5.5f, 3.3f, 0f, 1.1f);
             AshlarWall(stoneRoot, -6.5f, 6.5f, 3.3f, 0f, 3.4f, torches);
             KeyFrieze(stoneRoot, -6.5f, 6.5f, 3.45f, 3.26f, .1f);
             Box(stoneRoot, "Cornice", new Vector3(0, 4.2f, 3.2f), new Vector3(13f, .2f, .4f), trim);
 
-            // A ring of runes on the floor where the seven stood.
+            // Side walls close the room, so the vision is a chamber and not a slab in the void.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var wall = GambitStage.Group(stoneRoot, "Side wall", new Vector3(side * 6.5f, 0f, -1.1f));
+                wall.localRotation = Quaternion.Euler(0f, side < 0 ? -90f : 90f, 0f);
+                AshlarWall(wall, -4.6f, 4.6f, 0f, 0f, 3.4f, null);
+                KeyFrieze(wall, -4.6f, 4.6f, 3.45f, -.04f, .1f);
+                Box(wall, "Cornice", new Vector3(0, 4.2f, -.1f), new Vector3(9.2f, .2f, .4f), trim);
+                Box(stoneRoot, "Corner pillar", new Vector3(side * 6.35f, 2.1f, 3.15f), new Vector3(.6f, 4.2f, .6f), trim);
+            }
+            // Two tapestries with the Eye between the torches.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var at = new Vector3(side * 3.4f, 0f, 3.15f);
+                Box(stoneRoot, "Tapestry rod", at + new Vector3(0, 3.12f, -.05f), new Vector3(1.2f, .06f, .06f), iron);
+                Box(stoneRoot, "Tapestry", at + new Vector3(0, 2.2f, 0f), new Vector3(.95f, 1.8f, .03f), cloth);
+                Box(stoneRoot, "Tapestry border", at + new Vector3(0, 2.2f, -.02f), new Vector3(.82f, 1.66f, .01f), gold);
+                Box(stoneRoot, "Tapestry field", at + new Vector3(0, 2.2f, -.03f), new Vector3(.74f, 1.58f, .01f), cloth);
+                Box(stoneRoot, "Woven eye", at + new Vector3(0, 2.35f, -.045f), new Vector3(.34f, .34f, .01f), gold)
+                    .localRotation = Quaternion.Euler(0, 0, 45f);
+                Box(stoneRoot, "Woven slit", at + new Vector3(0, 2.35f, -.055f), new Vector3(.06f, .3f, .01f), mortar);
+                for (int k = 0; k < 7; k++)
+                    Box(stoneRoot, "Fringe", at + new Vector3(-.39f + k * .13f, 1.24f, -.01f), new Vector3(.05f, .14f, .02f), gold);
+            }
+
+            // A ring of runes on the floor where the seven stood; a wave of light runs round it.
             for (int i = 0; i < 42; i++)
             {
                 float a = i * 2f * Mathf.PI / 42f;
-                Box(stoneRoot, "Floor rune", new Vector3(3.6f * Mathf.Sin(a), .01f, -2.7f * Mathf.Cos(a)),
-                    new Vector3(.16f, .03f, .07f), rune).localRotation = Quaternion.Euler(0, a * Mathf.Rad2Deg, 0);
+                var glyph = Box(memoryLights(parent), "Floor rune", new Vector3(3.6f * Mathf.Sin(a), .01f, -2.7f * Mathf.Cos(a)),
+                    new Vector3(.16f, .03f, .07f), rune);
+                glyph.localRotation = Quaternion.Euler(0, a * Mathf.Rad2Deg, 0);
+                ringRunes.Add(glyph.GetComponent<Renderer>());
+            }
+            // A thread of light from each of the seven to the seal, and a pillar of light over each of them.
+            var seal = new Vector3(0f, .015f, .75f);
+            for (int i = 0; i < 7; i++)
+            {
+                float angle = i * 2f * Mathf.PI / 7f;
+                var from = new Vector3(3f * Mathf.Sin(angle), .015f, -2.2f * Mathf.Cos(angle));
+                Vector3 dir = seal - from;
+                dir.y = 0f;
+                float length = Mathf.Max(.1f, dir.magnitude - 1.5f);
+                dir.Normalize();
+                threads[i] = new List<Renderer>();
+                const int pieces = 10;
+                for (int k = 0; k < pieces; k++)
+                {
+                    var piece = Box(memoryLights(parent), "Thread", from + dir * (.45f + length * (k + .5f) / pieces),
+                        new Vector3(.05f, .02f, length / pieces * .7f), rune);
+                    piece.localRotation = Quaternion.LookRotation(dir);
+                    threads[i].Add(piece.GetComponent<Renderer>());
+                }
+                pillars[i] = Box(memoryLights(parent), "Pillar of light", from + Vector3.up * 1.9f, new Vector3(.04f, 2.6f, .04f), i == 0 ? flameOuter : rune);
             }
             // The sealing plinth in two steps and the seal as a bronze door with panels and a frame.
             Box(stoneRoot, "Plinth step", new Vector3(0, .13f, .68f), new Vector3(3.1f, .26f, 2.5f), trim);
@@ -269,6 +337,8 @@ namespace Horse.Gameplay.Gambit
             }
             float flicker = flames.Count > 0 ? .75f + .5f * common / flames.Count : 1f;
             foreach (var (material, glow) in warmed) material.SetColor("_EmissionColor", glow * flicker);
+            foreach (var (paint, tint, warm) in painted)
+                if (warm) paint.SetColor("_Color", tint * (.88f + .24f * (flicker - .75f) * 2f));
             flameOuter.SetColor("_EmissionColor", GambitStage.Hex("#ff8a2a") * (1.2f + .5f * flicker));
 
             Vector3 focus = view.transform.position + view.transform.forward * 5f;
@@ -301,21 +371,102 @@ namespace Horse.Gameplay.Gambit
                 var mesh = new Mesh { name = root.name + " (baked)", indexFormat = IndexFormat.UInt32 };
                 mesh.CombineMeshes(pair.Value.ToArray(), true, true);
                 baked.Add(mesh);
+                Material paint = PaintFor(pair.Key);
+                if (paint)
+                {
+                    // The painted shader reads vertex alpha as glow: plain stone is alpha 0.
+                    var colours = new Color[mesh.vertexCount];
+                    for (int c = 0; c < colours.Length; c++) colours[c] = new Color(1f, 1f, 1f, 0f);
+                    mesh.colors = colours;
+                }
                 var go = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(root, false);
                 go.GetComponent<MeshFilter>().sharedMesh = mesh;
                 var renderer = go.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = pair.Key;
+                renderer.sharedMaterial = paint ? paint : pair.Key;
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
             }
             foreach (GameObject part in parts) Destroy(part);
         }
 
+        Material PaintFor(Material source)
+        {
+            if (!paintable.Contains(source)) return null;
+            if (paintOf.TryGetValue(source, out Material made)) return made;
+            if (!paintShader)
+            {
+                var kit = Horse.Gameplay.Descent.DescentKit.Load();
+                paintShader = kit && kit.descentShader ? kit.descentShader : Shader.Find("Gambit/Descent Unlit");
+                var paintTexture = Resources.Load<Texture2D>("GambitPaint/StonePaint");
+                if (!paintShader || !paintTexture) { paintable.Clear(); return null; }
+                Shader.SetGlobalTexture("_GambitPaintTex", paintTexture);
+            }
+            bool warm = System.Array.IndexOf(warmStones, source) >= 0;
+            Color tint = source.color * (warm ? 1.45f : 1.3f);
+            made = new Material(paintShader) { name = "Painted " + source.name, hideFlags = HideFlags.DontSave };
+            made.SetColor("_Color", tint);
+            made.SetFloat("_Glow", 0f);
+            made.SetFloat("_VertexWeight", 1f);
+            made.SetFloat("_PaintStrength", source == cloth ? .6f : .95f);
+            made.SetFloat("_PaintScale", source == cloth ? 1.4f : .55f);
+            paintOf[source] = made;
+            painted.Add((made, tint, warm));
+            return made;
+        }
+
+        Transform memoryLightsRoot;
+
+        Transform memoryLights(Transform parent)
+        {
+            if (!memoryLightsRoot) memoryLightsRoot = GambitStage.Group(parent, "Vision lights", Vector3.zero);
+            return memoryLightsRoot;
+        }
+
+        // The vision breathes: a wave runs round the rune ring, light runs along each thread to the seal and the pillars
+        // over the seven flicker; when one of them falls, their thread and pillar go out.
+        void AnimateVision(float t)
+        {
+            if (glowBlock == null) return;
+            Color runeGlow = GambitStage.Hex("#93d7d9");
+            for (int i = 0; i < ringRunes.Count; i++)
+            {
+                float phase = Mathf.Repeat(i / (float)ringRunes.Count - t * .18f, 1f);
+                float wave = Mathf.Pow(Mathf.Max(0f, Mathf.Cos(phase * Mathf.PI * 2f)), 12f);
+                glowBlock.SetColor("_EmissionColor", runeGlow * (.35f + 1.8f * wave));
+                ringRunes[i].SetPropertyBlock(glowBlock);
+                ringRunes[i].transform.localScale = new Vector3(.16f, .03f + .05f * wave, .07f);
+            }
+            for (int i = 0; i < 7; i++)
+            {
+                float collapse = Ease(17.7f + (i == 0 ? 6.3f : .77f * i), 18.3f + (i == 0 ? 6.3f : .77f * i), t);
+                float alive = 1f - collapse;
+                Color tone = i == 0 ? GambitStage.Hex("#ffb35a") : runeGlow;
+                for (int k = 0; k < threads[i].Count; k++)
+                {
+                    float phase = Mathf.Repeat(k / (float)threads[i].Count - t * .55f + i * .13f, 1f);
+                    float pulse = Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(phase - .5f) * 4f);
+                    glowBlock.SetColor("_EmissionColor", tone * (.15f + 1.6f * pulse) * alive);
+                    threads[i][k].SetPropertyBlock(glowBlock);
+                    threads[i][k].enabled = alive > .02f;
+                }
+                if (pillars[i])
+                {
+                    float flicker = .75f + .25f * Mathf.PerlinNoise(i * 3.7f, t * 2.3f);
+                    pillars[i].localScale = new Vector3(.04f * flicker, 2.6f * alive, .04f * flicker);
+                    Vector3 p = pillars[i].localPosition;
+                    pillars[i].localPosition = new Vector3(p.x, .4f + 1.3f * alive, p.z);
+                    pillars[i].gameObject.SetActive(alive > .02f);
+                }
+            }
+        }
+
         void ReleaseBaked()
         {
             foreach (Mesh mesh in baked) if (mesh) Destroy(mesh);
             baked.Clear();
+            foreach (Material material in paintOf.Values) if (material) Destroy(material);
+            paintOf.Clear();
         }
     }
 }

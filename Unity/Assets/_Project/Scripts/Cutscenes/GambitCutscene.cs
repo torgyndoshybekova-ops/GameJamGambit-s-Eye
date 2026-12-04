@@ -315,13 +315,15 @@ namespace Horse.Gameplay.Gambit
             BuildVision(memory);
             Box(memory, "Seal feature", new Vector3(0, 1.22f, 1.17f), new Vector3(.1f, 1.0f, .03f), warning);
             var captain = stage.Surface("#c29763", .31f);
+            var plinths = GambitStage.Group(memory, "Pedestals", Vector3.zero);
             for (int i = 0; i < 7; ++i)
             {
                 float angle = i * 2f * Mathf.PI / 7f;
                 var p = new Vector3(3f * Mathf.Sin(angle), .35f, -2.2f * Mathf.Cos(angle));
-                Pedestal(memory, new Vector3(p.x, .3f, p.z));
+                Pedestal(plinths, new Vector3(p.x, .3f, p.z));
                 echoes[i] = Icosa(memory, "Expedition member " + (i + 1), p + Vector3.up * .3f, i == 0 ? .3f : .25f, i == 0 ? captain : oath);
             }
+            Bake(plinths);
             BuildDust();
             memory.gameObject.SetActive(false);
         }
@@ -350,6 +352,7 @@ namespace Horse.Gameplay.Gambit
                     echoes[i].gameObject.SetActive(collapse < .999f);
                 }
                 warning.SetColor("_EmissionColor", GambitStage.Hex("#e57e42") * Mathf.Lerp(.42f, 1.85f, choice - .7f * last));
+                AnimateVision(t);
             }
             else
             {
