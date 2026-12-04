@@ -54,7 +54,7 @@ namespace Horse.Gameplay.Story
         {
             if (_eye == null || session == null) return;
             string chapterId = CurrentChapter != null ? CurrentChapter.ChapterId : State.CurrentChapterId;
-            _eye.Attach(session, State, chapterId, boss: _finalEyeRunActive);
+            _eye.Attach(session, State, chapterId, boss: _finalEyeRunActive, worldEye: _fallbackRunScreen.EyeFor(session));
         }
 
         /// <summary>
