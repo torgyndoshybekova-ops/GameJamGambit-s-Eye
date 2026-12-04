@@ -24,10 +24,13 @@ namespace Horse.Gameplay.Story
         static readonly int PaintId = Shader.PropertyToID("_PaintStrength");
         static readonly int RegradeId = Shader.PropertyToID("_StoneRegrade");
         static readonly int ReceiveId = Shader.PropertyToID("_TorchReceive");
+        static readonly int RimColorId = Shader.PropertyToID("_RimColor");
+        static readonly int BevelGlintId = Shader.PropertyToID("_BevelGlint");
 
-        // Warm torch colour (linear) and the stone the teal is pulled toward.
-        static readonly Color TorchColor = new Color(1f, .6f, .3f);
-        static readonly Color StoneTint = new Color(.5f, .52f, .56f, .78f);
+        // Ember fire of the northern palette (a touch lighter, it is light, not paint) and the grey stone the ribbon's
+        // teal is pulled toward.
+        static Color TorchColor => Color.Lerp(NordPalette.Fire, NordPalette.FireCore, .25f);
+        static Color StoneTint => NordPalette.WithAlpha(Color.Lerp(NordPalette.WindhelmStone, NordPalette.DawnstarIron, .3f), .9f);
 
         readonly List<Transform> torches = new();
         readonly List<Renderer> torchRenderers = new();
@@ -39,7 +42,8 @@ namespace Horse.Gameplay.Story
         {
             foreach (Transform t in boardRoot.GetComponentsInChildren<Transform>(true))
             {
-                if (t.name != "Torch_Left" && t.name != "Torch_Right") continue;
+                // Wall torches (Torch_*) and the column hall's (HallTorch_*).
+                if (!t.name.EndsWith("Torch_Left") && !t.name.EndsWith("Torch_Right")) continue;
                 torches.Add(t);
                 torchRenderers.Add(t.GetComponentInChildren<Renderer>(true));
             }
@@ -83,6 +87,12 @@ namespace Horse.Gameplay.Story
             material.SetFloat(PaintId, paint);
             material.SetFloat(RegradeId, regrade);
             material.SetFloat(ReceiveId, receive);
+            if (regrade > 0f || name.StartsWith("M_Trim"))
+            {
+                // The ribbon's gold edge glints become a faint ember: the stone stays grey, the fire is the only warmth.
+                material.SetColor(RimColorId, NordPalette.Step(NordPalette.Fire, .6f));
+                material.SetFloat(BevelGlintId, material.GetFloat(BevelGlintId) * .35f);
+            }
         }
 
         /// <summary>Every frame: the board origin (so the paint scrolls with the tiles) and the nearest flames.</summary>
@@ -110,11 +120,11 @@ namespace Horse.Gameplay.Story
                 // Two noise layers: a slow breath and a quick lick, different for every torch.
                 float flicker = .78f + .14f * Mathf.PerlinNoise(time * 1.7f, i * 3.1f) + .1f * Mathf.PerlinNoise(time * 9f, i * 7.7f + 5f);
                 positions[k] = new Vector4(flame.x, flame.y, flame.z, Radius * (.94f + .08f * flicker));
-                colors[k] = (Vector4)(TorchColor * (3.4f * flicker));
+                colors[k] = (Vector4)(TorchColor * (4f * flicker));
             }
             float breath = .92f + .08f * Mathf.PerlinNoise(time * 1.3f, 91f);
             positions[count] = new Vector4(hero.x, hero.y + 1.3f, hero.z - .2f, 3f);
-            colors[count] = (Vector4)(new Color(1f, .84f, .64f) * (2f * breath));
+            colors[count] = (Vector4)(Color.Lerp(NordPalette.FireCore, NordPalette.WinterholdSnow, .5f) * (1.8f * breath));
             count++;
             Shader.SetGlobalVectorArray(TorchPosId, positions);
             Shader.SetGlobalVectorArray(TorchColorId, colors);

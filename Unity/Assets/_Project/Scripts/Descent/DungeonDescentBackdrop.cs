@@ -252,7 +252,7 @@ namespace Horse.Gameplay.Descent
                 {
                     float ry = y + Range(r, .4f, h - .4f);
                     b.Box(new Vector3(x - side * .03f + side * Range(r, -.35f, .05f), ry, z),
-                        new Vector3(.08f, .07f, len * Range(r, .3f, .7f)), DescentMesh.Glow(level.Rune));
+                        new Vector3(.08f, .07f, len * Range(r, .3f, .7f)), DescentMesh.Glow(level.Rune, .35f));
                 }
             }
             // A ledge every segment gives the eye a horizontal rhythm that reads as height going by.
@@ -264,7 +264,7 @@ namespace Horse.Gameplay.Descent
             if ((props & DescentProps.Roots) != 0 && r.NextDouble() < .65f)
                 Root(b, new Vector3(x - side * .3f, Range(r, 1f, SegmentHeight), Range(r, -4f, 30f)), side, r, level);
             if ((props & DescentProps.BlueTorches) != 0 && depthLayer == 0 && r.NextDouble() < .75f)
-                Torch(b, new Vector3(x - side * .5f, Range(r, 2f, 5f), Range(r, 0f, 26f)), side, new Color(.38f, .7f, 1f));
+                Torch(b, new Vector3(x - side * .5f, Range(r, 2f, 5f), Range(r, 0f, 26f)), side, Horse.Gameplay.Story.NordPalette.WinterholdIce);
             if ((props & DescentProps.Doors) != 0 && depthLayer < 2 && r.NextDouble() < .6f)
                 Door(b, new Vector3(x - side * .1f, .2f, Range(r, 2f, 30f)), side, level, r);
             if ((props & DescentProps.Mirrors) != 0 && depthLayer < 2 && r.NextDouble() < .55f)
@@ -292,7 +292,7 @@ namespace Horse.Gameplay.Descent
                     Door(b, new Vector3(-15f + i * 5f, .3f, z - 1f), 0, level, r);
             if ((props & DescentProps.BlueTorches) != 0)
                 for (int i = 0; i < 3; i++)
-                    Torch(b, new Vector3(Range(r, -24f, 24f), Range(r, 2f, 5f), z - 1.2f), 0, new Color(.38f, .7f, 1f));
+                    Torch(b, new Vector3(Range(r, -24f, 24f), Range(r, 2f, 5f), z - 1.2f), 0, Horse.Gameplay.Story.NordPalette.WinterholdIce);
         }
 
         static void Chain(DescentMesh b, Vector3 top, float length, DescentLevel level)
@@ -320,7 +320,7 @@ namespace Horse.Gameplay.Descent
                 radius *= .82f;
             }
             // Roots feed on memories here: faint mint sap at the tips.
-            b.Ball(p, Vector3.one * .16f, DescentMesh.Glow(new Color(.45f, 1f, .8f), .8f));
+            b.Ball(p, Vector3.one * .16f, DescentMesh.Glow(Horse.Gameplay.Story.NordPalette.WinterholdIce, .8f));
         }
 
         static void Torch(DescentMesh b, Vector3 at, int side, Color flame)
@@ -351,7 +351,7 @@ namespace Horse.Gameplay.Descent
             Quaternion face = Quaternion.Euler(0, 90 * side, 0);
             b.Box(at + Vector3.up * 1.4f, new Vector3(1.4f, 3f, .2f), new Color(.3f, .26f, .2f, 0), face);
             b.Box(at + Vector3.up * 1.4f + face * new Vector3(0, 0, -.08f), new Vector3(1.1f, 2.6f, .08f),
-                DescentMesh.Glow(new Color(.55f, .7f, .8f), .45f), face);
+                DescentMesh.Glow(Horse.Gameplay.Story.NordPalette.WinterholdGlacier, .45f), face);
         }
 
         static void Bones(DescentMesh b, Vector3 at, System.Random r, DescentLevel level)

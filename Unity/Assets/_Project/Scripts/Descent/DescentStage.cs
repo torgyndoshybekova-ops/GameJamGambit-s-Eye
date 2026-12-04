@@ -24,7 +24,7 @@ namespace Horse.Gameplay.Descent
         public bool BoardMode { get; private set; }
 
         Canvas hud;
-        Text depthLabel, chapterLabel;
+        Text depthLabel;
         CanvasGroup hudGroup;
         Light key;
         Vector3 shakeOffset;
@@ -68,8 +68,8 @@ namespace Horse.Gameplay.Descent
             key.transform.SetParent(transform, false);
             key.type = LightType.Directional;
             key.shadows = LightShadows.None;
-            // Cool moonlight from above: the warm side of the picture belongs to the torches (BoardTorches).
-            key.color = new Color(.66f, .76f, .92f);
+            // Cold northern daylight from above (Winterhold ice): the warm side belongs to the torches (BoardTorches).
+            key.color = NordPalette.WinterholdIce;
             key.intensity = .95f;
             key.transform.rotation = Quaternion.Euler(52f, -28f, 0f);
             key.enabled = false;
@@ -84,26 +84,26 @@ namespace Horse.Gameplay.Descent
         void BuildPost()
         {
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            // Painted dungeon grade, after the references: warm flames, cool stone shadows, dark corners.
+            // Northern grade: little colour, cold stone shadows, pale fire, dark corners (NordPalette).
             var bloom = profile.Add<Bloom>(true);
-            bloom.threshold.Override(.82f);
-            bloom.intensity.Override(1.05f);
-            bloom.scatter.Override(.74f);
-            bloom.tint.Override(new Color(1f, .86f, .7f));
+            bloom.threshold.Override(.86f);
+            bloom.intensity.Override(.9f);
+            bloom.scatter.Override(.72f);
+            bloom.tint.Override(NordPalette.FireCore);
             var vignette = profile.Add<Vignette>(true);
             vignette.intensity.Override(.46f);
             vignette.smoothness.Override(.55f);
-            vignette.color.Override(new Color(.01f, .015f, .03f));
+            vignette.color.Override(NordPalette.Step(NordPalette.DawnstarNight, .15f));
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.ACES);
             var grade = profile.Add<ColorAdjustments>(true);
-            grade.postExposure.Override(.55f);
-            grade.contrast.Override(12f);
-            grade.saturation.Override(-2f);
+            grade.postExposure.Override(.6f);
+            grade.contrast.Override(14f);
+            grade.saturation.Override(-24f);
             var split = profile.Add<SplitToning>(true);
-            split.shadows.Override(new Color(.40f, .46f, .55f));
-            split.highlights.Override(new Color(.86f, .66f, .42f));
-            split.balance.Override(-4f);
+            split.shadows.Override(NordPalette.WinterholdGlacier);
+            split.highlights.Override(NordPalette.WhiterunStraw);
+            split.balance.Override(-10f);
             var grain = profile.Add<FilmGrain>(true);
             grain.type.Override(FilmGrainLookup.Medium1);
             grain.intensity.Override(.18f);
@@ -122,12 +122,10 @@ namespace Horse.Gameplay.Descent
             if (!hudGroup) hudGroup = hud.gameObject.AddComponent<CanvasGroup>();
             hudGroup.blocksRaycasts = false;
             hudGroup.interactable = false;
-            var plate = StoryUiStyle.CreatePanel(hud.transform, "Depth plate", new Color(.02f, .03f, .07f, .62f));
-            StoryUiStyle.SetAnchors(plate.rectTransform, .835f, .905f, .985f, .985f);
-            depthLabel = StoryUiStyle.CreateText(plate.transform, "Depth", "", 34, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleRight);
-            StoryUiStyle.SetAnchors(depthLabel.rectTransform, .04f, .38f, .94f, 1f);
-            chapterLabel = StoryUiStyle.CreateText(plate.transform, "Chapter", "", 13, StoryUiStyle.MutedText, TextAnchor.MiddleRight);
-            StoryUiStyle.SetAnchors(chapterLabel.rectTransform, .02f, .02f, .94f, .40f);
+            // Only the depth, no plate: the chapter name is already on the story screens.
+            depthLabel = StoryUiStyle.CreateText(hud.transform, "Depth", "", 34, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleRight);
+            StoryUiStyle.SetAnchors(depthLabel.rectTransform, .80f, .915f, .985f, .99f);
+            depthLabel.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .8f);
         }
 
         /// <summary>Hide everything while an additive cutscene owns the screen.</summary>
@@ -235,7 +233,6 @@ namespace Horse.Gameplay.Descent
             Color fog = level.Fog;
             Shader.SetGlobalVector(HorizonFogId, new Vector4(fog.linear.r, fog.linear.g, fog.linear.b, 1f));
             depthLabel.text = DescentDepth.FormatDepth(Backdrop.DepthMeters);
-            chapterLabel.text = DescentDepth.ShortTitle(level.Chapter);
             hudHold = Mathf.Max(0f, hudHold - dt);
             float emphasis = Backdrop.IsDescending || hudHold > 0f ? 1f : 0f;
             depthLabel.fontSize = Mathf.RoundToInt(Mathf.Lerp(depthLabel.fontSize, 34 + 14 * emphasis, 1f - Mathf.Exp(-8f * dt)));

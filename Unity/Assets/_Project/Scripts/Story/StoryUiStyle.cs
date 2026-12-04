@@ -13,23 +13,24 @@ namespace Horse.Gameplay.Story
     /// </summary>
     public static class StoryUiStyle
     {
-        // Torch-lit dungeon palette (after Art/Concept and the art references): dark painted stone, gold edges.
-        public static readonly Color BackdropDim = new Color(0.012f, 0.016f, 0.022f, 0.86f);
-        public static readonly Color CardBg = new Color(0.088f, 0.098f, 0.106f, 0.95f);
-        public static readonly Color CardInnerBg = new Color(0.056f, 0.064f, 0.071f, 0.94f);
-        public static readonly Color TopBarBg = new Color(0.047f, 0.054f, 0.060f, 0.90f);
-        public static readonly Color ButtonBg = new Color(0.130f, 0.116f, 0.094f, 0.97f);
-        public static readonly Color ButtonHoverBg = new Color(0.230f, 0.190f, 0.125f, 0.98f);
-        public static readonly Color ButtonDisabledBg = new Color(0.068f, 0.068f, 0.068f, 0.72f);
-        public static readonly Color PrimaryAccent = new Color(0.92f, 0.73f, 0.32f, 1f);     // тёплое золото рун
-        public static readonly Color MintAccent = new Color(0.42f, 1.00f, 0.84f, 1f);        // бирюза/мятный свет
-        public static readonly Color AmberAccent = new Color(1.00f, 0.72f, 0.28f, 1f);       // янтарь Аукциона
-        public static readonly Color DangerAccent = new Color(1.00f, 0.30f, 0.34f, 1f);      // алый Глаза и безумия
-        public static readonly Color EyeViolet = new Color(0.76f, 0.52f, 1.00f, 1f);         // фиолет Алгоритма
-        public static readonly Color IvoryText = new Color(0.96f, 0.92f, 0.82f, 1f);
-        public static readonly Color MutedText = new Color(0.76f, 0.75f, 0.72f, 0.88f);
-        public static readonly Color DividerGold = new Color(0.86f, 0.68f, 0.34f, 0.55f);
-        public static readonly Color DarkInk = new Color(0.06f, 0.08f, 0.14f, 1f);
+        // Northern palette (NordPalette, after the public "skyrim" palettes on color-hex.com): soot and night panels,
+        // snow text, one pale straw gold; ember, ice and dried blood only where a state has to read.
+        public static readonly Color BackdropDim = NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, .1f), 0.86f);
+        public static readonly Color CardBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, .42f), 0.95f);
+        public static readonly Color CardInnerBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, .27f), 0.94f);
+        public static readonly Color TopBarBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, .28f), 0.90f);
+        public static readonly Color ButtonBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthLeather, .5f), 0.97f);
+        public static readonly Color ButtonHoverBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthBronze, .45f), 0.98f);
+        public static readonly Color ButtonDisabledBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, .3f), 0.72f);
+        public static readonly Color PrimaryAccent = NordPalette.WhiterunStraw;                                  // бледное золото
+        public static readonly Color MintAccent = NordPalette.WinterholdIce;                                     // лёд
+        public static readonly Color AmberAccent = NordPalette.Step(NordPalette.MarkarthEmber, 1.25f);           // угли Аукциона
+        public static readonly Color DangerAccent = NordPalette.Danger;                                          // запёкшаяся кровь
+        public static readonly Color EyeViolet = NordPalette.WindhelmMist;                                       // сиреневый пепел Алгоритма
+        public static readonly Color IvoryText = NordPalette.WinterholdSnow;
+        public static readonly Color MutedText = NordPalette.WithAlpha(NordPalette.WinterholdFrost, 0.88f);
+        public static readonly Color DividerGold = NordPalette.WithAlpha(NordPalette.MarkarthBronze, 0.55f);
+        public static readonly Color DarkInk = NordPalette.Step(NordPalette.DawnstarNight, .4f);
 
         private static Font _cachedFont, _cachedBold, _cachedTitle;
 
@@ -231,10 +232,10 @@ namespace Horse.Gameplay.Story
             switch (band)
             {
                 case D20Band.CritFail: return DangerAccent;
-                case D20Band.Fail: return new Color(0.95f, 0.45f, 0.34f, 1f);
+                case D20Band.Fail: return NordPalette.WhiterunClay;
                 case D20Band.SuccessWithCost: return AmberAccent;
                 case D20Band.Success: return MintAccent;
-                case D20Band.HighSuccess: return new Color(0.55f, 0.92f, 1.00f, 1f);
+                case D20Band.HighSuccess: return NordPalette.WinterholdSnow;
                 case D20Band.CritSuccess: return PrimaryAccent;
                 default: return IvoryText;
             }
@@ -257,7 +258,7 @@ namespace Horse.Gameplay.Story
         public static Color MadnessColor(int madness)
         {
             if (madness >= 100) return DangerAccent;
-            if (madness >= 70) return new Color(1.00f, 0.45f, 0.28f, 1f);
+            if (madness >= 70) return NordPalette.WhiterunClay;
             if (madness >= 40) return AmberAccent;
             return MintAccent;
         }
