@@ -171,6 +171,10 @@ namespace Horse.Gameplay
             AddSoftShadow(menuEndlessRecordText);
             Place(menuEndlessRecordText.rectTransform, new Vector2(.5f, 1f), new Vector2(0f, -234f), new Vector2(240f, 20f), Vector2.one * .5f);
 
+            // Build number, so playtesters can say which zip they are running
+            var versionText = Label(mm, "v" + Application.version, 11, new Color(theme.ivory.r, theme.ivory.g, theme.ivory.b, .55f), TextAnchor.LowerRight);
+            Place(versionText.rectTransform, new Vector2(1f, 0f), new Vector2(-10f, 8f), new Vector2(140f, 18f), new Vector2(1f, 0f));
+
             // Lower button stack: Играть (primary gold), Бесконечный режим, Настройки
             menuPlayBtn = MakeMenuButton(mm, "BtnPlay", GameStrings.BtnPlay, 184f, 266f, 52f, 18,
                 out menuPlayBg, out _, out menuPlayLabel, withBorder: false);
