@@ -153,8 +153,10 @@ namespace Horse.Gameplay.Story
                 typeof(EndingEvaluation).GetProperty(nameof(EndingEvaluation.Ending)).SetValue(evaluation, endings[i].ending);
                 typeof(EndingEvaluation).GetProperty(nameof(EndingEvaluation.TitleRu)).SetValue(evaluation, endings[i].title);
                 view.Show(evaluation);
-                yield return Hold(1.2f, $"{18 + i:00}_ending_{endings[i].ending}_a");
-                yield return Hold(2.6f, $"{18 + i:00}_ending_{endings[i].ending}_b");
+                yield return Hold(1.5f, $"{18 + i:00}_ending_{endings[i].ending}_a");
+                yield return Hold(3f, $"{18 + i:00}_ending_{endings[i].ending}_b");
+                yield return Hold(3.5f, $"{18 + i:00}_ending_{endings[i].ending}_c");
+                yield return Hold(3.5f, $"{18 + i:00}_ending_{endings[i].ending}_d");
                 view.Hide();
                 yield return Hold(.3f, null);
             }
