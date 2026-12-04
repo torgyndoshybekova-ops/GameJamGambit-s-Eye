@@ -30,7 +30,7 @@ namespace Horse.Gameplay.Story
     /// - В финале вызывает EndingResolver и показывает иллюстрированные слайды endings.slides.json + Art/Story/*.png.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class CampaignDirector : MonoBehaviour
+    public sealed partial class CampaignDirector : MonoBehaviour
     {
         public const string DefaultSaveFileName = "gambit-campaign.json";
         private const string FlagBriefingDone = "director_briefing_done";
@@ -87,6 +87,7 @@ namespace Horse.Gameplay.Story
         public AuctionScreen AuctionView => _auctionScreen;
         public AlibiScreen AlibiView => _alibiScreen;
         public EndingSlidesScreen EndingView => _endingSlidesScreen;
+        public CampaignTrialPanels TrialPanels => _trialPanels;
 
         private HeroSelectScreen _heroSelect;
         private StoryNodeScreen _storyScreen;
@@ -181,6 +182,7 @@ namespace Horse.Gameplay.Story
         private void OnDestroy()
         {
             GambitCutscene.CutsceneFinished -= HandleCutsceneFinished;
+            ReleaseEye();
         }
 
         /// <summary>Инициализирует экраны, читает campaign.json и endings.slides.json, подписывается на события.</summary>
@@ -234,6 +236,7 @@ namespace Horse.Gameplay.Story
             _endingSlidesScreen.OnRestartRequested += ResetAndRestartCampaign;
 
             GambitCutscene.CutsceneFinished += HandleCutsceneFinished;
+            InitializeEye();
         }
 
         /// <summary>Запускает или продолжает кампанию Gambit's Eye (prologue → chapter1..chapter6 → финал).</summary>
@@ -299,7 +302,6 @@ namespace Horse.Gameplay.Story
             _dossierScreen?.Hide();
             _endingSlidesScreen?.Hide();
             _trialPanels?.Hide();
-            _fallbackRunScreen?.Hide();
             Save();
         }
 
@@ -313,6 +315,7 @@ namespace Horse.Gameplay.Story
             _pendingResumeChapterId = string.Empty;
             _pendingResumeNodeId = string.Empty;
             SyncCapturedSnapshot();
+            _eye?.ForgetCampaign();
             if (persistToDisk && !string.IsNullOrEmpty(_savePath) && File.Exists(_savePath))
             {
                 try { File.Delete(_savePath); }
@@ -435,6 +438,7 @@ namespace Horse.Gameplay.Story
         private void HandleHeroSelectCancelled()
         {
             IsRunning = false;
+            if (OnCampaignCancelled == null && LeaveStandaloneCampaign(restart: false)) return;
             OnCampaignCancelled?.Invoke();
         }
 
@@ -468,6 +472,8 @@ namespace Horse.Gameplay.Story
 
             if (ShouldOpenAlibiScreen(view))
             {
+                // Глава VI: сначала финальный забег против Глаза, дуэль Алиби — только с разбитой линзой.
+                if (TryStartFinalEyeRun(view)) return;
                 OpenAlibiMechanic(view);
             }
         }
@@ -722,12 +728,6 @@ namespace Horse.Gameplay.Story
 
             OnBoardRunStarted?.Invoke(levelId);
 
-            if (levelId == StoryRunScreen.FinalBossLevelId)
-            {
-                _fallbackRunScreen.Open(State, levelId);
-                return;
-            }
-
             // 1. Явно переданный делегат Роли 1
             if (BoardRunStarter != null)
             {
@@ -741,7 +741,7 @@ namespace Horse.Gameplay.Story
 
             // 3. Автономный фолбэк (StoryRunScreen поверх штатного GameSession)
             if (_descent) _fallbackRunScreen.SetChapterName(_descent.Backdrop.Level.Title.ToUpperInvariant());
-            _fallbackRunScreen.Open(State, levelId);
+            _fallbackRunScreen.Open(State);
         }
 
         private bool TryInvokeHorseGameStartStoryRun(string levelId, Action<RunSummary> onCompleted)
@@ -796,6 +796,7 @@ namespace Horse.Gameplay.Story
         private void HandleBoardRunCompleted(RunSummary summary)
         {
             if (summary == null) return;
+            if (TryCompleteFinalEyeRun(summary)) return;
             IsAwaitingBoardRun = false;
 
             RecordRun(summary);
@@ -1025,8 +1026,11 @@ namespace Horse.Gameplay.Story
         private void HandleEndingSlidesFinished(EndingEvaluation evaluation)
         {
             IsRunning = false;
-            Save();
+            // The descent is over: the next start is a new one, not the same ending again.
+            ResetCampaign();
+            bool hosted = OnCampaignCompleted != null;
             OnCampaignCompleted?.Invoke(evaluation);
+            if (!hosted) LeaveStandaloneCampaign(restart: true);
         }
 
         private void ResetAndRestartCampaign()

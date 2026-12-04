@@ -99,10 +99,11 @@ namespace Horse.Gameplay.Gambit
             if (!clearToExplore || auctionOpen || energy == 0) return;
             var keys = Keyboard.current;
             if (keys == null) return;
-            if (keys.upArrowKey.wasPressedThisFrame) Step(0);
-            else if (keys.leftArrowKey.wasPressedThisFrame) Step(1);
-            else if (keys.downArrowKey.wasPressedThisFrame) Step(2);
-            else if (keys.rightArrowKey.wasPressedThisFrame) Step(3);
+            // WASD and the arrows both move the pawn, as on the story board.
+            if (keys.upArrowKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame) Step(0);
+            else if (keys.leftArrowKey.wasPressedThisFrame || keys.aKey.wasPressedThisFrame) Step(1);
+            else if (keys.downArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame) Step(2);
+            else if (keys.rightArrowKey.wasPressedThisFrame || keys.dKey.wasPressedThisFrame) Step(3);
         }
 
         static Vector3 Position(Cell cell, float y) => new(cell.Col, y, cell.Row);

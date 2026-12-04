@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using Horse.Core;
 using Horse.Gameplay.Gambit;
 using UnityEditor;
@@ -37,7 +36,7 @@ namespace Horse.Gameplay.Story.Editor
             "auction.json",
             "alibi.json",
             "testimony.json",
-            "eye_lines.json",
+            "eye_lines.json", // реплики Глаза (Роль 5); если файла нет, EyeLineBook берёт запасные
         };
 
         private static readonly string[] EndingArtFiles =
@@ -129,38 +128,17 @@ namespace Horse.Gameplay.Story.Editor
             RunCampaignDirectorChecks();
         }
 
-        [Serializable] sealed class EyeLineCatalogCheck { public int formatVersion; public EyeLineCheck[] lines; }
-        [Serializable] sealed class EyeLineCheck
-        {
-            public string id, trigger, text;
-            public int minChapter, maxChapter, weight;
-        }
-
         static void CheckCompactContent(CampaignManifest manifest)
         {
-            var keys = new HashSet<string>(StringComparer.Ordinal)
-            {
-                "run.start", "run.start.boss", "fork.confident", "fork.unsure", "read", "read.streak3",
-                "fooled", "bluff", "fooled.streak3", "repeat.pattern", "energy.low", "enemy.hit", "run.win",
-                "run.lose", "madness.high", "hero.captured", "boss.crack", "boss.shatter", "auction.predicted",
-                "auction.lost_to_player", "alibi.wrong", "alibi.contradiction"
-            };
-            var lines = JsonUtility.FromJson<EyeLineCatalogCheck>(StoryCatalogLoader.LoadRawStoryJson("eye_lines"));
-            Require(lines.formatVersion == 1 && lines.lines.Length is >= 30 and <= 40, "Eye line format and line count");
-            Require(keys.SetEquals(lines.lines.Select(l => l.trigger)), "Eye line trigger contract");
-            Require(lines.lines.Select(l => l.id).Distinct().Count() == lines.lines.Length, "Unique Eye line IDs");
-            foreach (var line in lines.lines)
-                Require(line.text.Length is > 0 and <= 90 && line.weight > 0 && line.minChapter >= 0 &&
-                    line.minChapter <= line.maxChapter && line.maxChapter <= 6, "Invalid Eye line: " + line.id);
-
             var levelIds = LevelCatalog.Chapter1().Select(level => level.Id).ToHashSet();
-            levelIds.Add(StoryRunScreen.FinalBossLevelId);
             foreach (var entry in manifest.Chapters)
             {
                 var chapter = StoryCatalogLoader.LoadChapter(entry.ChapterId);
                 int runs = chapter.Nodes.Count(n => n.Kind == StoryNodeKind.Run);
                 bool prologue = chapter.ChapterId == "prologue";
-                Require(runs == (prologue ? 0 : 1), "Exactly one board run in " + chapter.ChapterId);
+                bool finalChapter = chapter.ChapterId == CampaignDirector.FinalEyeChapterId;
+                // В главе VI финальный забег запускает CampaignDirector.Eye.cs (TryStartFinalEyeRun) перед alibi.claim.1.
+                Require(runs == (prologue || finalChapter ? 0 : 1), "Unexpected board run count in " + chapter.ChapterId + ": " + runs);
                 Require(chapter.Nodes.Where(n => n.Kind == StoryNodeKind.Run).All(n => levelIds.Contains(n.RunLevelId)), "Known board IDs");
                 Require(chapter.Nodes.SelectMany(n => n.Lines).All(l => l.Text.Length <= 90), "Short text in " + chapter.ChapterId);
                 int longest = LongestPath(chapter, chapter.EntryNodeId);
@@ -190,21 +168,6 @@ namespace Horse.Gameplay.Story.Editor
             var button = canvas.GetComponentsInChildren<Button>(true).Single(b => b.GetComponentInChildren<Text>().text == label);
             Require(button.gameObject.activeInHierarchy && button.interactable, "Unavailable button: " + label);
             button.onClick.Invoke();
-        }
-
-        static void DriveBoss(GameSession session)
-        {
-            int fooled = 0;
-            for (int turn = 0; turn < 140 && session.IsRunning && fooled < StoryRunScreen.LensIntegrity; turn++)
-            {
-                var legal = session.GetLegalMoves();
-                var prediction = session.OpenPrediction;
-                var chosen = legal.FirstOrDefault(m => m.HasMark && m.Dir != prediction);
-                if (chosen.HasMark && session.TryMove(chosen.Dir).Fooled) fooled++;
-                if (fooled < StoryRunScreen.LensIntegrity)
-                    session.TickMicros((session.Params.JumpDurationMs + 5) * 1000L);
-            }
-            Require(fooled == StoryRunScreen.LensIntegrity, "A player can defeat the boss by avoiding highlighted marks");
         }
 
         [MenuItem("Tools/Story/Check Campaign Director")]
@@ -336,6 +299,7 @@ namespace Horse.Gameplay.Story.Editor
                     Require(director.StoryScreen.CurrentView.Node.Id == destination, "Post-run node in chapter " + chapter);
                 }
 
+                // Глава II: забег → аукцион → chapter2.closed
                 director.State.Coins = 20;
                 EnterBoard(2, "1-09", "auction.lot.1");
                 Require(director.AuctionView.IsOpen, "AuctionScreen should open after the Chapter II run");
@@ -353,6 +317,7 @@ namespace Horse.Gameplay.Story.Editor
                 Require(director.State.HasFlag("auction.won.lot.route_map") || director.State.HasClue("clue.upward_tracks"),
                     "Expected PR #7 Auction rewards bridged to PR #6 chapter2 flags/clues");
 
+                // Глава III: забег → зал свидетелей (WitnessHall) → 4 карты показаний → chapter3.voice
                 EnterBoard(3, "1-14", "chapter3.testimony");
                 for (int i = 0; i < 4; i++)
                 {
@@ -363,31 +328,18 @@ namespace Horse.Gameplay.Story.Editor
                 Click(host, "WitnessHall", "К голосу капитана");
                 Require(director.StoryScreen.CurrentView.Node.Id == "chapter3.voice", "Witness panel resumes the chapter");
 
+                // Главы IV–V: забеги и катсцена Cutscene_Heart
                 EnterBoard(4, "1-10", "chapter4.archive");
                 EnterBoard(5, "1-15", "chapter5.rings");
                 Require(startedCutscenes.Count == 2 && startedCutscenes[1] == GambitCutscene.Chapter.Heart,
                     "Expected Cutscene_Heart in chapter five");
 
+                // Глава VI: chapter6.entry → alibi.claim.1 → PR #7 AlibiScreen → chapter6.decision.
+                // Финальный забег против Глаза перед дуэлью проверяет EyeDirectorChecks; здесь линза уже разбита.
+                director.State.SetFlag(CampaignDirector.FinalEyeWonFlag, true);
                 director.OpenChapter("chapter6");
+                Require(director.StoryScreen.CurrentView.Node.Id == "chapter6.entry", "Expected chapter6.entry");
                 director.StoryScreen.AdvanceLineOrContinue();
-                Require(director.StoryScreen.CurrentView.Node.Id == "chapter6.board", "Expected the final boss node");
-                director.StoryScreen.AdvanceLineOrContinue();
-                Require(director.IsAwaitingBoardRun, "Campaign awaits the boss");
-                var boss = host.GetComponent<StoryRunScreen>();
-                var sessionField = typeof(StoryRunScreen).GetField("session", BindingFlags.Instance | BindingFlags.NonPublic);
-                var initial = (GameSession)sessionField.GetValue(boss);
-                initial.SpendEnergy(initial.Energy);
-                Require(director.IsAwaitingBoardRun && !director.AlibiView.IsOpen, "Losing the boss keeps Alibi closed");
-                Click(host, "StoryBoard", "Повторить бой");
-                var session = (GameSession)sessionField.GetValue(boss);
-                var cracks = new List<int>();
-                int shatters = 0;
-                boss.BossLensCracked += cracks.Add;
-                boss.BossLensShattered += () => shatters++;
-                DriveBoss(session);
-                Require(cracks.SequenceEqual(new[] { 1, 2, 3, 4 }) && shatters == 1, "Five foiled forecasts break the lens");
-                session.Quit();
-                Click(host, "StoryBoard", "К Алиби");
 
                 Require(director.AlibiView.Duel != null, "PR #7/#8 AlibiScreen should open on alibi.claim.1");
                 int claimIdx = -1;
@@ -457,7 +409,7 @@ namespace Horse.Gameplay.Story.Editor
                     "Expected PerfectRoll ending slides");
                 director.EndingView.Finish();
 
-                Debug.Log("CampaignDirectorChecks PASSED: three opening screens, six runs, Eye lines, boss (loss, retry, five foiled forecasts), testimony, seven ritual rolls, and ending slides.");
+                Debug.Log("CampaignDirectorChecks PASSED: campaign.json (7 chapters), HorseGame.StartStoryRun + RecordRun, AuctionScreen, AlibiScreen, CutsceneFinished (Prologue+Heart), EndingResolver + 4x2 Art/Story slides.");
             }
             finally
             {

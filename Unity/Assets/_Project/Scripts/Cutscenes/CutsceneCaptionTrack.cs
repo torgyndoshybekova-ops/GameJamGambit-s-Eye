@@ -47,21 +47,42 @@ namespace Horse.Gameplay.Gambit
         public static CutsceneCaptionTrack Prologue(StoryChapter chapter)
         {
             var track = new CutsceneCaptionTrack(chapter, "prologue", PrologueDuration);
-            track.Add(chapter, 0f, "prologue.wake", 0, "Рассказчик");
-            track.Add(chapter, 8.5f, "prologue.wake", 10, "Рассказчик");
-            track.Add(chapter, 24f, "prologue.gate", 0, "Рассказчик");
-            track.Add(chapter, 29f, "prologue.gate", 1, "Глаз");
-            track.Add(chapter, 32.5f, "prologue.gate", 2, "{captain}");
+            StoryNode wake = chapter.GetNode("prologue.wake");
+            if (wake != null && wake.Lines.Count > 10)
+            {
+                track.Add(chapter, 0f, "prologue.wake", 0, "Рассказчик");
+                track.Add(chapter, 8.5f, "prologue.wake", 10, "Рассказчик");
+                track.Add(chapter, 24f, "prologue.gate", 0, "Рассказчик");
+                track.Add(chapter, 29f, "prologue.gate", 1, "Глаз");
+                track.Add(chapter, 32.5f, "prologue.gate", 2, "{captain}");
+            }
+            else
+            {
+                track.Add(chapter, 0f, "prologue.wake", 0, "Рассказчик");
+                track.Add(chapter, 12f, "prologue.captain", 0, "Рассказчик");
+                track.Add(chapter, 24f, "prologue.gate", 0, "Рассказчик");
+            }
             return track;
         }
 
         public static CutsceneCaptionTrack Heart(StoryChapter chapter)
         {
             var track = new CutsceneCaptionTrack(chapter, "chapter5", HeartDuration);
-            track.Add(chapter, 0f, "chapter5.entry", 0, "Рассказчик");
-            track.Add(chapter, 6f, "chapter5.entry", 1, "Глаз");
-            track.Add(chapter, 16.5f, "chapter5.vision", 0, "Рассказчик");
-            track.Add(chapter, 25.4f, "chapter5.vision", 2, "Волшебник");
+            StoryNode entry = chapter.GetNode("chapter5.entry");
+            if (entry != null && entry.Lines.Count > 1)
+            {
+                track.Add(chapter, 0f, "chapter5.entry", 0, "Рассказчик");
+                track.Add(chapter, 6f, "chapter5.entry", 1, "Глаз");
+                track.Add(chapter, 16.5f, "chapter5.vision", 0, "Рассказчик");
+                track.Add(chapter, 25.4f, "chapter5.vision", 2, "Волшебник");
+            }
+            else
+            {
+                track.Add(chapter, 0f, "chapter5.entry", 0, "Рассказчик");
+                track.Add(chapter, 9f, "chapter5.rings", 0, "Рассказчик");
+                track.Add(chapter, 18f, "chapter5.sacrifice", 0, "Чародей");
+                track.Add(chapter, 24f, "chapter5.vision", 0, "Рассказчик");
+            }
             return track;
         }
 
