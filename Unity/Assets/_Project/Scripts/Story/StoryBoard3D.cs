@@ -20,6 +20,7 @@ namespace Horse.Gameplay.Story
         readonly JuiceSettings juice;
         readonly GameParams rules;
         readonly BoardTorches torches;
+        readonly StoryWalls walls;
         GameSession session;
         MoveResult flight;
         int runSeed;
@@ -41,28 +42,43 @@ namespace Horse.Gameplay.Story
             EnemyMotion.Impact += EnemyImpact;
             torches = new BoardTorches(stage.BoardRoot);
             BoardTorches.Repaint(ribbon);
+            walls = new StoryWalls(stage.BoardRoot, ribbon);
         }
 
         /// <summary>
-        /// The Dungeon theme, retuned for the story: torch-lit stone instead of teal glass. A runtime copy, so the
-        /// Ride scene and the theme asset stay as they are.
+        /// The Dungeon theme, retuned for the story in the northern palette (NordPalette): grey stone, soot, snow-white
+        /// highlights, pale straw gold for the marks and one ember fire. A runtime copy, so the Ride scene and the
+        /// theme asset stay as they are.
         /// </summary>
         static ThemeData StoryTheme(ThemeData dungeon)
         {
-            ThemeData warm = UnityEngine.Object.Instantiate(dungeon);
-            warm.name = "Dungeon (story, torch-lit)";
-            warm.stoneColor = new Color32(64, 72, 80, 255);
-            warm.stoneDarkColor = new Color32(14, 16, 20, 255);
-            warm.dark = new Color32(30, 34, 40, 255);
-            warm.lightTile = new Color32(52, 58, 64, 255);
-            warm.background = new Color32(7, 9, 13, 255);
-            warm.fogColor = new Color32(9, 12, 17, 255);
-            warm.flameColor = new Color32(255, 146, 46, 255);
-            warm.flameCoreColor = new Color32(255, 236, 188, 255);
-            warm.torchWarmGlow = new Color32(255, 150, 60, 255);
-            warm.torchCoolGlow = new Color32(255, 176, 92, 255);
-            warm.candleFlameColor = new Color32(255, 186, 84, 255);
-            return warm;
+            ThemeData nord = UnityEngine.Object.Instantiate(dungeon);
+            nord.name = "Dungeon (story, northern palette)";
+            nord.stoneColor = NordPalette.Step(NordPalette.WindhelmStone, .82f);
+            nord.stoneDarkColor = NordPalette.Step(NordPalette.MorthalSoot, .4f);
+            nord.dark = NordPalette.Step(NordPalette.DawnstarNight, .8f);
+            nord.lightTile = NordPalette.Step(NordPalette.WindhelmStone, .95f);
+            nord.background = NordPalette.Step(NordPalette.DawnstarNight, .2f);
+            nord.fogColor = NordPalette.Step(NordPalette.DawnstarNight, .26f);
+            nord.fogMimicColor = NordPalette.Step(NordPalette.SolitudeBlood, .4f);
+            nord.ivory = NordPalette.WinterholdSnow;
+            nord.mint = NordPalette.WinterholdSnow;
+            nord.amber = NordPalette.WhiterunStraw;
+            nord.danger = NordPalette.Danger;
+            nord.bluffGlow = NordPalette.WinterholdIce;
+            nord.eyeColor = NordPalette.Fire;
+            nord.woodColor = NordPalette.MarkarthLeather;
+            nord.metalColor = NordPalette.Step(NordPalette.WindhelmStone, .8f);
+            nord.clothColor = NordPalette.SolitudeChar;
+            nord.trimColor = NordPalette.MarkarthBronze;
+            nord.glowColor = NordPalette.Step(NordPalette.Fire, .35f); // column slits: dim embers, not light
+            nord.waxColor = NordPalette.DawnstarAsh;
+            nord.flameColor = NordPalette.Fire;
+            nord.flameCoreColor = NordPalette.FireCore;
+            nord.candleFlameColor = NordPalette.Fire;
+            nord.torchWarmGlow = NordPalette.Fire;
+            nord.torchCoolGlow = NordPalette.Fire;
+            return nord;
         }
 
         // An enemy strike connected: the camera takes the blow (the enemies already hold a 70 ms hit-stop).
@@ -277,6 +293,7 @@ namespace Horse.Gameplay.Story
             torches.Dispose();
             enemies.Dispose();
             ribbon.Dispose();
+            walls.Dispose();
             UnityEngine.Object.Destroy(theme);
         }
     }
