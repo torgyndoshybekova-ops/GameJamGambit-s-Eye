@@ -110,6 +110,10 @@ namespace Horse.Gameplay.Story
         // Standalone story scene only (no Ride host): the shaft the party falls down between chapters.
         private DescentStage _descent;
         private AudioSource _fallVoice;
+        private StoryStartScreen _startScreen;
+        private const string FlagCampaignCompleted = "director_campaign_completed";
+        // «Главное меню» reloads the scene; the intro is not played again on that reload.
+        private static bool _skipIntroOnce;
 
         // Каноническая привязка 7 карт показаний PR #6 (chapter3.json / testimony.json) к 3 утверждениям Глаза (alibi.json / final_claims.json)
         private static readonly Dictionary<string, (string AlibiTag, string ContradictsTag)> CardTagMap =
@@ -134,25 +138,70 @@ namespace Horse.Gameplay.Story
             if (!autoStartOnPlay || IsRunning) return;
             // Ride hosts the campaign on its own board. Standalone (StoryCampaign.unity) the story gets its own stage:
             // the descent shaft, the captain's die on the 3D board and the Gambit's Eye intro before the first screen.
-            if (_horseGame == null)
+            if (_horseGame != null)
             {
-                ActiveHero.Provider = () => HeroCatalog.Get(State.Captain).Id;
-                _descent = DescentStage.Ensure(transform, DescentDepth.ForChapter(State.CurrentChapterId));
-                // Coming from Intro.unity the player has just seen the opening: no second intro in the first 30 s.
-                bool cameFromIntro = FindFirstObjectByType<IntroFlowController>() != null;
-                if (!cameFromIntro && !SkipIntroRequested())
-                {
-                    GambitIntro.Play(transform, _descent, StartStandaloneCampaign);
-                    return;
-                }
+                StartCampaign();
+                return;
             }
-            StartStandaloneCampaign();
+            ActiveHero.Provider = () => HeroCatalog.Get(State.Captain).Id;
+            _descent = DescentStage.Ensure(transform, DescentDepth.ForChapter(State.CurrentChapterId));
+            BuildStartScreen();
+            bool skipIntro = _skipIntroOnce || SkipIntroRequested();
+            _skipIntroOnce = false;
+            if (skipIntro) ShowStartScreen();
+            else GambitIntro.Play(transform, _descent, ShowStartScreen);
         }
 
-        private void StartStandaloneCampaign()
+        // ------------------------------------------------------------------ Стартовый экран и пауза (StoryCampaign.unity)
+
+        internal StoryStartScreen StartScreen => _startScreen;
+
+        private void BuildStartScreen()
+        {
+            _startScreen = GetOrAdd<StoryStartScreen>();
+            _startScreen.PlayRequested += PlayFromStartScreen;
+            _startScreen.MenuRequested += ReturnToStartScreen;
+            _startScreen.CampaignActive = () => IsRunning || IsAwaitingBoardRun || _mechanicBusy;
+            _startScreen.PauseBlocked = () => FindFirstObjectByType<GambitIntro>() != null || IsAwaitingCutscene ||
+                                              _heroSelect.IsVisible || EvidenceDrawerOpen();
+            OnCampaignCancelled += ShowStartScreen;
+            OnCampaignCompleted += _ =>
+            {
+                State.SetFlag(FlagCampaignCompleted, true);
+                Save();
+                _endingSlidesScreen.Hide();
+                ShowStartScreen();
+            };
+        }
+
+        private bool EvidenceDrawerOpen()
+        {
+            FieldInfo drawer = typeof(StoryNodeScreen).GetField("_evidenceDrawerRoot", BindingFlags.Instance | BindingFlags.NonPublic);
+            return drawer?.GetValue(_storyScreen) is GameObject root && root && root.activeSelf;
+        }
+
+        private void ShowStartScreen()
         {
             if (_descent) _descent.Backdrop.SetChapter(DescentDepth.ForChapter(State.CurrentChapterId), animate: false);
-            StartCampaign();
+            _heroSelect.Hide();
+            // Scripted captures go straight on, as if «Играть» was pressed.
+            if (FindFirstObjectByType<GambitCapture>()) { PlayFromStartScreen(); return; }
+            _startScreen.Show();
+        }
+
+        private void PlayFromStartScreen()
+        {
+            _startScreen.Hide();
+            // A finished campaign starts over; an unfinished one continues from its save.
+            if (State.HasFlag(FlagCampaignCompleted)) ResetAndRestartCampaign();
+            else StartCampaign();
+        }
+
+        private void ReturnToStartScreen()
+        {
+            Save();
+            _skipIntroOnce = true;
+            SceneManager.LoadScene(gameObject.scene.name);
         }
 
         private static bool SkipIntroRequested()
