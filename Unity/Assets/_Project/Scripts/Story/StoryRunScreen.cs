@@ -13,7 +13,6 @@ namespace Horse.Gameplay.Story
     public sealed class StoryRunScreen : MonoBehaviour
     {
         internal const int GoalRow = 65;
-        public const string FinalBossLevelId = "eye-boss";
         public event Action<RunSummary> Finished;
         /// <summary>Сессия создана, но ещё не запущена: EyeDirector подписывается здесь, чтобы поймать первое окно.</summary>
         public event Action<GameSession> SessionStarted;
@@ -35,7 +34,7 @@ namespace Horse.Gameplay.Story
         public void Open(StoryState state) => Open(state, null);
 
         /// <summary>
-        /// Финальный забег Главы VI: открытые прогнозы с учётом всей памяти кампании.
+        /// Финальный забег Главы VI: скрытые прогнозы с учётом всей памяти кампании.
         /// Забег завершается при разрушении линзы или поражении.
         /// </summary>
         public void OpenFinal(StoryState state, PlayerProfile eyeMemory) => Open(state, eyeMemory ?? new PlayerProfile());
@@ -48,17 +47,8 @@ namespace Horse.Gameplay.Story
             endRequested = false;
             hints = !finalRun && AuctionRewards.ConsumeRunHint(state);
             GameParams parameters = GameParams.CreateDefault();
-            parameters.MimicOpenPredictions = hints || finalRun;
-            if (finalRun)
-            {
-                parameters.ProfileCarryOverPercent = 100;
-                parameters.IntroCalmBlocks = 0;
-                parameters.CalmBlocksMin = parameters.CalmBlocksMax = parameters.BreatherBlocks = 0;
-                parameters.MimicBlocksStart = parameters.MimicBlocksMax = 2;
-                parameters.MercyWindowForks = 0;
-                parameters.StartEnergy = 80;
-                parameters.BaseWindowMs = 1700;
-            }
+            parameters.MimicOpenPredictions = hints;
+            if (finalRun) parameters.ProfileCarryOverPercent = 100;
             board ??= StoryBoard3D.TryCreate(parameters);
             if (board != null)
             {
@@ -72,7 +62,7 @@ namespace Horse.Gameplay.Story
             session = finalRun ? new GameSession(seed, finalMemory, parameters) : new GameSession(seed, parameters: parameters);
             session.OnGameOver += Complete;
             if (leave) leave.gameObject.SetActive(!finalRun);
-            board?.Attach(session, seed, withEnemies: !finalRun);
+            board?.Attach(session, seed, withEnemies: true);
             SessionStarted?.Invoke(session);
             session.Start();
             board?.Started();
@@ -92,7 +82,7 @@ namespace Horse.Gameplay.Story
             {
                 ReadKeyboard();
                 // In 3D the tape waits for the first move, like the main game: time to look at the board first.
-                if ((!finalRun && board == null) || session.InputLog.Count > 0) session.Tick(Time.unscaledDeltaTime);
+                if (board == null || session.InputLog.Count > 0) session.Tick(Time.unscaledDeltaTime);
             }
             board?.Tick(Time.unscaledDeltaTime);
             if (session == null) return;

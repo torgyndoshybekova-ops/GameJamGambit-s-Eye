@@ -87,6 +87,7 @@ namespace Horse.Gameplay.Story
         public AuctionScreen AuctionView => _auctionScreen;
         public AlibiScreen AlibiView => _alibiScreen;
         public EndingSlidesScreen EndingView => _endingSlidesScreen;
+        public CampaignTrialPanels TrialPanels => _trialPanels;
 
         private HeroSelectScreen _heroSelect;
         private StoryNodeScreen _storyScreen;
@@ -730,16 +731,6 @@ namespace Horse.Gameplay.Story
             Save();
 
             OnBoardRunStarted?.Invoke(levelId);
-
-            if (levelId == StoryRunScreen.FinalBossLevelId)
-            {
-                if (!TryStartFinalEyeRun(_storyScreen.CurrentView))
-                {
-                    IsAwaitingBoardRun = false;
-                    ResumeAfterMechanic();
-                }
-                return;
-            }
 
             // 1. Явно переданный делегат Роли 1
             if (BoardRunStarter != null)

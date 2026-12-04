@@ -270,9 +270,22 @@ namespace Horse.Gameplay.Story.Editor
 
                 if (win)
                 {
-                    // Бот ломает прогнозы, пока не разобьёт линзу (повторяем с новыми забегами, если энергия кончилась).
+                    run.Session.SpendEnergy(run.Session.Energy);
+                    Require(finished == false && !director.AlibiView.IsOpen && !director.EndingView.IsVisible,
+                        "Defeat waits for a decision");
+                    StoryScreenChecks.Click(host, "EyeDefeat", "Повторить бой");
+                    Require(director.IsFinalEyeRunActive && run.Session.IsRunning, "Retry starts a fresh run");
+
+                    var cracks = new List<int>();
+                    int shatters = 0;
+                    director.EyeView.Beat += (beat, _) =>
+                    {
+                        if (beat.Trigger == EyeTrigger.LensCrack) cracks.Add(director.EyeView.Lens.Cracks);
+                        if (beat.Trigger == EyeTrigger.LensShattered) shatters++;
+                    };
                     PlayMarks(run.Session, new System.Random(11), 1500, () => director.EyeView.Lens.IsShattered);
-                    Require(director.EyeView.Lens.IsShattered, "бот разбил линзу: трещин " + director.EyeView.Lens.Cracks);
+                    Require(cracks.SequenceEqual(new[] { 1, 2, 3, 4 }) && shatters == 1,
+                        "Five foiled forecasts break the lens: " + director.EyeView.Lens.Cracks);
                     Require(run.IsEndRequested, "разбитая линза завершает забег после приземления");
                     run.EndRun(immediate: true);
                     Require(finished == true, "финальный забег выигран");
@@ -385,26 +398,6 @@ namespace Horse.Gameplay.Story.Editor
                         StoryScreenChecks.Click(host, "EyeDefeat", target == StoryEnding.PerfectRoll ? "Принять" : "Повторить бой");
                         continue;
                     }
-                    if (activeCanvases.Any(c => c.name == "WitnessHall"))
-                    {
-                        for (int i = 0; i < EndingResolver.MinWitnessCards; i++)
-                        {
-                            StoryScreenChecks.Click(host, "WitnessHall", HeroCatalog.NameRu((HeroClass)i));
-                            StoryScreenChecks.Click(host, "WitnessHall", "Рассказать всем");
-                        }
-                        StoryScreenChecks.Click(host, "WitnessHall", "К голосу капитана");
-                        continue;
-                    }
-                    var ritual = activeCanvases.FirstOrDefault(c => c.name == "WitnessRitual");
-                    if (ritual != null)
-                    {
-                        for (int i = 0; i <= HeroCatalog.Count; i++)
-                        {
-                            var button = ritual.GetComponentsInChildren<Button>().First(b => b.interactable);
-                            button.onClick.Invoke();
-                        }
-                        continue;
-                    }
                     if (director.DossierScreen.IsVisible) { director.DossierScreen.Continue(); continue; }
                     if (director.AuctionView.IsOpen)
                     {
@@ -418,6 +411,27 @@ namespace Horse.Gameplay.Story.Editor
                         AnswerAlibi(director, target == StoryEnding.Witness);
                         log.Append("  Алиби: противоречие ").Append(director.State.AlibiContradictionFound).Append('\n');
                         director.AlibiView.Close();
+                        continue;
+                    }
+                    if (director.TrialPanels != null && director.TrialPanels.IsOpen)
+                    {
+                        if (director.State.CurrentChapterId == "chapter3")
+                        {
+                            for (int h = 0; h < EndingResolver.MinWitnessCards; h++)
+                            {
+                                director.TrialPanels.SelectTestimony(h);
+                                director.TrialPanels.PublishTestimony();
+                            }
+                            log.Append("  зал свидетелей: открыто ").Append(director.State.SharedTestimonyCount).Append('\n');
+                            director.TrialPanels.Close();
+                        }
+                        else
+                        {
+                            for (int r = 0; r < 10 && !director.TrialPanels.CanClose; r++)
+                                director.TrialPanels.RollIntention(true);
+                            log.Append("  обряд семи намерений завершён\n");
+                            director.TrialPanels.Close();
+                        }
                         continue;
                     }
 
@@ -553,6 +567,7 @@ namespace Horse.Gameplay.Story.Editor
             if (d.DossierScreen.IsVisible) return "досье";
             if (d.AuctionView.IsOpen) return "аукцион";
             if (d.AlibiView.IsOpen) return "алиби";
+            if (d.TrialPanels != null && d.TrialPanels.IsOpen) return "панель " + d.State.CurrentNodeId;
             if (d.IsAwaitingBoardRun) return "ожидание забега";
             if (d.IsAwaitingCutscene) return "ожидание катсцены";
             StoryNodeScreen s = d.StoryScreen;

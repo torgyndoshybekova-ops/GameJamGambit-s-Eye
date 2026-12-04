@@ -74,7 +74,7 @@ namespace Horse.Gameplay.Story
                 return true;
             }
 
-            _finalEyeResumeNode = view.TriggersBoardRun ? view.Node.NextNodeId : view.Node.Id;
+            _finalEyeResumeNode = view.Node.Id;
             StartFinalEyeRun();
             return true;
         }

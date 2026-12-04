@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Horse.Gameplay.Story
 {
-    internal sealed class CampaignTrialPanels : MonoBehaviour
+    public sealed class CampaignTrialPanels : MonoBehaviour
     {
         static readonly (string Id, string Memory, string First, string Second)[] Heroes =
         {
@@ -30,7 +30,7 @@ namespace Horse.Gameplay.Story
         Action changed, finished;
         int selected, roller;
 
-        internal bool IsOpen => canvas != null && canvas.gameObject.activeSelf;
+        public bool IsOpen => canvas != null && canvas.gameObject.activeSelf;
 
         internal void OpenTestimony(StoryState state, string json, Action changed, Action finished)
         {
@@ -65,7 +65,7 @@ namespace Horse.Gameplay.Story
             RefreshTestimony();
         }
 
-        internal void SelectTestimony(int index)
+        public void SelectTestimony(int index)
         {
             selected = index;
             TestimonyCard card = testimony[index].Card;
@@ -77,7 +77,7 @@ namespace Horse.Gameplay.Story
             RefreshTestimony();
         }
 
-        internal void PublishTestimony()
+        public void PublishTestimony()
         {
             if (selected < 0) return;
             string id = testimony[selected].Card.Id;
@@ -115,7 +115,7 @@ namespace Horse.Gameplay.Story
             RefreshRitual();
         }
 
-        internal void RollIntention(bool first)
+        public void RollIntention(bool first)
         {
             if (roller < 0) return;
             string role = Heroes[roller].Id;
@@ -167,9 +167,9 @@ namespace Horse.Gameplay.Story
             return frame;
         }
 
-        internal bool CanClose => proceed != null && proceed.gameObject.activeSelf && proceed.interactable;
+        public bool CanClose => proceed != null && proceed.gameObject.activeSelf && proceed.interactable;
 
-        internal void Close()
+        public void Close()
         {
             if (!IsOpen || !CanClose) return;
             Hide();

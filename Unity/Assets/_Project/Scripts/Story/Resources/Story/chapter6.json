@@ -16,20 +16,7 @@
           "text": "Ещё один ход, капитан. Я уже знаю, какой."
         }
       ],
-      "nextNodeId": "chapter6.board"
-    },
-    {
-      "id": "chapter6.board",
-      "kind": "run",
-      "title": "Глаз Гамбита",
-      "lines": [
-        {
-          "speaker": "Рассказчик",
-          "text": "Сорвите пять открытых прогнозов, чтобы разбить линзу."
-        }
-      ],
-      "nextNodeId": "alibi.claim.1",
-      "runLevelId": "eye-boss"
+      "nextNodeId": "alibi.claim.1"
     },
     {
       "id": "alibi.claim.1",
