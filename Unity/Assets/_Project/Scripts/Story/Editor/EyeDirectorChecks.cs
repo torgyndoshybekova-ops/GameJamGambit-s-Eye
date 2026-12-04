@@ -221,9 +221,52 @@ namespace Horse.Gameplay.Story.Editor
                     "Retry resets the lens and fragments");
                 eye.End();
                 Require(!eye.gameObject.activeSelf, "Ending the run hides the board eye");
+
+                // Проверка связки EyeDirector → GambitEyeView и минимального UI (субтитр снизу ≤ 2 строк + 5 точек трещин в боссе, без карточки и полосы уверенности)
+                var director = host.AddComponent<EyeDirector>();
+                director.Configure(persistMemory: false);
+                var state = new StoryState(17);
+                state.SelectCaptain(HeroClass.Fighter);
+
+                // 1) Обычный забег: 5 точек скрыты, карточки и полосы уверенности нет, субтитр снизу ≤ 2 строк
+                eye.Begin();
+                var normalRun = new GameSession(101);
+                director.Attach(normalRun, state, "chapter1", boss: false, worldEye: eye);
+                normalRun.Start();
+                Canvas subCanvas = host.GetComponentsInChildren<Canvas>(true).Single(c => c.name == "Eye subtitles");
+                Require(subCanvas.GetComponentsInChildren<Transform>(true).All(t =>
+                    t.name != "Eye card" && t.name != "Confidence" && t.name != "Confidence track" &&
+                    t.name != "Confidence fill" && t.name != "Mood" && t.name != "Lens"),
+                    "В UI EyeDirector не должно оставаться карточки, заголовка настроения и полосы уверенности");
+                UnityEngine.UI.Text subText = subCanvas.GetComponentsInChildren<UnityEngine.UI.Text>(true).Single(t => t.name == "Line");
+                Require(subText.rectTransform.anchorMax.y <= 0.25f, "Субтитр Глаза должен располагаться снизу");
+                string clamped = EyeDirector.FormatSubtitle(new string('А', 30) + " " + new string('Б', 40) + " " + new string('В', 40) + " " + new string('Г', 40));
+                Require(clamped.Split('\n').Length <= 2 && clamped.EndsWith("…", StringComparison.Ordinal),
+                    "Длинный субтитр должен укладываться в ≤ 2 строки: " + clamped);
+                Transform dotsRoot = subCanvas.transform.Find("BossCrackDots");
+                Require(dotsRoot != null && !dotsRoot.gameObject.activeSelf, "Точки трещин скрыты вне финального боя");
+                Require(dotsRoot.childCount == EyeLens.MaxCracks, "Ровно 5 точек трещин");
+                normalRun.Quit();
+                eye.End();
+
+                // 2) Финальный бой: 5 точек трещин видимы и загораются по мере обманов; 5-й обман разбивает 3D-линзу через Shatter()
+                eye.Begin();
+                var bossRun = new GameSession(202, new PlayerProfile(), GameParams.CreateDefault());
+                director.Attach(bossRun, state, "chapter6", boss: true, worldEye: eye);
+                bossRun.Start();
+                Require(dotsRoot.gameObject.activeSelf, "В боссе 5 точек трещин видны");
+                var dotImgs = dotsRoot.GetComponentsInChildren<UnityEngine.UI.Image>(true);
+                Require(dotImgs.Length == EyeLens.MaxCracks, "В BossCrackDots должно быть 5 Image-точек");
+                PlayMarks(bossRun, new System.Random(11), 1500, () => director.Lens.IsShattered);
+                Require(director.Lens.IsShattered, "В боссе 5 обманов разбивают линзу");
+                Require(!iris.enabled && !eye.FinishedBreaking, "EyeDirector вызвал Shatter() на 3D-глазе");
+                foreach (var dot in dotImgs)
+                    Require(dot.color == StoryUiStyle.PrimaryAccent, "После 5 трещин все 5 точек горят активным цветом");
+                if (bossRun.IsRunning) bossRun.Quit();
+                eye.End();
             }
             finally { UnityEngine.Object.DestroyImmediate(host); }
-            Debug.Log("GambitEyeView: Shader Graph, seven rings, both particle systems, shatter and reset passed.");
+            Debug.Log("GambitEyeView + EyeDirector: 3D Eye API, bottom <=2-line subtitle, 5 boss crack dots, no card/confidence bar passed.");
         }
 
         static void CheckCampaignReactions()
