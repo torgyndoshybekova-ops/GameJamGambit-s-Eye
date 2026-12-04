@@ -27,6 +27,7 @@ namespace Horse.Gameplay.Descent
         Text depthLabel;
         CanvasGroup hudGroup;
         Light key;
+        Bloom bloom;
         Vector3 shakeOffset;
         float shakeTime, shakeAmplitude, punch, hudHold;
         float poseBlend = 1f;
@@ -85,7 +86,7 @@ namespace Horse.Gameplay.Descent
         {
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             // Northern grade: little colour, cold stone shadows, pale fire, dark corners (NordPalette).
-            var bloom = profile.Add<Bloom>(true);
+            bloom = profile.Add<Bloom>(true);
             bloom.threshold.Override(.86f);
             bloom.intensity.Override(.9f);
             bloom.scatter.Override(.72f);
@@ -138,6 +139,15 @@ namespace Horse.Gameplay.Descent
         }
 
         public void SetHudVisible(bool visible) => hud.enabled = visible;
+
+        // The shaft's distant Eye belongs to the story transition. The board has its own lens and HDR grading.
+        internal void SetWorldEye(bool active)
+        {
+            Backdrop.EyeTransform.gameObject.SetActive(!active);
+            bloom.intensity.Override(active ? .93f : .9f);
+            bloom.scatter.Override(active ? .60f : .72f);
+            bloom.highQualityFiltering.Override(active);
+        }
 
         /// <summary>Story screens look down the shaft at the Eye; the run looks at the board at 51°.</summary>
         public void SetBoardMode(bool board, bool instant = false)

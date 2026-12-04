@@ -7,9 +7,8 @@ using UnityEngine.UI;
 namespace Horse.Gameplay.Story.Eye
 {
     /// <summary>
-    /// Глаз Гамбита во время забега. Слушает GameSession (окна, ходы, конец) и показывает над доской:
-    /// настроение Глаза, «уверенность N%» до хода, реплику из eye_lines.json и (в финале) трещины линзы.
-    /// Работает и на доске StoryCampaign (StoryRunScreen), и в Ride (HorseGame.StorySessionStarted).
+    /// Глаз Гамбита слушает GameSession: отправляет прогнозы и реакции линзе над доской,
+    /// выбирает субтитры из eye_lines.json и считает трещины в финале.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class EyeDirector : MonoBehaviour
@@ -42,9 +41,8 @@ namespace Horse.Gameplay.Story.Eye
         bool lowEnergyReported;
 
         Canvas canvas;
-        Image moodGlow, confidenceFill;
-        Text moodText, confidenceText, lineText, lensText;
-        readonly Image[] pips = new Image[EyeLens.MaxCracks];
+        Text lineText;
+        GambitEyeView worldEye;
 
         /// <summary>Готовит реплики и память. persistMemory=false — память только на время сессии (проверки).</summary>
         public void Configure(bool persistMemory)
@@ -59,12 +57,13 @@ namespace Horse.Gameplay.Story.Eye
         public void UseLines(EyeLineBook book) => Lines = book ?? EyeLineBook.FromJson(null);
 
         /// <summary>Подключиться к забегу до session.Start(), чтобы поймать первое окно.</summary>
-        public void Attach(GameSession run, StoryState storyState, string chapter, bool boss = false)
+        public void Attach(GameSession run, StoryState storyState, string chapter, bool boss = false, GambitEyeView worldEye = null)
         {
             if (run == null) return;
             if (Lines == null || Memory == null) Configure(persistMemory: true);
             Detach();
             session = run;
+            this.worldEye = worldEye;
             state = storyState;
             chapterId = chapter ?? string.Empty;
             IsBoss = boss;
@@ -99,6 +98,7 @@ namespace Horse.Gameplay.Story.Eye
                 session.OnExternalEnergySpent -= HandleExternalEnergySpent;
                 session = null;
             }
+            worldEye = null;
             lingerTimer = 0f;
             Show(false);
         }
@@ -114,6 +114,12 @@ namespace Horse.Gameplay.Story.Eye
         {
             if (session == null || (IsBoss && Lens.IsShattered)) return;
             EyeBeat beat = Mind.OnWindow(window.IsMimic, window.MimicConfidencePercent, session.OpenPrediction.HasValue);
+            if (worldEye)
+            {
+                worldEye.SetConfidence(beat.Confidence / 100f);
+                // A sealed forecast must not point the player to its tile.
+                worldEye.LookAt(window.OpenPrediction?.Apply(window.From));
+            }
             Emit(beat, direction: window.OpenPrediction);
             CheckEnergy();
         }
@@ -123,14 +129,23 @@ namespace Horse.Gameplay.Story.Eye
             if (session == null || !result.Landed) return;
             int percent = Mind.Confidence;
             EyeBeat beat = Mind.OnMove(result.Outcome, result.Dir);
+            if (worldEye && result.Outcome == MoveOutcome.Read)
+            {
+                worldEye.LookAt(result.To);
+                worldEye.React(EyeReaction.Read);
+            }
+            else if (worldEye && result.Outcome == MoveOutcome.Fooled)
+                worldEye.React(EyeReaction.Fooled);
             if (IsBoss && Lens.Register(result.Outcome))
             {
                 if (Lens.IsShattered)
                 {
+                    if (worldEye) worldEye.Shatter();
                     Emit(Mind.EndBoss(shattered: true), force: true);
                     LensShattered?.Invoke();
                     return;
                 }
+                if (worldEye) worldEye.Crack(Lens.Cracks);
                 // Трещина линзы важнее обычной реплики об обмане.
                 beat = new EyeBeat(beat.Mood, beat.Confidence, EyeTrigger.LensCrack);
             }
@@ -191,6 +206,7 @@ namespace Horse.Gameplay.Story.Eye
             ended.OnGameOver -= HandleGameOver;
             ended.OnExternalEnergySpent -= HandleExternalEnergySpent;
             session = null;
+            worldEye = null;
             // Последняя реплика ещё немного видна поверх экрана итогов.
             lingerTimer = LingerSeconds;
         }
@@ -260,17 +276,8 @@ namespace Horse.Gameplay.Story.Eye
                 lingerTimer -= dt;
                 if (lingerTimer <= 0f) Show(false);
             }
-            if (moodGlow && IsOverlayVisible)
-            {
-                // Глаз «дышит»: быстрее, когда боится или злится.
-                float speed = Mind.Mood is EyeMood.Afraid or EyeMood.Angry ? 7f : 2.2f;
-                Color c = MoodColor(Mind.Mood);
-                c.a = .6f + .3f * Mathf.Sin(Time.unscaledTime * speed);
-                moodGlow.color = c;
-            }
+            Refresh();
         }
-
-        // ------------------------------------------------------------------ Панель над доской
 
         void Show(bool visible)
         {
@@ -281,75 +288,22 @@ namespace Horse.Gameplay.Story.Eye
 
         void Refresh()
         {
-            if (!canvas) return;
-            moodText.text = "ГЛАЗ ГАМБИТА · " + EyeMind.MoodTitleRu(Mind.Mood).ToUpperInvariant();
-            moodText.color = MoodColor(Mind.Mood);
-            bool deciding = Mind.Confidence > 0;
-            confidenceText.text = deciding ? "Уверенность " + Mind.Confidence + "%" : "Алгоритм ждёт развилку";
-            confidenceFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(Mind.Confidence / 100f), 1f);
-            confidenceFill.color = Mind.Confidence >= 70 ? StoryUiStyle.DangerAccent : StoryUiStyle.EyeViolet;
-            lineText.text = lineTimer > 0f || !IsAttached ? CurrentLine : string.Empty;
-
-            lensText.gameObject.SetActive(IsBoss);
-            for (int i = 0; i < pips.Length; i++)
-            {
-                pips[i].gameObject.SetActive(IsBoss);
-                pips[i].color = i < Lens.Cracks ? StoryUiStyle.PrimaryAccent : NordPalette.WithAlpha(StoryUiStyle.MutedText, .25f);
-            }
-            if (IsBoss)
-                lensText.text = Lens.IsShattered ? "Линза разбита — дуэль Алиби"
-                    : "Линза: " + Lens.Cracks + " / " + EyeLens.MaxCracks + " трещин · обманите Глаз";
+            if (lineText) lineText.text = lineTimer > 0f || !IsAttached ? CurrentLine : string.Empty;
         }
 
         void Build()
         {
             if (canvas) return;
-            canvas = StoryUiStyle.CreateOverlayCanvas(transform, "EyeDirectorCanvas", SortingOrder);
+            canvas = StoryUiStyle.CreateOverlayCanvas(transform, "Eye subtitles", SortingOrder);
             var raycaster = canvas.GetComponent<GraphicRaycaster>();
-            if (raycaster) raycaster.enabled = false; // панель только показывает, клики идут на доску
-
-            Image card = StoryUiStyle.CreatePanel(canvas.transform, "Eye card", NordPalette.WithAlpha(StoryUiStyle.DarkInk, .78f));
-            StoryUiStyle.SetAnchors(card.rectTransform, .64f, .66f, .985f, .975f);
-            StoryUiStyle.AddBorder(card, StoryUiStyle.DividerGold, 1f);
-
-            moodGlow = StoryUiStyle.CreatePanel(card.transform, "Eye glow", StoryUiStyle.EyeViolet);
-            StoryUiStyle.SetAnchors(moodGlow.rectTransform, 0f, .97f, 1f, 1f);
-
-            moodText = StoryUiStyle.CreateText(card.transform, "Mood", "", 17, StoryUiStyle.IvoryText, TextAnchor.MiddleLeft, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(moodText.rectTransform, .04f, .78f, .96f, .95f);
-
-            confidenceText = StoryUiStyle.CreateText(card.transform, "Confidence", "", 16, StoryUiStyle.MutedText);
-            StoryUiStyle.SetAnchors(confidenceText.rectTransform, .04f, .64f, .96f, .78f);
-
-            Image track = StoryUiStyle.CreatePanel(card.transform, "Confidence track", NordPalette.WithAlpha(StoryUiStyle.MutedText, .18f));
-            StoryUiStyle.SetAnchors(track.rectTransform, .04f, .59f, .96f, .63f);
-            confidenceFill = StoryUiStyle.CreatePanel(track.transform, "Confidence fill", StoryUiStyle.EyeViolet);
-            StoryUiStyle.SetAnchors(confidenceFill.rectTransform, 0f, 0f, 0f, 1f);
-
-            lineText = StoryUiStyle.CreateText(card.transform, "Line", "", 17, StoryUiStyle.PrimaryAccent, TextAnchor.UpperLeft, FontStyle.Italic);
-            StoryUiStyle.SetAnchors(lineText.rectTransform, .04f, .2f, .96f, .56f);
-
-            lensText = StoryUiStyle.CreateText(card.transform, "Lens", "", 15, StoryUiStyle.AmberAccent);
-            StoryUiStyle.SetAnchors(lensText.rectTransform, .04f, .02f, .62f, .18f);
-            for (int i = 0; i < pips.Length; i++)
-            {
-                pips[i] = StoryUiStyle.CreatePanel(card.transform, "Crack " + (i + 1), StoryUiStyle.MutedText);
-                float x = .66f + i * .062f;
-                StoryUiStyle.SetAnchors(pips[i].rectTransform, x, .06f, x + .045f, .15f);
-                pips[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            }
+            if (raycaster) raycaster.enabled = false;
+            lineText = StoryUiStyle.CreateText(canvas.transform, "Line", "", 23, StoryUiStyle.PrimaryAccent,
+                TextAnchor.MiddleCenter, FontStyle.Italic);
+            StoryUiStyle.SetAnchors(lineText.rectTransform, .24f, .077f, .76f, .155f);
+            var outline = lineText.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(.015f, .008f, .007f, .95f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
         }
-
-        static Color MoodColor(EyeMood mood) => mood switch
-        {
-            EyeMood.Confident => StoryUiStyle.EyeViolet,
-            EyeMood.Triumphant or EyeMood.Victorious => StoryUiStyle.DangerAccent,
-            EyeMood.Cracked => StoryUiStyle.MintAccent,
-            EyeMood.Angry => StoryUiStyle.AmberAccent,
-            EyeMood.Afraid or EyeMood.Shattered => StoryUiStyle.PrimaryAccent,
-            _ => StoryUiStyle.IvoryText,
-        };
-
         void OnDestroy() => Detach();
     }
 }
