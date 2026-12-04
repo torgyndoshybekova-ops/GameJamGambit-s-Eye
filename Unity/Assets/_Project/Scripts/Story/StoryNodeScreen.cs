@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using Horse.Core;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -12,11 +13,17 @@ namespace Horse.Gameplay.Story
     /// портрет из Art/DiceHeroes/Portraits, реплики и текст сцены, карточка лота Аукциона,
     /// панель карт Свидетеля и проверки Алиби, 2–3 выбора и 3D-бросок D20 (модель DiceHero_D20 катится).
     /// Подключается Ролью 1 в HorseGame через события без правки сцен.
+    ///
+    /// Look: the shaft and the Eye stay visible above a single dialogue band. The speaker (the Narrator first) steps
+    /// in from the side, breathes, hops on every new line and answers when clicked; the text is told letter by
+    /// letter; choices are plain lines that light up under the pointer. The cave hums and drips around it
+    /// (<see cref="StoryAmbience"/>).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class StoryNodeScreen : MonoBehaviour
     {
         private const int MaxChoiceButtons = 4;
+        private const float LettersPerSecond = 70f;
 
         [SerializeField] private int canvasSortingOrder = 105;
         [SerializeField] private GameObject diceHeroD20Prefab;
@@ -48,7 +55,7 @@ namespace Horse.Gameplay.Story
         private bool _rollSettled;
         private float _rollFakeNumberTimer;
 
-        // Верхняя статусная панель (4 секретных слова + безумие)
+        // Верхняя строка: глава и 4 секретных слова
         private Text _chapterTitleText;
         private Text _statusCoinsText;
         private Text _statusWitnessText;
@@ -56,16 +63,17 @@ namespace Horse.Gameplay.Story
         private Text _statusAlgoText;
         private Button _evidenceToggleBtn;
 
-        // Левый портрет и безумие героя
-        private Image _moodFrameBorder;
+        // Говорящий: портрет без рамки, имя, безумие
+        private RectTransform _speakerRig;
         private Image _portraitImg;
         private Text _speakerNameText;
         private Text _heroMadnessText;
         private Image _heroMadnessFill;
+        private Text _asideText;
 
-        // Правая область текста и лота Аукциона
+        // Полоса диалога
+        private RectTransform _band;
         private Text _sceneTitleText;
-        private Text _lineCounterText;
         private Text _bodyText;
         private Button _nextLineBtn;
         private Text _nextLineBtnLabel;
@@ -75,11 +83,10 @@ namespace Horse.Gameplay.Story
         private Text _auctionDescText;
         private Text _auctionCostsText;
 
-        // Нижний блок выборов (2–3 выбора, до 4)
+        // Выборы: простые строки, подсвечиваются под курсором
         private GameObject _choicesContainer;
         private readonly Button[] _choiceButtons = new Button[MaxChoiceButtons];
-        private readonly Image[] _choiceBgs = new Image[MaxChoiceButtons];
-        private readonly Outline[] _choiceOutlines = new Outline[MaxChoiceButtons];
+        private readonly CanvasGroup[] _choiceGroups = new CanvasGroup[MaxChoiceButtons];
         private readonly Text[] _choiceMainLabels = new Text[MaxChoiceButtons];
         private readonly Text[] _choiceSubLabels = new Text[MaxChoiceButtons];
         private readonly Text[] _choiceBadgeLabels = new Text[MaxChoiceButtons];
@@ -105,6 +112,13 @@ namespace Horse.Gameplay.Story
         private Button _rollContinueBtn;
         private Text _rollContinueLabel;
 
+        // Анимация: вход экрана, говорящий, печать текста, появление выборов
+        private string _fullText = string.Empty;
+        private float _typed;
+        private float _clock, _entrance = 1f, _speakerIn = 1f, _hop, _poke, _asideLeft, _choicesShownAt = -1f;
+        private string _lastSpeaker;
+        private int _asideIndex;
+
         private void Awake()
         {
             BuildIfNeeded();
@@ -120,6 +134,7 @@ namespace Horse.Gameplay.Story
         private void Update()
         {
             if (!IsVisible) return;
+            Animate(Mathf.Min(Time.unscaledDeltaTime, .05f));
 
             if (_d20Stage != null && IsRollOverlayOpen)
             {
@@ -156,20 +171,24 @@ namespace Horse.Gameplay.Story
             if (HasMoreLines())
             {
                 if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
-                    AdvanceLineOrContinue();
+                    UserAdvance();
                 return;
             }
 
             if (_currentView != null && _currentView.Choices.Count > 0)
             {
-                if (kb.digit1Key.wasPressedThisFrame) SelectChoice(0);
+                if (!TextDone)
+                {
+                    if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) FinishTyping();
+                }
+                else if (kb.digit1Key.wasPressedThisFrame) SelectChoice(0);
                 else if (kb.digit2Key.wasPressedThisFrame) SelectChoice(1);
                 else if (kb.digit3Key.wasPressedThisFrame) SelectChoice(2);
                 else if (kb.digit4Key.wasPressedThisFrame) SelectChoice(3);
             }
             else if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
             {
-                AdvanceLineOrContinue();
+                UserAdvance();
             }
         }
 
@@ -200,6 +219,10 @@ namespace Horse.Gameplay.Story
             CloseRollOverlay();
             if (_evidenceDrawerRoot != null) _evidenceDrawerRoot.SetActive(false);
 
+            // A new chapter: the band rises, the Narrator steps in and starts telling.
+            _entrance = 0f;
+            _lastSpeaker = null;
+
             StoryNodeView view = string.IsNullOrEmpty(startNodeId)
                 ? _runner.StartOrResume()
                 : _runner.EnterNode(startNodeId);
@@ -213,6 +236,7 @@ namespace Horse.Gameplay.Story
             BuildIfNeeded();
             StoryUiStyle.EnsureEventSystem();
 
+            bool wasHidden = !_canvas.gameObject.activeSelf;
             _currentView = view;
             _state = state ?? _state ?? new StoryState();
             _lineIndex = 0;
@@ -221,6 +245,8 @@ namespace Horse.Gameplay.Story
 
             _canvas.gameObject.SetActive(true);
             CloseRollOverlay();
+            if (wasHidden) { _entrance = 0f; _lastSpeaker = null; }
+            StoryAmbience.SetDialogue(true);
 
             RefreshStatusBar();
             RefreshSceneContent();
@@ -231,6 +257,7 @@ namespace Horse.Gameplay.Story
         {
             CloseRollOverlay();
             if (_evidenceDrawerRoot != null) _evidenceDrawerRoot.SetActive(false);
+            if (_canvas != null && _canvas.gameObject.activeSelf) StoryAmbience.SetDialogue(false);
             if (_canvas != null) _canvas.gameObject.SetActive(false);
         }
 
@@ -248,6 +275,13 @@ namespace Horse.Gameplay.Story
                 StoryChoiceResolution res = _runner.ContinueLinear();
                 FinishResolution(res);
             }
+        }
+
+        /// <summary>The player's "next": the first press finishes the line being told, the second moves on.</summary>
+        private void UserAdvance()
+        {
+            if (!TextDone) { FinishTyping(); return; }
+            AdvanceLineOrContinue();
         }
 
         public void SelectChoice(int visibleIndex)
@@ -288,39 +322,50 @@ namespace Horse.Gameplay.Story
 
         private bool HasMoreLines() => _currentView != null && _currentView.Lines != null && _lineIndex + 1 < _currentView.Lines.Count;
 
+        private bool TextDone => _typed >= _fullText.Length;
+
+        private void FinishTyping()
+        {
+            _typed = _fullText.Length;
+            _bodyText.text = _fullText;
+        }
+
         // ------------------------------------------------------------------ Обновление UI
 
         private void RefreshStatusBar()
         {
             if (_state == null) return;
             _chapterTitleText.text = _currentView != null && _currentView.Chapter != null
-                ? _currentView.Chapter.Title.ToUpperInvariant()
-                : "GAMBIT'S EYE";
+                ? _currentView.Chapter.Title
+                : "Gambit's Eye";
 
-            _statusCoinsText.text = "АУКЦИОН • Монеты: " + _state.Coins + "   Сплоч.: " + _state.TeamUnity + "%";
-            _statusWitnessText.text = "СВИДЕТЕЛЬ: " + _state.SharedTestimonyCount + "/4";
+            _statusCoinsText.text = "Аукцион: " + _state.Coins + " " + Coins(_state.Coins) + ", сплочённость " + _state.TeamUnity + "%";
+            _statusWitnessText.text = "Свидетель: " + _state.SharedTestimonyCount + " из 4";
             _statusWitnessText.color = _state.SharedTestimonyCount >= EndingResolver.MinWitnessCards
                 ? StoryUiStyle.MintAccent
                 : StoryUiStyle.IvoryText;
 
-            _statusAlibiText.text = _state.AlibiContradictionFound ? "АЛИБИ: ПРОТИВОРЕЧИЕ ✓" : "АЛИБИ: ПРОВЕРКА";
-            _statusAlibiText.color = _state.AlibiContradictionFound ? StoryUiStyle.MintAccent : StoryUiStyle.AmberAccent;
+            _statusAlibiText.text = _state.AlibiContradictionFound ? "Алиби: противоречие найдено" : "Алиби: не проверено";
+            _statusAlibiText.color = _state.AlibiContradictionFound ? StoryUiStyle.MintAccent : StoryUiStyle.DangerAccent;
 
             if (_state.LastRun != null && _state.LastRun.HasRun)
-                _statusAlgoText.text = "АЛГОРИТМ: " + _state.LastRun.GuessedPercent + "% • Блефы " + _state.LastRun.BluffCount;
+                _statusAlgoText.text = "Алгоритм: угадал " + _state.LastRun.GuessedPercent + "%, блефов " + _state.LastRun.BluffCount;
             else
-                _statusAlgoText.text = "АЛГОРИТМ: нет забега";
+                _statusAlgoText.text = "Алгоритм: ещё не было забега";
+        }
+
+        private static string Coins(int n)
+        {
+            int m = Math.Abs(n) % 100, d = m % 10;
+            if (m >= 11 && m <= 14) return "монет";
+            return d == 1 ? "монета" : d >= 2 && d <= 4 ? "монеты" : "монет";
         }
 
         private void RefreshSceneContent()
         {
             if (_currentView == null) return;
 
-            Color moodColor = StoryUiStyle.MoodAccentColor(_currentView.Node.Mood);
-            _moodFrameBorder.color = moodColor;
-            _sceneTitleText.text = string.IsNullOrEmpty(_currentView.Title)
-                ? _currentView.Node.Id.ToUpperInvariant()
-                : _currentView.Title.ToUpperInvariant();
+            _sceneTitleText.text = string.IsNullOrEmpty(_currentView.Title) ? string.Empty : _currentView.Title.TrimEnd('.');
 
             string speaker = _currentView.DefaultSpeaker;
             string portrait = _currentView.DefaultPortraitId;
@@ -333,17 +378,23 @@ namespace Horse.Gameplay.Story
                 speaker = line.Speaker;
                 portrait = line.PortraitId;
                 text = line.Text;
-                _lineCounterText.text = "Реплика " + (idx + 1) + " / " + _currentView.Lines.Count;
-            }
-            else
-            {
-                _lineCounterText.text = string.Empty;
             }
 
-            _speakerNameText.text = string.IsNullOrEmpty(speaker) ? HeroCatalog.NameRu(_currentView.SpotlightHero) : speaker;
+            string speakerName = string.IsNullOrEmpty(speaker) ? HeroCatalog.NameRu(_currentView.SpotlightHero) : speaker;
+            _speakerNameText.text = speakerName;
             _portraitImg.sprite = StoryPortraitLoader.Load(portrait, _currentView.SpotlightHero);
             _portraitImg.preserveAspect = true;
-            _bodyText.text = text;
+
+            // A new speaker steps in from the side; the same one hops: a new line has begun.
+            if (speakerName != _lastSpeaker) _speakerIn = 0f;
+            else _hop = 1f;
+            _lastSpeaker = speakerName;
+            _asideLeft = 0f;
+            StoryAmbience.Murmur(speakerName, (float)_currentView.Node.Mood);
+
+            _fullText = text ?? string.Empty;
+            _typed = 0f;
+            _bodyText.text = string.Empty;
 
             // Шкала безумия героя сцены
             HeroClass heroForBar = HeroCatalog.TryParse(portrait, out HeroClass parsedPortraitHero)
@@ -351,30 +402,30 @@ namespace Horse.Gameplay.Story
                 : _currentView.SpotlightHero;
             int mad = _state != null ? _state.GetMadness(heroForBar) : 0;
             bool captured = _state != null && _state.IsCapturedByEye(heroForBar);
-            _heroMadnessText.text = HeroCatalog.NameRu(heroForBar) + " • Безумие: " + mad + "/100" + (captured ? " (ЗАХВАТ!)" : "");
+            _heroMadnessText.text = HeroCatalog.NameRu(heroForBar) + ", безумие " + mad + " из 100" + (captured ? ", во власти Глаза" : "");
             _heroMadnessText.color = StoryUiStyle.MadnessColor(mad);
             _heroMadnessFill.color = StoryUiStyle.MadnessColor(mad);
             _heroMadnessFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(mad / 100f), 1f);
 
-            // Карточка лота Аукциона
+            // Лот Аукциона
             bool hasAuction = _currentView.Auction != null;
             _auctionBannerRoot.SetActive(hasAuction);
-            StoryUiStyle.SetAnchors(_bodyText.rectTransform, 0f, 0.14f, 1f, hasAuction ? 0.56f : 0.83f);
             if (hasAuction)
             {
                 AuctionSpec a = _currentView.Auction;
-                _auctionTitleText.text = "ЛОТ АУКЦИОНА: " + a.LotTitle.ToUpperInvariant();
+                _auctionTitleText.text = "Лот Аукциона: " + a.LotTitle;
                 _auctionDescText.text = a.LotDescription;
-                _auctionCostsText.text = "Цена: " + a.CoinPrice + " мон.   |   Или память (+" + a.MemoryMadnessCost + " безумия)" +
-                                         (a.AllowExpose ? "   |   Можно разоблачить (D20)" : "");
+                _auctionCostsText.text = "Цена " + a.CoinPrice + " " + Coins(a.CoinPrice) + " или память (безумие +" + a.MemoryMadnessCost + ")" +
+                                         (a.AllowExpose ? ". Можно разоблачить броском D20" : "");
             }
 
-            // Показываем либо кнопку «Далее» по репликам, либо выборы / финальное продолжение
+            // Либо «Дальше» по репликам, либо выборы / финальное продолжение
             bool moreLines = HasMoreLines();
             _nextLineBtn.gameObject.SetActive(moreLines);
+            _choicesShownAt = -1f;
             if (moreLines)
             {
-                _nextLineBtnLabel.text = "ДАЛЕЕ (" + (_lineIndex + 1) + "/" + _currentView.Lines.Count + ")";
+                _nextLineBtnLabel.text = "Дальше";
                 _choicesContainer.SetActive(false);
                 _linearContinueBtn.gameObject.SetActive(false);
                 return;
@@ -387,11 +438,11 @@ namespace Horse.Gameplay.Story
             if (count == 0)
             {
                 if (_currentView.TriggersBoardRun)
-                    _linearContinueLabel.text = "ВЫЙТИ НА ДОСКУ (УРОВЕНЬ " + _currentView.Node.RunLevelId + ")";
+                    _linearContinueLabel.text = "Выйти на доску";
                 else if (_currentView.IsEndingNode && _currentView.EndingPreview != null)
-                    _linearContinueLabel.text = "ФИНАЛ: «" + _currentView.EndingPreview.TitleRu.ToUpperInvariant() + "»";
+                    _linearContinueLabel.text = "Финал «" + _currentView.EndingPreview.TitleRu + "»";
                 else
-                    _linearContinueLabel.text = "ПРОДОЛЖИТЬ";
+                    _linearContinueLabel.text = "Продолжить";
             }
 
             for (int i = 0; i < MaxChoiceButtons; i++)
@@ -402,29 +453,133 @@ namespace Horse.Gameplay.Story
 
                 EvaluatedStoryChoice ev = _currentView.Choices[i];
                 _choiceButtons[i].interactable = ev.IsEnabled;
-                _choiceBgs[i].color = ev.IsEnabled ? StoryUiStyle.ButtonBg : StoryUiStyle.ButtonDisabledBg;
-                _choiceOutlines[i].effectColor = ev.IsEnabled
-                    ? (ev.HasRoll ? StoryUiStyle.EyeViolet : StoryUiStyle.DividerGold)
-                    : NordPalette.WithAlpha(NordPalette.DawnstarIron, 0.4f);
+                _choiceGroups[i].alpha = 0f;
 
-                _choiceMainLabels[i].text = (i + 1) + ".  " + ev.Choice.Text;
+                _choiceMainLabels[i].text = ev.Choice.Text;
                 _choiceMainLabels[i].color = ev.IsEnabled ? StoryUiStyle.IvoryText : StoryUiStyle.MutedText;
 
-                string sub = ev.IsEnabled ? ev.Choice.Hint : ("НЕДОСТУПНО: " + ev.LockedReason);
+                string sub = ev.IsEnabled ? ev.Choice.Hint : ("Недоступно: " + ev.LockedReason);
                 _choiceSubLabels[i].text = sub;
                 _choiceSubLabels[i].color = ev.IsEnabled ? StoryUiStyle.MutedText : StoryUiStyle.DangerAccent;
 
                 if (ev.HasRoll && ev.RollPreview != null)
                 {
-                    _choiceBadgeLabels[i].text = "D20 " + ev.RollPreview.FormatShortRu() + "\n" + HeroCatalog.NameRu(ev.RollHero);
+                    _choiceBadgeLabels[i].text = "Бросок D20 " + ev.RollPreview.FormatShortRu() + ", " + HeroCatalog.NameRu(ev.RollHero);
                     _choiceBadgeLabels[i].color = StoryUiStyle.PrimaryAccent;
                 }
                 else
                 {
-                    _choiceBadgeLabels[i].text = ev.IsEnabled ? "ВЫБОР" : "ЗАКРЫТО";
-                    _choiceBadgeLabels[i].color = ev.IsEnabled ? StoryUiStyle.MintAccent : StoryUiStyle.DangerAccent;
+                    _choiceBadgeLabels[i].text = ev.IsEnabled ? string.Empty : "Закрыто";
+                    _choiceBadgeLabels[i].color = StoryUiStyle.DangerAccent;
                 }
             }
+        }
+
+        // ------------------------------------------------------------------ Анимация
+
+        private void Animate(float dt)
+        {
+            _clock += dt;
+
+            // Screen entrance: the band rises from below, the world above it stays visible.
+            _entrance = Mathf.Min(1f, _entrance + dt / .55f);
+            float rise = 1f - Mathf.Pow(1f - _entrance, 3f);
+            _band.anchoredPosition = new Vector2(0f, -180f * (1f - rise));
+
+            // The speaker steps in from the left, then breathes; a new line makes them hop, a click makes them start.
+            _speakerIn = Mathf.Min(1f, _speakerIn + dt / .42f);
+            float step = 1f - Mathf.Pow(1f - _speakerIn, 3f);
+            _hop = Mathf.Max(0f, _hop - dt * 3.2f);
+            _poke = Mathf.Max(0f, _poke - dt * 2.4f);
+            float delay = Mathf.Clamp01((_entrance - .25f) / .75f);
+            float enter = step * (1f - Mathf.Pow(1f - delay, 3f));
+            float breathe = Mathf.Sin(_clock * 1.9f);
+            float hop = Mathf.Sin(Mathf.PI * (1f - _hop)) * _hop;
+            float poke = Mathf.Sin(_poke * 18f) * _poke;
+            _speakerRig.anchoredPosition = new Vector2(-140f * (1f - enter), 22f * hop + 2f * breathe);
+            _speakerRig.localScale = new Vector3(1f + .015f * breathe - .05f * hop + .04f * poke, 1f - .012f * breathe + .07f * hop - .05f * poke, 1f);
+            _speakerRig.localRotation = Quaternion.Euler(0f, 0f, 6f * poke + 1.2f * Mathf.Sin(_clock * .8f));
+            _portraitImg.color = new Color(1f, 1f, 1f, enter);
+
+            // The text is told letter by letter once the band is up.
+            if (!TextDone && _entrance > .6f)
+            {
+                int before = (int)_typed;
+                _typed = Mathf.Min(_fullText.Length, _typed + dt * LettersPerSecond);
+                int now = (int)_typed;
+                if (now != before) _bodyText.text = _fullText.Substring(0, now);
+            }
+
+            // Choices come in one after another when the line has been told.
+            if (_choicesContainer.activeSelf)
+            {
+                if (TextDone && _choicesShownAt < 0f) _choicesShownAt = _clock;
+                for (int i = 0; i < MaxChoiceButtons; i++)
+                {
+                    if (!_choiceButtons[i].gameObject.activeSelf) continue;
+                    float t = _choicesShownAt < 0f ? 0f : Mathf.Clamp01((_clock - _choicesShownAt - i * .08f) / .25f);
+                    _choiceGroups[i].alpha = t;
+                    _choiceGroups[i].blocksRaycasts = t > .5f;
+                    var row = (RectTransform)_choiceButtons[i].transform;
+                    row.anchoredPosition = new Vector2(24f * (1f - t) * (1f - t), 0f);
+                }
+            }
+            if (_linearContinueBtn.gameObject.activeSelf)
+                _linearContinueBtn.GetComponent<CanvasGroup>().alpha = TextDone ? 1f : .35f;
+
+            // An aside from the speaker fades out on its own.
+            if (_asideLeft > 0f)
+            {
+                _asideLeft -= dt;
+                Color c = _asideText.color;
+                _asideText.color = new Color(c.r, c.g, c.b, Mathf.Clamp01(_asideLeft / .6f) * Mathf.Clamp01((3.2f - _asideLeft) / .25f));
+            }
+            else if (_asideText.color.a > 0f) _asideText.color = new Color(1f, 1f, 1f, 0f);
+        }
+
+        // Short asides when the player clicks the speaker. Flavour only: they never change the story state.
+        private static readonly string[] NarratorAsides =
+        {
+            "Слушайте внимательно. Здесь даже эхо запоминает.",
+            "Я рассказываю это не в первый раз. Но вы впервые слушаете иначе.",
+            "Не торопитесь. Глаз любит тех, кто спешит.",
+            "Каждый спуск начинается с этих ступеней. Каждый.",
+        };
+
+        private static readonly string[] ClinkAsides =
+        {
+            "Смотреть бесплатно. Пока что.",
+            "У каждой вещи здесь была хозяйка. Или хозяин. Или оба.",
+            "Торгуюсь со всеми. С Глазом тоже.",
+        };
+
+        private static readonly string[] EyeAsides =
+        {
+            "Ты коснулся меня. Я это запомню.",
+            "Я знал, что ты нажмёшь сюда.",
+            "Смотри дольше, и я посмотрю в ответ.",
+        };
+
+        private static readonly string[] HeroAsides =
+        {
+            "Держимся вместе. Иначе нас пересчитают поодиночке.",
+            "Я слышу шаги. Наши ли?",
+            "Ещё немного, и я вспомню, где мы уже были.",
+            "Бросай. Я прикрою.",
+        };
+
+        private void OnSpeakerClicked()
+        {
+            if (_currentView == null || IsRollOverlayOpen) return;
+            string name = _speakerNameText.text ?? string.Empty;
+            string[] pool = name.IndexOf("Рассказ", StringComparison.OrdinalIgnoreCase) >= 0 ? NarratorAsides
+                : name.IndexOf("Клинк", StringComparison.OrdinalIgnoreCase) >= 0 ? ClinkAsides
+                : name.IndexOf("Глаз", StringComparison.OrdinalIgnoreCase) >= 0 ? EyeAsides
+                : HeroAsides;
+            _asideText.text = "«" + pool[_asideIndex++ % pool.Length] + "»";
+            _asideLeft = 3.2f;
+            _poke = 1f;
+            StoryAmbience.Murmur(name, 1f);
         }
 
         // ------------------------------------------------------------------ Панель «Свидетель и Алиби»
@@ -441,54 +596,54 @@ namespace Horse.Gameplay.Story
         {
             if (_state == null) return;
             var sb = new StringBuilder();
-            sb.Append("КАРТЫ ПОКАЗАНИЙ «СВИДЕТЕЛЬ» (").Append(_state.SharedTestimonyCount).Append("/4 открыто):\n");
+            sb.Append("Показания для Свидетеля, открыто ").Append(_state.SharedTestimonyCount).Append(" из 4\n");
             if (_state.TestimonyCards.Count == 0)
             {
-                sb.Append("  • Пока не собрано ни одной карты показаний.\n");
+                sb.Append("Пока ни одного.\n");
             }
             else
             {
                 for (int i = 0; i < _state.TestimonyCards.Count; i++)
                 {
                     TestimonyCard c = _state.TestimonyCards[i];
-                    sb.Append("  • [").Append(HeroCatalog.NameRu(c.Hero)).Append("] ")
-                      .Append(c.Title).Append(c.SharedWithParty ? " (открыта)" : " (скрыта)")
-                      .Append(" — ").Append(c.Claim).Append('\n');
+                    sb.Append(HeroCatalog.NameRu(c.Hero)).Append(": ")
+                      .Append(c.Title).Append(c.SharedWithParty ? " (открыто)" : " (скрыто)")
+                      .Append(". ").Append(c.Claim).Append('\n');
                 }
             }
 
-            sb.Append("\nСОБРАННЫЕ УЛИКИ (").Append(_state.Clues.Count).Append("):\n");
+            sb.Append("\nУлики, ").Append(_state.Clues.Count).Append('\n');
             if (_state.Clues.Count == 0)
             {
-                sb.Append("  • Улик пока нет.\n");
+                sb.Append("Улик пока нет.\n");
             }
             else
             {
                 for (int i = 0; i < _state.Clues.Count; i++)
                 {
                     StoryClue cl = _state.Clues[i];
-                    sb.Append("  • ").Append(cl.Title).Append(" — ").Append(cl.Description).Append('\n');
+                    sb.Append(cl.Title).Append(". ").Append(cl.Description).Append('\n');
                 }
             }
 
-            sb.Append("\nЛОТЫ АУКЦИОНА (").Append(_state.WonLots.Count).Append("):\n");
+            sb.Append("\nЛоты Аукциона, ").Append(_state.WonLots.Count).Append('\n');
             if (_state.WonLots.Count == 0)
-                sb.Append("  • Лоты ещё не выиграны.\n");
+                sb.Append("Лоты ещё не выиграны.\n");
             else
                 for (int i = 0; i < _state.WonLots.Count; i++)
-                    sb.Append("  • ").Append(_state.WonLots[i].Title).Append('\n');
+                    sb.Append(_state.WonLots[i].Title).Append('\n');
 
             _evidenceListText.text = sb.ToString();
 
             if (_state.AlibiContradictionFound)
             {
                 string detail = _state.Contradictions.Count > 0 ? _state.Contradictions[0].Explanation : "Противоречие доказано.";
-                _alibiStatusDetailText.text = "АЛИБИ ВСКРЫТО ✓  " + detail;
+                _alibiStatusDetailText.text = "Алиби вскрыто. " + detail;
                 _alibiStatusDetailText.color = StoryUiStyle.MintAccent;
             }
             else
             {
-                _alibiStatusDetailText.text = "АЛИБИ: записано версий " + _state.Alibis.Count + ". Нажмите «Сопоставить Алиби», чтобы проверить несовпадения.";
+                _alibiStatusDetailText.text = "Алиби: записано версий " + _state.Alibis.Count + ". Сопоставьте их, чтобы найти несовпадения.";
                 _alibiStatusDetailText.color = StoryUiStyle.AmberAccent;
             }
         }
@@ -517,15 +672,15 @@ namespace Horse.Gameplay.Story
             D20RollResult r = res.Roll;
             string prompt = res.Choice != null && res.Choice.Roll != null && !string.IsNullOrEmpty(res.Choice.Roll.Prompt)
                 ? res.Choice.Roll.Prompt
-                : ("Бросок D20 — " + HeroCatalog.NameRu(r.Hero));
-            _rollPromptText.text = prompt.ToUpperInvariant();
+                : ("Бросок D20, " + HeroCatalog.NameRu(r.Hero));
+            _rollPromptText.text = prompt.TrimEnd('.');
             _rollBigNumberText.text = "?";
             _rollBigNumberText.color = StoryUiStyle.PrimaryAccent;
-            _rollFormulaText.text = "Кость D20 катится по каменным плитам...";
-            _rollBandBadgeText.text = "БРОСОК D20...";
-            _rollBandBadgeBg.color = StoryUiStyle.ButtonBg;
+            _rollFormulaText.text = "Кость катится по каменным плитам";
+            _rollBandBadgeText.text = string.Empty;
+            _rollBandBadgeBg.color = StoryUiStyle.CardInnerBg;
             _rollOutcomeText.text = string.Empty;
-            _rollContinueLabel.text = "ПРОПУСТИТЬ АНИМАЦИЮ";
+            _rollContinueLabel.text = "Пропустить";
 
             _d20Stage.StartRoll(r, () => RevealRollResult(res), d20RollDurationSeconds);
         }
@@ -541,22 +696,23 @@ namespace Horse.Gameplay.Story
 
             D20RollModifierBreakdown m = r.Modifiers;
             _rollFormulaText.text =
-                "Грань: " + r.NaturalRoll +
-                "   |   Алгоритм: " + FormatSigned(m.AlgorithmTotal) +
-                "   |   Класс (" + HeroCatalog.NameRu(r.Hero) + "): " + FormatSigned(m.ClassBonus) +
-                (m.SupportBonus != 0 ? "   |   Поддержка: " + FormatSigned(m.SupportBonus) : "") +
-                (m.MadnessPenalty != 0 ? "   |   Безумие: " + FormatSigned(m.MadnessPenalty) : "") +
-                "   ⇒   ИТОГ: " + r.ClampedTotal;
+                "Грань " + r.NaturalRoll +
+                ", Алгоритм " + FormatSigned(m.AlgorithmTotal) +
+                ", " + HeroCatalog.NameRu(r.Hero) + " " + FormatSigned(m.ClassBonus) +
+                (m.SupportBonus != 0 ? ", поддержка " + FormatSigned(m.SupportBonus) : "") +
+                (m.MadnessPenalty != 0 ? ", безумие " + FormatSigned(m.MadnessPenalty) : "") +
+                ". Итог " + r.ClampedTotal;
 
-            _rollBandBadgeText.text = r.BandTitleRu.ToUpperInvariant() + "  (" + r.BandRangeLabel + ")";
+            _rollBandBadgeText.text = r.BandTitleRu + " (" + r.BandRangeLabel + ")";
             _rollBandBadgeBg.color = new Color(bandColor.r * 0.28f, bandColor.g * 0.28f, bandColor.b * 0.28f, 0.96f);
             _rollBandBadgeText.color = bandColor;
 
             string extra = res.AlibiContradictionNewlyFound
-                ? "\n\n[АЛИБИ] Найдено противоречие в версии Глаза!"
+                ? "\n\nАлиби: в версии Глаза нашлось противоречие."
                 : string.Empty;
             _rollOutcomeText.text = (res.OutcomeText ?? string.Empty) + extra;
-            _rollContinueLabel.text = "ПРОДОЛЖИТЬ";
+            _rollContinueLabel.text = "Продолжить";
+            StoryAmbience.Tick(1f);
         }
 
         private void OnRollContinueClicked()
@@ -631,100 +787,97 @@ namespace Horse.Gameplay.Story
             _canvas = StoryUiStyle.CreateOverlayCanvas(transform, "StoryNodeCanvas", canvasSortingOrder);
             RectTransform root = _canvas.GetComponent<RectTransform>();
 
-            Image dim = StoryUiStyle.CreatePanel(root, "Backdrop", StoryUiStyle.BackdropDim, raycast: true);
+            // A light veil only: the shaft, its torches and the Eye stay visible above the dialogue.
+            Image dim = StoryUiStyle.CreatePanel(root, "Backdrop", NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, .1f), .42f), raycast: true);
             StoryUiStyle.Stretch(dim.rectTransform);
 
-            Image frame = StoryUiStyle.CreatePanel(root, "StoryFrame", StoryUiStyle.CardBg);
-            StoryUiStyle.SetAnchors(frame.rectTransform, 0.03f, 0.035f, 0.97f, 0.965f);
-            StoryUiStyle.AddBorder(frame, StoryUiStyle.DividerGold, 2f);
+            // 1. Top line: chapter and the four secret words, plain text over the world.
+            _chapterTitleText = StoryUiStyle.CreateText(root, "ChapterTitle", "", 26, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft);
+            StoryUiStyle.SetAnchors(_chapterTitleText.rectTransform, 0.03f, 0.9f, 0.6f, 0.975f);
+            AddShade(_chapterTitleText);
 
-            // 1. Верхняя панель статуса 4 секретных слов
-            Image topBar = StoryUiStyle.CreatePanel(frame.transform, "StatusTopBar", StoryUiStyle.TopBarBg);
-            StoryUiStyle.SetAnchors(topBar.rectTransform, 0f, 0.90f, 1f, 1f);
+            _statusAlgoText = StatusText(root, "AlgoStat", StoryUiStyle.EyeViolet, 0.03f, 0.855f, 0.30f, 0.9f);
+            _statusCoinsText = StatusText(root, "AuctionStat", StoryUiStyle.AmberAccent, 0.30f, 0.855f, 0.60f, 0.9f);
+            _statusWitnessText = StatusText(root, "WitnessStat", StoryUiStyle.IvoryText, 0.60f, 0.855f, 0.76f, 0.9f);
+            _statusAlibiText = StatusText(root, "AlibiStat", StoryUiStyle.DangerAccent, 0.76f, 0.855f, 0.97f, 0.9f);
 
-            _chapterTitleText = StoryUiStyle.CreateText(topBar.transform, "ChapterTitle", "", 17, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_chapterTitleText.rectTransform, 0.018f, 0.45f, 0.56f, 0.96f);
-
-            _statusAlgoText = StoryUiStyle.CreateText(topBar.transform, "AlgoStat", "", 13, StoryUiStyle.EyeViolet, TextAnchor.MiddleLeft, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_statusAlgoText.rectTransform, 0.018f, 0.05f, 0.34f, 0.48f);
-
-            _statusCoinsText = StoryUiStyle.CreateText(topBar.transform, "AuctionStat", "", 13, StoryUiStyle.AmberAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_statusCoinsText.rectTransform, 0.35f, 0.05f, 0.66f, 0.48f);
-
-            _statusWitnessText = StoryUiStyle.CreateText(topBar.transform, "WitnessStat", "", 14, StoryUiStyle.IvoryText, TextAnchor.MiddleRight, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_statusWitnessText.rectTransform, 0.58f, 0.48f, 0.80f, 0.94f);
-
-            _statusAlibiText = StoryUiStyle.CreateText(topBar.transform, "AlibiStat", "", 13, StoryUiStyle.AmberAccent, TextAnchor.MiddleRight, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_statusAlibiText.rectTransform, 0.64f, 0.05f, 0.80f, 0.48f);
-
-            _evidenceToggleBtn = StoryUiStyle.CreateButton(topBar.transform, "BtnEvidence", "СВИДЕТЕЛЬ / АЛИБИ", 13,
+            _evidenceToggleBtn = StoryUiStyle.CreateButton(root, "BtnEvidence", "Журнал", 15,
                 StoryUiStyle.ButtonBg, StoryUiStyle.MintAccent, StoryUiStyle.MintAccent,
                 ToggleEvidenceDrawer, out _, out _);
-            StoryUiStyle.SetAnchors(_evidenceToggleBtn.GetComponent<RectTransform>(), 0.815f, 0.16f, 0.985f, 0.84f);
+            StoryUiStyle.SetAnchors(_evidenceToggleBtn.GetComponent<RectTransform>(), 0.86f, 0.915f, 0.97f, 0.97f);
 
-            // 2. Центральная область: слева портрет, справа реплика + Аукцион
-            Image mainCard = StoryUiStyle.CreatePanel(frame.transform, "SceneArea", StoryUiStyle.CardInnerBg);
-            StoryUiStyle.SetAnchors(mainCard.rectTransform, 0.02f, 0.36f, 0.98f, 0.885f);
-            _moodFrameBorder = StoryUiStyle.CreatePanel(mainCard.transform, "MoodAccent", StoryUiStyle.DividerGold);
-            StoryUiStyle.SetAnchors(_moodFrameBorder.rectTransform, 0f, 0.985f, 1f, 1f);
-
-            // Левая колонка: портрет из Art/DiceHeroes/Portraits + шкала безумия
-            Image portraitCard = StoryUiStyle.CreatePanel(mainCard.transform, "PortraitCard", NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, 0.22f), 0.95f));
-            StoryUiStyle.SetAnchors(portraitCard.rectTransform, 0.018f, 0.05f, 0.305f, 0.94f);
-            StoryUiStyle.AddBorder(portraitCard, StoryUiStyle.DividerGold, 1.3f);
-
-            RectTransform pRt = StoryUiStyle.CreateRect("PortraitImage", portraitCard.transform);
-            StoryUiStyle.SetAnchors(pRt, 0.06f, 0.22f, 0.94f, 0.96f);
+            // 2. The speaker stands at the left of the band, no frame around them.
+            _speakerRig = StoryUiStyle.CreateRect("Speaker", root);
+            StoryUiStyle.SetAnchors(_speakerRig, 0.015f, 0.05f, 0.27f, 0.74f);
+            _speakerRig.pivot = new Vector2(.5f, 0f);
+            RectTransform pRt = StoryUiStyle.CreateRect("PortraitImage", _speakerRig);
+            StoryUiStyle.SetAnchors(pRt, 0f, 0.16f, 1f, 1f);
             _portraitImg = pRt.gameObject.AddComponent<Image>();
             _portraitImg.preserveAspect = true;
-            _portraitImg.raycastTarget = false;
+            _portraitImg.raycastTarget = true;
+            var poke = pRt.gameObject.AddComponent<Button>();
+            poke.transition = Selectable.Transition.None;
+            poke.onClick.AddListener(OnSpeakerClicked);
 
-            _speakerNameText = StoryUiStyle.CreateText(portraitCard.transform, "Speaker", "", 19, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_speakerNameText.rectTransform, 0.04f, 0.11f, 0.96f, 0.22f);
+            _asideText = StoryUiStyle.CreateText(root, "Aside", "", 16, StoryUiStyle.IvoryText, TextAnchor.LowerLeft);
+            StoryUiStyle.SetAnchors(_asideText.rectTransform, 0.2f, 0.62f, 0.55f, 0.78f);
+            _asideText.color = new Color(1f, 1f, 1f, 0f);
+            AddShade(_asideText);
 
-            _heroMadnessText = StoryUiStyle.CreateText(portraitCard.transform, "MadnessLbl", "", 12, StoryUiStyle.MintAccent, TextAnchor.MiddleCenter);
-            StoryUiStyle.SetAnchors(_heroMadnessText.rectTransform, 0.04f, 0.045f, 0.96f, 0.115f);
+            // 3. The dialogue band: one flat panel along the bottom, the only framed box on the screen.
+            Image band = StoryUiStyle.CreatePanel(root, "DialogueBand", NordPalette.WithAlpha(StoryUiStyle.CardBg, .94f), raycast: true);
+            StoryUiStyle.SetAnchors(band.rectTransform, 0.03f, 0.03f, 0.97f, 0.47f);
+            StoryUiStyle.AddBorder(band, StoryUiStyle.DividerGold, 2f);
+            _band = band.rectTransform;
+            // Clicking anywhere on the band tells the line to the end, then moves on.
+            var bandClick = band.gameObject.AddComponent<Button>();
+            bandClick.transition = Selectable.Transition.None;
+            bandClick.onClick.AddListener(() => { if (HasMoreLines() || !TextDone) UserAdvance(); });
+            // The speaker stands in front of the band (drawn after it).
+            _speakerRig.SetAsLastSibling();
 
-            Image madTrack = StoryUiStyle.CreatePanel(portraitCard.transform, "MadTrack", NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, 0.7f), 0.9f));
-            StoryUiStyle.SetAnchors(madTrack.rectTransform, 0.08f, 0.018f, 0.92f, 0.042f);
+            RectTransform textCol = StoryUiStyle.CreateRect("DialogueColumn", band.transform);
+            StoryUiStyle.SetAnchors(textCol, 0.25f, 0.06f, 0.98f, 0.94f);
+
+            _speakerNameText = StoryUiStyle.CreateText(textCol, "SpeakerName", "", 20, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
+            StoryUiStyle.SetAnchors(_speakerNameText.rectTransform, 0f, 0.84f, 0.5f, 1f);
+
+            _sceneTitleText = StoryUiStyle.CreateText(textCol, "SceneTitle", "", 14, StoryUiStyle.MutedText, TextAnchor.MiddleRight);
+            StoryUiStyle.SetAnchors(_sceneTitleText.rectTransform, 0.5f, 0.84f, 1f, 1f);
+
+            _bodyText = StoryUiStyle.CreateText(textCol, "BodyText", "", 20, StoryUiStyle.IvoryText, TextAnchor.UpperLeft);
+            StoryUiStyle.SetAnchors(_bodyText.rectTransform, 0f, 0.52f, 1f, 0.84f);
+            _bodyText.lineSpacing = 1.1f;
+
+            _nextLineBtn = StoryUiStyle.CreateButton(textCol, "BtnNextLine", "Дальше", 16,
+                StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
+                UserAdvance, out _, out _nextLineBtnLabel);
+            StoryUiStyle.SetAnchors(_nextLineBtn.GetComponent<RectTransform>(), 0.8f, 0f, 1f, 0.16f);
+
+            // Under the band, left: the speaker's name plate and madness.
+            _heroMadnessText = StoryUiStyle.CreateText(band.transform, "MadnessLbl", "", 13, StoryUiStyle.MintAccent, TextAnchor.MiddleCenter);
+            StoryUiStyle.SetAnchors(_heroMadnessText.rectTransform, 0.01f, 0.08f, 0.235f, 0.17f);
+            Image madTrack = StoryUiStyle.CreatePanel(band.transform, "MadTrack", NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, 0.7f), 0.9f));
+            StoryUiStyle.SetAnchors(madTrack.rectTransform, 0.03f, 0.045f, 0.215f, 0.065f);
             _heroMadnessFill = StoryUiStyle.CreatePanel(madTrack.transform, "MadFill", StoryUiStyle.MintAccent);
             StoryUiStyle.SetAnchors(_heroMadnessFill.rectTransform, 0f, 0f, 0f, 1f);
 
-            // Правая колонка: заголовок сцены, текст, Аукцион-баннер, кнопка «Далее»
-            RectTransform textCol = StoryUiStyle.CreateRect("DialogueColumn", mainCard.transform);
-            StoryUiStyle.SetAnchors(textCol, 0.325f, 0.05f, 0.98f, 0.94f);
-
-            _sceneTitleText = StoryUiStyle.CreateText(textCol, "SceneTitle", "", 22, StoryUiStyle.IvoryText, TextAnchor.MiddleLeft, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_sceneTitleText.rectTransform, 0f, 0.85f, 0.76f, 1f);
-
-            _lineCounterText = StoryUiStyle.CreateText(textCol, "LineCounter", "", 13, StoryUiStyle.MutedText, TextAnchor.MiddleRight);
-            StoryUiStyle.SetAnchors(_lineCounterText.rectTransform, 0.76f, 0.86f, 1f, 0.99f);
-
-            // Баннер лота Аукциона (показывается на узлах kind="auction")
-            Image aucPanel = StoryUiStyle.CreatePanel(textCol, "AuctionBanner", NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthLeather, 0.55f), 0.92f));
-            StoryUiStyle.SetAnchors(aucPanel.rectTransform, 0f, 0.57f, 1f, 0.84f);
+            // 4. Auction lot: its own panel above the band, on the right, over the world.
+            Image aucPanel = StoryUiStyle.CreatePanel(root, "AuctionLot", NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthLeather, 0.55f), 0.95f));
+            StoryUiStyle.SetAnchors(aucPanel.rectTransform, 0.55f, 0.5f, 0.97f, 0.8f);
             StoryUiStyle.AddBorder(aucPanel, StoryUiStyle.AmberAccent, 1.5f);
             _auctionBannerRoot = aucPanel.gameObject;
-
-            _auctionTitleText = StoryUiStyle.CreateText(aucPanel.transform, "AucTitle", "", 15, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_auctionTitleText.rectTransform, 0.02f, 0.62f, 0.98f, 0.95f);
-            _auctionDescText = StoryUiStyle.CreateText(aucPanel.transform, "AucDesc", "", 13, StoryUiStyle.IvoryText, TextAnchor.MiddleLeft);
-            StoryUiStyle.SetAnchors(_auctionDescText.rectTransform, 0.02f, 0.30f, 0.98f, 0.64f);
-            _auctionCostsText = StoryUiStyle.CreateText(aucPanel.transform, "AucCosts", "", 13, StoryUiStyle.AmberAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_auctionCostsText.rectTransform, 0.02f, 0.04f, 0.98f, 0.32f);
+            _auctionTitleText = StoryUiStyle.CreateText(aucPanel.transform, "AucTitle", "", 18, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
+            StoryUiStyle.SetAnchors(_auctionTitleText.rectTransform, 0.05f, 0.7f, 0.95f, 0.94f);
+            _auctionDescText = StoryUiStyle.CreateText(aucPanel.transform, "AucDesc", "", 15, StoryUiStyle.IvoryText, TextAnchor.UpperLeft);
+            StoryUiStyle.SetAnchors(_auctionDescText.rectTransform, 0.05f, 0.3f, 0.95f, 0.7f);
+            _auctionCostsText = StoryUiStyle.CreateText(aucPanel.transform, "AucCosts", "", 14, StoryUiStyle.AmberAccent, TextAnchor.MiddleLeft);
+            StoryUiStyle.SetAnchors(_auctionCostsText.rectTransform, 0.05f, 0.05f, 0.95f, 0.3f);
             _auctionBannerRoot.SetActive(false);
 
-            _bodyText = StoryUiStyle.CreateText(textCol, "BodyText", "", 20, StoryUiStyle.IvoryText, TextAnchor.UpperLeft);
-            StoryUiStyle.SetAnchors(_bodyText.rectTransform, 0f, 0.14f, 1f, 0.56f);
-
-            _nextLineBtn = StoryUiStyle.CreateButton(textCol, "BtnNextLine", "ДАЛЕЕ", 15,
-                StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
-                AdvanceLineOrContinue, out _, out _nextLineBtnLabel);
-            StoryUiStyle.SetAnchors(_nextLineBtn.GetComponent<RectTransform>(), 0.68f, 0f, 1f, 0.13f);
-
-            // 3. Нижняя зона: 2–3 выбора (до 4) или кнопка «Продолжить»
-            RectTransform choicesRt = StoryUiStyle.CreateRect("ChoicesContainer", frame.transform);
-            StoryUiStyle.SetAnchors(choicesRt, 0.02f, 0.03f, 0.98f, 0.34f);
+            // 5. Choices: plain lines inside the band, lit from behind only under the pointer.
+            RectTransform choicesRt = StoryUiStyle.CreateRect("ChoicesContainer", textCol);
+            StoryUiStyle.SetAnchors(choicesRt, 0f, 0f, 1f, 0.5f);
             _choicesContainer = choicesRt.gameObject;
 
             float rowH = 1f / MaxChoiceButtons;
@@ -732,43 +885,67 @@ namespace Horse.Gameplay.Story
             {
                 int idx = i;
                 float top = 1f - i * rowH;
-                float bot = top - rowH + 0.025f;
+                float bot = top - rowH;
 
-                Image bg = StoryUiStyle.CreatePanel(choicesRt, "Choice_" + i, StoryUiStyle.ButtonBg, raycast: true);
-                StoryUiStyle.SetAnchors(bg.rectTransform, 0f, bot, 1f, top - 0.01f);
-                Outline outline = StoryUiStyle.AddBorder(bg, StoryUiStyle.DividerGold, 1.3f);
+                RectTransform slot = StoryUiStyle.CreateRect("ChoiceSlot_" + i, choicesRt);
+                StoryUiStyle.SetAnchors(slot, 0f, bot, 1f, top);
+                Image bg = StoryUiStyle.CreatePanel(slot, "Choice_" + i, NordPalette.WithAlpha(StoryUiStyle.ButtonHoverBg, .9f), raycast: true);
+                StoryUiStyle.Stretch(bg.rectTransform, 0f, 1f);
 
                 var btn = bg.gameObject.AddComponent<Button>();
                 btn.targetGraphic = bg;
+                ColorBlock colors = btn.colors;
+                colors.normalColor = new Color(1f, 1f, 1f, 0f);
+                colors.highlightedColor = Color.white;
+                colors.selectedColor = new Color(1f, 1f, 1f, 0f);
+                colors.pressedColor = new Color(.8f, .8f, .8f, 1f);
+                colors.disabledColor = new Color(1f, 1f, 1f, 0f);
+                colors.fadeDuration = .08f;
+                btn.colors = colors;
                 btn.onClick.AddListener(() => SelectChoice(idx));
+                bg.gameObject.AddComponent<UiPress>();
+                _choiceGroups[i] = bg.gameObject.AddComponent<CanvasGroup>();
 
                 Text mainLbl = StoryUiStyle.CreateText(bg.transform, "Main", "", 17, StoryUiStyle.IvoryText, TextAnchor.MiddleLeft, FontStyle.Bold);
-                StoryUiStyle.SetAnchors(mainLbl.rectTransform, 0.018f, 0.42f, 0.80f, 0.94f);
-
+                StoryUiStyle.SetAnchors(mainLbl.rectTransform, 0.015f, 0.45f, 0.72f, 1f);
                 Text subLbl = StoryUiStyle.CreateText(bg.transform, "Sub", "", 13, StoryUiStyle.MutedText, TextAnchor.MiddleLeft);
-                StoryUiStyle.SetAnchors(subLbl.rectTransform, 0.018f, 0.05f, 0.80f, 0.44f);
-
-                Text badge = StoryUiStyle.CreateText(bg.transform, "Badge", "", 13, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
-                StoryUiStyle.SetAnchors(badge.rectTransform, 0.81f, 0.08f, 0.985f, 0.92f);
+                StoryUiStyle.SetAnchors(subLbl.rectTransform, 0.015f, 0f, 0.72f, 0.48f);
+                Text badge = StoryUiStyle.CreateText(bg.transform, "Badge", "", 13, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleRight);
+                StoryUiStyle.SetAnchors(badge.rectTransform, 0.72f, 0f, 0.99f, 1f);
 
                 _choiceButtons[i] = btn;
-                _choiceBgs[i] = bg;
-                _choiceOutlines[i] = outline;
                 _choiceMainLabels[i] = mainLbl;
                 _choiceSubLabels[i] = subLbl;
                 _choiceBadgeLabels[i] = badge;
             }
 
-            _linearContinueBtn = StoryUiStyle.CreateButton(frame.transform, "BtnLinearContinue", "ПРОДОЛЖИТЬ", 18,
+            _linearContinueBtn = StoryUiStyle.CreateButton(textCol, "BtnLinearContinue", "Продолжить", 18,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
-                AdvanceLineOrContinue, out _, out _linearContinueLabel);
-            StoryUiStyle.SetAnchors(_linearContinueBtn.GetComponent<RectTransform>(), 0.28f, 0.10f, 0.72f, 0.24f);
+                UserAdvance, out _, out _linearContinueLabel);
+            StoryUiStyle.SetAnchors(_linearContinueBtn.GetComponent<RectTransform>(), 0.62f, 0f, 1f, 0.2f);
+            _linearContinueBtn.gameObject.AddComponent<CanvasGroup>();
 
-            // 4. Панель «Свидетель и Алиби»
+            // 6. Панель «Свидетель и Алиби»
             BuildEvidenceDrawer(root);
 
-            // 5. Модальное окно 3D-броска D20 (DiceHero_D20 катится)
+            // 7. Модальное окно 3D-броска D20 (DiceHero_D20 катится)
             BuildD20RollOverlay(root);
+        }
+
+        private static Text StatusText(Transform parent, string name, Color color, float x0, float y0, float x1, float y1)
+        {
+            Text t = StoryUiStyle.CreateText(parent, name, "", 14, color, TextAnchor.MiddleLeft, FontStyle.Bold);
+            StoryUiStyle.SetAnchors(t.rectTransform, x0, y0, x1, y1);
+            AddShade(t);
+            return t;
+        }
+
+        /// <summary>A hard one-pixel shadow so text over the moving shaft stays readable (not a glow).</summary>
+        private static void AddShade(Text t)
+        {
+            var shade = t.gameObject.AddComponent<Shadow>();
+            shade.effectColor = new Color(0f, 0f, 0f, .85f);
+            shade.effectDistance = new Vector2(1f, -1f);
         }
 
         private void BuildEvidenceDrawer(RectTransform root)
@@ -781,7 +958,7 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(card.rectTransform, 0.14f, 0.12f, 0.86f, 0.88f);
             StoryUiStyle.AddBorder(card, StoryUiStyle.MintAccent, 2f);
 
-            Text title = StoryUiStyle.CreateText(card.transform, "Title", "ЖУРНАЛ: СВИДЕТЕЛЬ, УЛИКИ И АЛИБИ", 22, StoryUiStyle.MintAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Text title = StoryUiStyle.CreateText(card.transform, "Title", "Журнал: Свидетель, улики и Алиби", 26, StoryUiStyle.MintAccent, TextAnchor.MiddleLeft);
             StoryUiStyle.SetAnchors(title.rectTransform, 0.04f, 0.88f, 0.96f, 0.97f);
 
             _evidenceListText = StoryUiStyle.CreateText(card.transform, "List", "", 15, StoryUiStyle.IvoryText, TextAnchor.UpperLeft);
@@ -790,12 +967,12 @@ namespace Horse.Gameplay.Story
             _alibiStatusDetailText = StoryUiStyle.CreateText(card.transform, "AlibiDetail", "", 15, StoryUiStyle.AmberAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
             StoryUiStyle.SetAnchors(_alibiStatusDetailText.rectTransform, 0.04f, 0.13f, 0.96f, 0.23f);
 
-            _checkAlibiNowBtn = StoryUiStyle.CreateButton(card.transform, "BtnCheckAlibi", "СОПОСТАВИТЬ АЛИБИ", 15,
+            _checkAlibiNowBtn = StoryUiStyle.CreateButton(card.transform, "BtnCheckAlibi", "Сопоставить Алиби", 16,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
                 OnManualCheckAlibiClicked, out _, out _);
             StoryUiStyle.SetAnchors(_checkAlibiNowBtn.GetComponent<RectTransform>(), 0.05f, 0.03f, 0.48f, 0.115f);
 
-            Button closeBtn = StoryUiStyle.CreateButton(card.transform, "BtnCloseEvidence", "ЗАКРЫТЬ", 15,
+            Button closeBtn = StoryUiStyle.CreateButton(card.transform, "BtnCloseEvidence", "Закрыть", 16,
                 StoryUiStyle.ButtonBg, StoryUiStyle.IvoryText, StoryUiStyle.DividerGold,
                 () => _evidenceDrawerRoot.SetActive(false), out _, out _);
             StoryUiStyle.SetAnchors(closeBtn.GetComponent<RectTransform>(), 0.52f, 0.03f, 0.95f, 0.115f);
@@ -815,13 +992,12 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(card.rectTransform, 0.16f, 0.10f, 0.84f, 0.90f);
             StoryUiStyle.AddBorder(card, StoryUiStyle.PrimaryAccent, 2f);
 
-            _rollPromptText = StoryUiStyle.CreateText(card.transform, "Prompt", "БРОСОК D20", 19, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _rollPromptText = StoryUiStyle.CreateText(card.transform, "Prompt", "Бросок D20", 26, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter);
             StoryUiStyle.SetAnchors(_rollPromptText.rectTransform, 0.04f, 0.88f, 0.96f, 0.97f);
 
-            // 3D-окно модели DiceHero_D20 (слева)
-            Image vpFrame = StoryUiStyle.CreatePanel(card.transform, "D20ViewportFrame", StoryUiStyle.CardInnerBg);
+            // 3D-окно модели DiceHero_D20 (слева), без рамки
+            Image vpFrame = StoryUiStyle.CreatePanel(card.transform, "D20Viewport", StoryUiStyle.CardInnerBg);
             StoryUiStyle.SetAnchors(vpFrame.rectTransform, 0.04f, 0.34f, 0.46f, 0.86f);
-            StoryUiStyle.AddBorder(vpFrame, StoryUiStyle.DividerGold, 1.4f);
 
             RectTransform rawRt = StoryUiStyle.CreateRect("D20RawImage", vpFrame.transform);
             StoryUiStyle.Stretch(rawRt, 6f, 6f);
@@ -829,26 +1005,23 @@ namespace Horse.Gameplay.Story
             _d20ViewportImg.texture = _d20Stage.OutputTexture;
             _d20ViewportImg.raycastTarget = false;
 
-            // Правая часть: выпавшее число, формула модификатора, диапазон README
+            // Справа: выпавшее число, из чего оно сложилось, диапазон README
             _rollBigNumberText = StoryUiStyle.CreateText(card.transform, "BigRoll", "20", 72, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
             StoryUiStyle.SetAnchors(_rollBigNumberText.rectTransform, 0.49f, 0.56f, 0.96f, 0.86f);
 
-            _rollBandBadgeBg = StoryUiStyle.CreatePanel(card.transform, "BandBadge", StoryUiStyle.ButtonBg);
+            _rollBandBadgeBg = StoryUiStyle.CreatePanel(card.transform, "BandResult", StoryUiStyle.CardInnerBg);
             StoryUiStyle.SetAnchors(_rollBandBadgeBg.rectTransform, 0.50f, 0.44f, 0.95f, 0.55f);
-            StoryUiStyle.AddBorder(_rollBandBadgeBg, StoryUiStyle.DividerGold, 1.2f);
-            _rollBandBadgeText = StoryUiStyle.CreateText(_rollBandBadgeBg.transform, "BandTxt", "", 16, StoryUiStyle.IvoryText, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _rollBandBadgeText = StoryUiStyle.CreateText(_rollBandBadgeBg.transform, "BandTxt", "", 17, StoryUiStyle.IvoryText, TextAnchor.MiddleCenter, FontStyle.Bold);
             StoryUiStyle.Stretch(_rollBandBadgeText.rectTransform, 8f, 4f);
 
             _rollFormulaText = StoryUiStyle.CreateText(card.transform, "Formula", "", 14, StoryUiStyle.MutedText, TextAnchor.MiddleCenter);
             StoryUiStyle.SetAnchors(_rollFormulaText.rectTransform, 0.48f, 0.33f, 0.96f, 0.43f);
 
-            // Текст сюжетного исхода внизу
-            Image outBox = StoryUiStyle.CreatePanel(card.transform, "OutcomeBox", StoryUiStyle.CardInnerBg);
-            StoryUiStyle.SetAnchors(outBox.rectTransform, 0.04f, 0.14f, 0.96f, 0.31f);
-            _rollOutcomeText = StoryUiStyle.CreateText(outBox.transform, "OutcomeTxt", "", 17, StoryUiStyle.IvoryText, TextAnchor.MiddleCenter);
-            StoryUiStyle.Stretch(_rollOutcomeText.rectTransform, 14f, 8f);
+            // Сюжетный исход внизу, просто текстом
+            _rollOutcomeText = StoryUiStyle.CreateText(card.transform, "OutcomeTxt", "", 17, StoryUiStyle.IvoryText, TextAnchor.MiddleCenter);
+            StoryUiStyle.SetAnchors(_rollOutcomeText.rectTransform, 0.05f, 0.14f, 0.95f, 0.31f);
 
-            _rollContinueBtn = StoryUiStyle.CreateButton(card.transform, "BtnRollContinue", "ПРОДОЛЖИТЬ", 17,
+            _rollContinueBtn = StoryUiStyle.CreateButton(card.transform, "BtnRollContinue", "Продолжить", 17,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
                 OnRollContinueClicked, out _, out _rollContinueLabel);
             StoryUiStyle.SetAnchors(_rollContinueBtn.GetComponent<RectTransform>(), 0.28f, 0.03f, 0.72f, 0.115f);

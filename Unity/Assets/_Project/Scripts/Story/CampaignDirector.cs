@@ -795,7 +795,7 @@ namespace Horse.Gameplay.Story
                 return;
 
             // 3. Автономный фолбэк (StoryRunScreen поверх штатного GameSession)
-            if (_descent) _fallbackRunScreen.SetChapterName(_descent.Backdrop.Level.Title.ToUpperInvariant());
+            if (_descent) _fallbackRunScreen.SetChapterName(_descent.Backdrop.Level.Title);
             _fallbackRunScreen.Open(State);
         }
 

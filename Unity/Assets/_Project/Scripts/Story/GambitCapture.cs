@@ -124,9 +124,38 @@ namespace Horse.Gameplay.Story
                     stage.Backdrop.Predict();
                     yield return Hold(.35f, $"{11 + c:00}_chapter_{(DescentChapter)c}");
                 }
+                yield return Endings(entry);
             }
             Debug.Log("[GambitCapture] done: " + outDir);
             Application.Quit(0);
+        }
+
+        // ---- The four endings, played on the Eye: two victories, two defeats
+
+        IEnumerator Endings(CampaignDirector entry)
+        {
+            EndingSlidesScreen view = entry.EndingView;
+            if (!view) yield break;
+            // The ending view sits on the director with every other story screen: wake only its own canvas.
+            foreach (Canvas canvas in view.GetComponentsInChildren<Canvas>(true))
+                canvas.enabled = canvas.name == "EndingSlidesCanvas" || canvas.transform.parent?.name == "EndingSlidesCanvas";
+            var endings = new (StoryEnding ending, string title)[]
+            {
+                (StoryEnding.Witness, "Свидетель"), (StoryEnding.FreeFall, "Свободное падение"),
+                (StoryEnding.SeventhTurn, "Седьмой виток"), (StoryEnding.PerfectRoll, "Идеальный бросок"),
+            };
+            for (int i = 0; i < endings.Length; i++)
+            {
+                EndingEvaluation evaluation = EndingResolver.Resolve(entry.State, EndingChoice.SealAgain);
+                // A capture only: force the ending to show each one (the setters are internal to Horse.Core).
+                typeof(EndingEvaluation).GetProperty(nameof(EndingEvaluation.Ending)).SetValue(evaluation, endings[i].ending);
+                typeof(EndingEvaluation).GetProperty(nameof(EndingEvaluation.TitleRu)).SetValue(evaluation, endings[i].title);
+                view.Show(evaluation);
+                yield return Hold(1.2f, $"{18 + i:00}_ending_{endings[i].ending}_a");
+                yield return Hold(2.6f, $"{18 + i:00}_ending_{endings[i].ending}_b");
+                view.Hide();
+                yield return Hold(.3f, null);
+            }
         }
 
         // ---- Bestiary: seven heroes against seven enemies -------------------------------------------------

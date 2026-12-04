@@ -25,7 +25,7 @@ namespace Horse.Gameplay.Story
         GameSession session;
         StoryBoard3D board;
         bool hints, laidOut, finalRun, endRequested;
-        string chapterName = "ГАЛЕРЕЯ ПРЕДСКАЗАНИЙ";
+        string chapterName = "Галерея предсказаний";
         float enemyLineTime;
 
         /// <summary>Optional title for the next run, e.g. the chapter it belongs to.</summary>
@@ -171,11 +171,11 @@ namespace Horse.Gameplay.Story
         {
             if (session == null) return;
             // One short line; the how-to only until the first jump.
-            status.text = ShortChapter() + "  ·  " + (finalRun ? "ряд " + session.Horse.Row : session.Horse.Row + "/" + GoalRow) + "  ·  энергия " + session.Energy +
+            status.text = ShortChapter() + ", " + (finalRun ? "ряд " + session.Horse.Row : "ряд " + session.Horse.Row + " из " + GoalRow) + ", энергия " + session.Energy +
                 (session.InputLog.Count == 0 ? "\nБуквой Г — на золотые метки" : "");
             prediction.text = session.OpenPrediction.HasValue
-                ? "Алгоритм ждёт " + Direction(session.OpenPrediction.Value) + " — сломайте прогноз"
-                : "Алгоритм · " + session.MimicConfidencePercent + "%";
+                ? "Алгоритм ждёт " + Direction(session.OpenPrediction.Value) + ". Сломайте прогноз"
+                : "Алгоритм уверен на " + session.MimicConfidencePercent + "%";
             enemyLineTime = Mathf.Max(0f, enemyLineTime - Time.unscaledDeltaTime);
             if (enemyLineTime <= 0f) enemyLine.text = board != null ? board.EnemyStatus : "";
             enemyLine.color = enemyLineTime > 0f ? StoryUiStyle.DangerAccent : StoryUiStyle.AmberAccent;

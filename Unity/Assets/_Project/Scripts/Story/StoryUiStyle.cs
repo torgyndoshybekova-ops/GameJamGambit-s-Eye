@@ -22,6 +22,7 @@ namespace Horse.Gameplay.Story
         public static readonly Color CardInnerBg = NordPalette.WithAlpha(NordPalette.Step(Color.Lerp(NordPalette.Slate, NordPalette.SolitudeChar, .35f), .24f), 0.94f);
         public static readonly Color TopBarBg = NordPalette.WithAlpha(NordPalette.Step(Color.Lerp(NordPalette.Slate, NordPalette.WindhelmBlue, .4f), .24f), 0.90f);
         public static readonly Color ButtonBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthLeather, .5f), 0.97f);
+        public static readonly Color ButtonPrimaryBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthBronze, .42f), 0.98f);
         public static readonly Color ButtonHoverBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthBronze, .45f), 0.98f);
         public static readonly Color ButtonDisabledBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, .3f), 0.72f);
         public static readonly Color PrimaryAccent = new(.96f, .80f, .42f);                                      // золото
@@ -159,20 +160,9 @@ namespace Horse.Gameplay.Story
             }
         }
 
-        // Skyrim-like menu skin from Art/Scripts/gen_gambit_ui.py (Resources/GambitUi)
-        static Sprite _smokeSprite, _frameSprite, _grainSprite, _sheenSprite, _emberSprite;
+        // Menu frame from Art/Scripts/gen_gambit_ui.py (Resources/GambitUi): one thin line, nothing else.
+        static Sprite _frameSprite;
         static bool _uiSpritesTried;
-
-        static void LoadUiSprites()
-        {
-            if (_uiSpritesTried) return;
-            _uiSpritesTried = true;
-            _smokeSprite = LoadSprite("GambitUi/UiSmoke", 0);
-            _frameSprite = LoadSprite("GambitUi/UiFrame", 24);
-            _grainSprite = LoadSprite("GambitUi/UiGrain", 0);
-            _sheenSprite = LoadSprite("GambitUi/UiSheen", 0);
-            _emberSprite = LoadSprite("GambitUi/UiEmber", 0);
-        }
 
         static Sprite LoadSprite(string path, float border)
         {
@@ -181,18 +171,17 @@ namespace Horse.Gameplay.Story
                 SpriteMeshType.FullRect, new Vector4(border, border, border, border)) : null;
         }
 
-        /// <summary>Dark smoke with a vignette, multiplied by the panel colour.</summary>
-        public static Sprite SmokeSprite { get { LoadUiSprites(); return _smokeSprite; } }
-        /// <summary>Thin double silver line with angular corner knots (9-sliced), tinted by the border colour.</summary>
-        public static Sprite FrameSprite { get { LoadUiSprites(); return _frameSprite; } }
-        /// <summary>Very faint tileable dust and scratches.</summary>
-        public static Sprite GrainSprite { get { LoadUiSprites(); return _grainSprite; } }
-        /// <summary>Vertical sheen for light accent fills and badges.</summary>
-        public static Sprite SheenSprite { get { LoadUiSprites(); return _sheenSprite; } }
-        /// <summary>The Eye's fire glowing up from the bottom edge, a frost line along the top.</summary>
-        public static Sprite EmberSprite { get { LoadUiSprites(); return _emberSprite; } }
+        /// <summary>Thin single line (9-sliced), tinted by the border colour. Only the outer panel of a window has it.</summary>
+        public static Sprite FrameSprite
+        {
+            get
+            {
+                if (!_uiSpritesTried) { _uiSpritesTried = true; _frameSprite = LoadSprite("GambitUi/UiFrame", 8); }
+                return _frameSprite;
+            }
+        }
 
-        // Full-screen dims, hairlines and glows stay flat colour; everything else gets the menu skin.
+        // Full-screen dims, hairlines and glows never get a frame.
         static readonly string[] FlatLayers = { "Backdrop", "Background", "Overlay", "Shade", "Dim", "Veil", "Glow", "Accent", "Divider", "Hairline" };
 
         // Gameplay HUDs (the board run) stay clean: no smoke, grain or frames under anything built inside them.
@@ -215,49 +204,33 @@ namespace Horse.Gameplay.Story
 
         static float Luminance(Color c) => c.r * .3f + c.g * .59f + c.b * .11f;
 
-        public static Image CreatePanel(Transform parent, string name, Color color, bool raycast = false)
+        public static Image CreatePanel(Transform parent, string name, Color color, bool raycast = false) =>
+            CreatePanel(parent, name, color, raycast, frame: true);
+
+        static Image CreatePanel(Transform parent, string name, Color color, bool raycast, bool frame)
         {
             var rt = CreateRect(name, parent);
             var img = rt.gameObject.AddComponent<Image>();
             img.color = color;
             img.raycastTarget = raycast;
-            ApplySkin(img, name, color);
+            if (frame) ApplySkin(img, name);
             return img;
         }
 
         /// <summary>
-        /// Menus get one look, after Skyrim's: dark cards, bars, buttons and tiles are smoke with a vignette, faint
-        /// grain and a thin silver double line with carved corners; light accent fills and badges get a soft sheen.
-        /// Dims, hairlines, glows, white placeholders and anything under a <see cref="MarkPlain"/> root stay flat.
+        /// Flat panels in solid colours: no gradients, glows, grain or nested boxes. Only the outermost dark panel of a
+        /// window gets one thin brass line; everything inside it is separated by colour and space, not by borders.
         /// </summary>
-        static void ApplySkin(Image img, string name, Color color)
+        static void ApplySkin(Image img, string name)
         {
-            if (color.a < .8f || color == Color.white || IsPlain(img.transform)) return;
+            Color color = img.color;
+            if (color.a < .8f || color == Color.white || IsPlain(img.transform) || Luminance(color) > .4f) return;
             foreach (string flat in FlatLayers)
                 if (name.IndexOf(flat, StringComparison.OrdinalIgnoreCase) >= 0) return;
-
-            if (Luminance(color) > .4f)
-            {
-                if (SheenSprite) img.sprite = SheenSprite;
-                return;
-            }
-            if (SmokeSprite) img.sprite = SmokeSprite;
-            img.color = new Color(color.r * 1.15f, color.g * 1.15f, color.b * 1.15f, color.a);
-            // Thin tracks only get the smoke: a frame would cover them completely
             if (name.IndexOf("Track", StringComparison.OrdinalIgnoreCase) >= 0) return;
-            // The Eye's fire from below on every card, softer on buttons and inner cards so stacks do not glow twice
-            bool small = name.IndexOf("Btn", StringComparison.OrdinalIgnoreCase) >= 0
-                         || name.IndexOf("Button", StringComparison.OrdinalIgnoreCase) >= 0;
-            bool inner = false;
-            for (Transform up = img.transform.parent; up && !inner; up = up.parent)
-                inner = up.Find("Ember");
-            Overlay(img, "Ember", EmberSprite, Image.Type.Simple, new Color(1f, 1f, 1f, small ? .34f : inner ? .2f : .4f));
-            // Grain once per stack: a card inside a grained card only gets its frame, or the noise piles up
-            bool grained = false;
-            for (Transform up = img.transform.parent; up && !grained; up = up.parent)
-                grained = up.Find("Grain");
-            if (!grained) Overlay(img, "Grain", GrainSprite, Image.Type.Tiled, new Color(1f, 1f, 1f, .22f));
-            Overlay(img, "Frame", FrameSprite, Image.Type.Sliced, NordPalette.WithAlpha(FrameBrass, .85f));
+            for (Transform up = img.transform.parent; up; up = up.parent)
+                if (up.Find("Frame")) return;
+            Overlay(img, "Frame", FrameSprite, Image.Type.Sliced, NordPalette.WithAlpha(FrameBrass, .7f));
         }
 
         static void Overlay(Image host, string name, Sprite sprite, Image.Type type, Color tint)
@@ -271,7 +244,6 @@ namespace Horse.Gameplay.Story
             overlay.type = type;
             overlay.color = tint;
             overlay.raycastTarget = false;
-            if (type == Image.Type.Sliced) overlay.pixelsPerUnitMultiplier = 1.3f; // slimmer corners on small buttons
         }
 
         /// <summary>The skin's line frame on a panel, if it has one.</summary>
@@ -288,18 +260,39 @@ namespace Horse.Gameplay.Story
             // with a border become fully opaque. Deliberately see-through panels (alpha below .85) are left alone.
             if (target is Image slab && slab.color.a >= .85f && slab.color.a < 1f)
                 slab.color = NordPalette.WithAlpha(slab.color, 1f);
-            var outline = target.gameObject.AddComponent<Outline>();
-            outline.effectColor = color;
-            outline.effectDistance = new Vector2(thickness, -thickness);
-            // A skinned panel shows its border through the line frame; the outline stays as a faint halo
-            // (screens still recolour it to mark the selected card or choice).
+            // The outer window shows its border through the line frame and needs no outline at all.
             Image frameLine = FrameOf(target);
+            var outline = target.gameObject.AddComponent<AccentOutline>();
+            outline.effectColor = color;
+            outline.effectDistance = new Vector2(1f, -1f);
             if (frameLine)
             {
-                frameLine.color = NordPalette.WithAlpha(color, Mathf.Max(.85f, color.a));
-                outline.effectDistance = new Vector2(1f, -1f);
+                frameLine.color = NordPalette.WithAlpha(color, Mathf.Max(.7f, color.a));
+                outline.enabled = false;
             }
             return outline;
+        }
+
+        /// <summary>
+        /// A border that only shows when it means something: a neutral brass or grey line (the default "box around
+        /// everything") is not drawn, an accent colour (selected, locked, a secret word's state) is.
+        /// </summary>
+        public sealed class AccentOutline : Outline
+        {
+            public override void ModifyMesh(VertexHelper vh)
+            {
+                if (IsNeutral(effectColor)) return;
+                base.ModifyMesh(vh);
+            }
+
+            static bool IsNeutral(Color c)
+            {
+                if (c.a < .5f) return true;
+                float max = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), min = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
+                bool grey = max - min < .12f;
+                bool brass = Mathf.Abs(c.r - FrameBrass.r) < .06f && Mathf.Abs(c.g - FrameBrass.g) < .06f && Mathf.Abs(c.b - FrameBrass.b) < .06f;
+                return grey || brass;
+            }
         }
 
         public static Text CreateText(Transform parent, string name, string content, int fontSize, Color color,
@@ -321,31 +314,27 @@ namespace Horse.Gameplay.Story
         public static Button CreateButton(Transform parent, string name, string caption, int fontSize,
             Color bgColor, Color textColor, Color borderColor, Action onClick, out Image bgImage, out Text label)
         {
-            // In menus a light-coloured (primary) button is not a solid slab: like Skyrim's selected entry it is a
-            // dark smoke button with the accent colour in its frame and its caption.
+            // A light-coloured (primary) button is not a bright slab: a dark button with its caption in the accent
+            // colour. Buttons have no frame or glow; they read by their fill and lighten on hover.
             bool primary = Luminance(bgColor) > .4f && !IsPlain(parent);
-            bgImage = CreatePanel(parent, name, primary ? ButtonBg : bgColor, raycast: true);
-            AddBorder(bgImage, primary ? bgColor : borderColor, 1.5f);
+            bgImage = CreatePanel(parent, name, primary ? ButtonPrimaryBg : bgColor, raycast: true, frame: false);
+            if (!primary) AddBorder(bgImage, borderColor, 1.5f);
 
             var btn = bgImage.gameObject.AddComponent<Button>();
             btn.targetGraphic = bgImage;
             ColorBlock colors = btn.colors;
             colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.45f, 1.4f, 1.3f, 1f); // dark smoke needs a stronger lift to read as hover
+            colors.highlightedColor = new Color(1.6f, 1.5f, 1.35f, 1f); // dark fills need a strong lift to read as hover
             colors.pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f);
             colors.disabledColor = new Color(0.55f, 0.55f, 0.60f, 0.72f);
+            colors.fadeDuration = .08f;
             btn.colors = colors;
             if (onClick != null) btn.onClick.AddListener(() => onClick());
+            bgImage.gameObject.AddComponent<UiPress>();
 
             label = CreateText(bgImage.transform, "Label", caption, fontSize, primary ? bgColor : textColor,
                 TextAnchor.MiddleCenter, FontStyle.Bold);
             Stretch(label.rectTransform, 12f, 6f);
-            if (primary)
-            {
-                var halo = label.gameObject.AddComponent<Shadow>();
-                halo.effectColor = NordPalette.WithAlpha(bgColor, .25f);
-                halo.effectDistance = new Vector2(0f, -1.5f);
-            }
             return btn;
         }
 

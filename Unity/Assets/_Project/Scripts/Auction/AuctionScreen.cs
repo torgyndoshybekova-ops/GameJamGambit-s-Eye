@@ -97,11 +97,11 @@ namespace Horse.Gameplay.Auction
             }
             AuctionLot lot = lots[index];
             CurrentRound = new AuctionRound(state, history, lot);
-            title.text = "АУКЦИОН КЛИНКА • " + (index + 1) + "/" + lots.Count + "\n" + lot.Title;
+            title.text = "Аукцион Клинка, лот " + (index + 1) + " из " + lots.Count + "\n" + lot.Title;
             description.text = lot.Description;
             confidence.text = "Глаз уверен на " + CurrentRound.Prediction.ConfidencePercent + "%";
-            wallet.text = "Монеты: " + state.Coins + " • Минимальная ставка: " + lot.MinimumBid;
-            feedback.text = "Глаз уже выбрал свой прогноз. Если он угадает ставку, то перебьёт её на 1 монету.";
+            wallet.text = "Монет " + state.Coins + ", минимальная ставка " + lot.MinimumBid;
+            feedback.text = "Глаз уже сделал прогноз. Угадает ставку — перебьёт её на монету.";
             bid.text = lot.MinimumBid.ToString(CultureInfo.InvariantCulture);
             bid.interactable = submit.interactable = state.Coins >= lot.MinimumBid;
             if (!submit.interactable) feedback.text = "Не хватает монет. Этот лот можно пропустить.";
@@ -117,7 +117,7 @@ namespace Horse.Gameplay.Auction
                 AuctionBidResult result = CurrentRound.Bid(amount);
                 outcomes.Add(new AuctionLotOutcome(lots[index].Id, result));
                 feedback.text = result.Won ? "Лот ваш. Эффект добавлен команде." : "Глаз предсказал вашу ставку и поставил " + result.EyeBid + ". Лот забирает Глаз; монеты остаются у вас.";
-                wallet.text = "Монеты: " + state.Coins;
+                wallet.text = "Монет " + state.Coins;
                 bid.interactable = submit.interactable = false;
                 BidResolved?.Invoke(result);
                 StateChanged?.Invoke();
@@ -155,7 +155,7 @@ namespace Horse.Gameplay.Auction
             bid.contentType = InputField.ContentType.IntegerNumber;
             bid.characterLimit = 10;
             submit = MechanicsUi.Button(frame, "Поставить", .36f, .29f, .28f, .09f, SubmitBid);
-            MechanicsUi.Button(frame, "Дальше / пропустить", .67f, .29f, .29f, .09f, NextLot);
+            MechanicsUi.Button(frame, "Пропустить лот", .67f, .29f, .29f, .09f, NextLot);
             feedback = MechanicsUi.Label(frame, "", .04f, .04f, .92f, .22f, 19);
         }
     }

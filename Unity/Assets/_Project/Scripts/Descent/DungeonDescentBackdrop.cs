@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace Horse.Gameplay.Descent
 {
+    /// <summary>What happens to the Eye at the end of the campaign.</summary>
+    public enum EyeEnding { None, Watch, Shatter, Cage, Triumph }
+
     /// <summary>
     /// The shaft the heroes sink through on the way to the Eye. Replaces the Horse sky (SkyBackdropView stays
     /// in the project and is still used by Ride): four parallax layers of wall slide upward, dust and sparks rise,
@@ -239,24 +242,49 @@ namespace Horse.Gameplay.Descent
         {
             float x = side * (level.ShaftHalfWidth + depthLayer * (depthLayer == 1 ? 5f : 5.5f));
             float shade = 1f - .22f * depthLayer;
-            Color stone = DescentMesh.Shade(level.Stone, shade);
-            // Stacked blocks along the row axis, each a little out of line: hewn rock, not a clean wall.
-            for (float z = -14f; z < 46f; z += Range(r, 3.2f, 6f))
+            // The same stonework as the walls of the board (Story/StoryWalls): dressed ashlar in running bond, a
+            // Greek-key frieze and a cornice on every storey, pilasters between bays, in the board's grey stone.
+            Color stone = DescentMesh.Shade(Color.Lerp(level.Stone, Horse.Gameplay.Story.NordPalette.Stone, .5f), shade);
+            Color mortar = DescentMesh.Shade(stone, .45f);
+            Color light = DescentMesh.Shade(Color.Lerp(stone, Horse.Gameplay.Story.NordPalette.StoneLight, .55f), 1.05f);
+            const float zFrom = -14f, zTo = 46f, depth = .9f;
+            float face = x + side * depth * .5f;
+            // Mortar bed behind the blocks.
+            b.Box(new Vector3(x + side * (depth + .05f), SegmentHeight * .5f, (zFrom + zTo) * .5f), new Vector3(.2f, SegmentHeight, zTo - zFrom), mortar);
+
+            const float course = .95f, plinthTop = .1f, friezeBottom = 5.75f;
+            int row = 0;
+            for (float y = plinthTop; y + course <= friezeBottom + .01f; y += course, row++)
             {
-                float w = Range(r, 1.2f, 2.4f), h = Range(r, 2.6f, SegmentHeight - .2f), len = Range(r, 3.4f, 6.4f);
-                float y = Range(r, 0f, SegmentHeight - h);
-                Color c = DescentMesh.Shade(stone, Range(r, .78f, 1.12f));
-                b.Box(new Vector3(x + side * w * .5f + side * Range(r, -.4f, .4f), y + h * .5f, z), new Vector3(w, h, len), c);
-                // Amber rune grooves on the near face.
-                if (r.NextDouble() < .55f)
+                float z = zFrom - (row % 2 == 0 ? 0f : 1f);
+                while (z < zTo)
                 {
-                    float ry = y + Range(r, .4f, h - .4f);
-                    b.Box(new Vector3(x - side * .03f + side * Range(r, -.35f, .05f), ry, z),
-                        new Vector3(.08f, .07f, len * Range(r, .3f, .7f)), DescentMesh.Glow(level.Rune, .35f));
+                    float len = Range(r, 1.7f, 2.3f);
+                    Color c = DescentMesh.Shade(stone, Range(r, .86f, 1.1f));
+                    float jut = depthLayer == 0 ? Range(r, -.04f, .04f) : 0f;
+                    b.Box(new Vector3(face + side * jut, y + course * .5f, z + len * .5f), new Vector3(depth, course - .07f, len - .07f), c);
+                    z += len;
                 }
             }
-            // A ledge every segment gives the eye a horizontal rhythm that reads as height going by.
-            b.Box(new Vector3(x - side * .2f, SegmentHeight - .25f, 16f), new Vector3(1.1f, .35f, 60f), DescentMesh.Shade(stone, .8f));
+
+            // Frieze: a dark band with the Greek key inlaid in pale stone (near wall only; the far ones get the band).
+            float fy = friezeBottom + .05f;
+            b.Box(new Vector3(face - side * .02f, fy + .45f, (zFrom + zTo) * .5f), new Vector3(depth + .04f, .9f, zTo - zFrom), DescentMesh.Shade(stone, .6f));
+            if (depthLayer == 0) KeyFrieze(b, face - side * (depth * .5f + .03f), fy + .1f, zFrom, zTo, light);
+            // Cornice and plinth, like the board's.
+            b.Box(new Vector3(face - side * .12f, SegmentHeight - .5f, (zFrom + zTo) * .5f), new Vector3(depth + .3f, .22f, zTo - zFrom), light);
+            b.Box(new Vector3(face - side * .08f, SegmentHeight - .2f, (zFrom + zTo) * .5f), new Vector3(depth + .18f, .38f, zTo - zFrom), DescentMesh.Shade(stone, .8f));
+            // Pilasters every bay.
+            if (depthLayer < 2)
+                for (float z = zFrom + 4f; z < zTo; z += 8f)
+                    b.Box(new Vector3(face - side * .25f, (friezeBottom + plinthTop) * .5f, z), new Vector3(depth + .1f, friezeBottom - plinthTop, .7f), DescentMesh.Shade(light, .92f));
+            // Faint amber runes cut into some blocks, as before.
+            for (int i = 0; i < 5; i++)
+            {
+                if (r.NextDouble() > .5f) continue;
+                b.Box(new Vector3(face - side * (depth * .5f + .02f), Range(r, .6f, friezeBottom - .4f), Range(r, zFrom, zTo)),
+                    new Vector3(.06f, .07f, Range(r, .6f, 1.6f)), DescentMesh.Glow(level.Rune, .35f));
+            }
 
             DescentProps props = level.Props;
             if ((props & DescentProps.Chains) != 0 && depthLayer < 2 && r.NextDouble() < .7f)
@@ -271,6 +299,30 @@ namespace Horse.Gameplay.Descent
                 Mirror(b, new Vector3(x - side * .2f, 1.2f, Range(r, 0f, 28f)), side, level);
             if ((props & DescentProps.Bones) != 0 && r.NextDouble() < .8f)
                 Bones(b, new Vector3(x - side * .9f, SegmentHeight - .05f, Range(r, -2f, 28f)), r, level);
+        }
+
+        // Greek key, one unit of 6 x 5 cells; row 0 is the running rail (same pattern as Story/StoryWalls).
+        static readonly string[] KeyRows = { "######", "#.###.", "#.#.#.", "#...#.", "#####." };
+
+        static void KeyFrieze(DescentMesh b, float x, float y, float zFrom, float zTo, Color color)
+        {
+            const float cell = .14f;
+            float unit = cell * 6f;
+            for (float z = zFrom; z + unit <= zTo; z += unit)
+                for (int row = 0; row < KeyRows.Length; row++)
+                {
+                    string pattern = KeyRows[row];
+                    float cy = y + (KeyRows.Length - 1 - row) * cell + cell * .5f;
+                    // One box per run of '#', so a unit costs nine boxes, not nineteen.
+                    for (int c = 0; c < pattern.Length;)
+                    {
+                        if (pattern[c] != '#') { c++; continue; }
+                        int start = c;
+                        while (c < pattern.Length && pattern[c] == '#') c++;
+                        float len = (c - start) * cell;
+                        b.Box(new Vector3(x, cy, z + start * cell + len * .5f), new Vector3(.05f, cell * .82f, len - cell * .18f), color);
+                    }
+                }
         }
 
         void BackWall(DescentMesh b, DescentLevel level, System.Random r, int index)
@@ -443,6 +495,7 @@ namespace Horse.Gameplay.Descent
         }
 
         readonly List<Ember> embers = new();
+        Transform emberRoot;
         readonly float[] ringTilt = new float[7];
         System.Random emberRandom;
 
@@ -529,6 +582,7 @@ namespace Horse.Gameplay.Descent
             meshes.Add(mesh);
             var root = new GameObject("Embers").transform;
             root.SetParent(eye, false);
+            emberRoot = root;
             emberRandom = new System.Random(815);
             for (int i = 0; i < 40; i++)
             {
@@ -631,7 +685,96 @@ namespace Horse.Gameplay.Descent
                     Mathf.Cos(wobble * .78f) * (26f + 3.4f * i), angle);
                 rings[i].localPosition = drift + new Vector3(0f, 0f, ((i % 3) - 1) * .35f);
             }
+            ApplyEnding(dt, drift);
             AnimateEmbers(dt);
+        }
+
+        // ---------------------------------------------------------------- endings
+
+        EyeEnding ending;
+        float endingClock;
+
+        /// <summary>The campaign's ending happens to the Eye itself (see EndingSlidesScreen). None returns it to normal.</summary>
+        public void PlayEnding(EyeEnding next)
+        {
+            ending = next;
+            endingClock = 0f;
+            if (emberRoot) emberRoot.gameObject.SetActive(true);
+            if (eyeBall) eyeBall.gameObject.SetActive(true);
+            for (int i = 0; i < rings.Length; i++) if (rings[i]) rings[i].localScale = Vector3.one;
+        }
+
+        void ApplyEnding(float dt, Vector3 drift)
+        {
+            if (ending == EyeEnding.None) return;
+            endingClock += dt;
+            float k = Mathf.SmoothStep(0f, 1f, endingClock / 2.5f);
+            switch (ending)
+            {
+                case EyeEnding.Watch:
+                    // Victory: the Eye only watches now. The rings settle into one calm halo, the fire cools to gold,
+                    // the slit opens into a round pupil, no more sparks.
+                    for (int i = 0; i < rings.Length; i++)
+                    {
+                        if (!rings[i]) continue;
+                        Quaternion calm = Quaternion.Euler(0f, 0f, clock * 4f * (i % 2 == 0 ? 1f : -1f) + ringTilt[i]);
+                        rings[i].localRotation = Quaternion.Slerp(rings[i].localRotation, calm, k);
+                        rings[i].localScale = Vector3.one * (1f + .16f * i * k);
+                    }
+                    pupil.localScale = new Vector3(Mathf.Lerp(1f, 2.4f, k), Mathf.Lerp(1f, .55f, k), 1f);
+                    if (eyeTint) eyeTint.color = Color.Lerp(eyeTint.color, new Color(.55f, .62f, .5f), k);
+                    if (emberRoot) emberRoot.gameObject.SetActive(k < .5f);
+                    break;
+
+                case EyeEnding.Shatter:
+                    // Victory at a price: the lens trembles, cracks white and is gone; the rings fly apart and fall.
+                    float crack = Mathf.Clamp01((endingClock - .4f) / .9f);
+                    eyeBall.localPosition = drift + new Vector3(Mathf.Sin(endingClock * 60f), Mathf.Cos(endingClock * 53f), 0f) * .18f * crack;
+                    if (eyeTint) eyeTint.color = Color.Lerp(eyeTint.color, Color.white * .9f, crack);
+                    if (endingClock > 1.3f)
+                    {
+                        float after = endingClock - 1.3f;
+                        if (eyeBall.gameObject.activeSelf) { eyeBall.gameObject.SetActive(false); flare = 1f; }
+                        for (int i = 0; i < rings.Length; i++)
+                        {
+                            if (!rings[i]) continue;
+                            float a = i * Mathf.PI * 2f / rings.Length + .4f;
+                            Vector3 away = new Vector3(Mathf.Cos(a), Mathf.Sin(a), -.4f) * (5f * after) + Vector3.down * (3f * after * after);
+                            rings[i].localPosition = drift + away;
+                            rings[i].localRotation *= Quaternion.Euler(dt * (90f + 30f * i), dt * (140f - 20f * i), 0f);
+                        }
+                        if (emberRoot) emberRoot.gameObject.SetActive(after < 2.5f);
+                    }
+                    break;
+
+                case EyeEnding.Cage:
+                    // Defeat: the seven rings close into a steel cage around the Eye. It is sealed again, still awake
+                    // behind the bars, and the loop is ready to start over.
+                    for (int i = 0; i < rings.Length; i++)
+                    {
+                        if (!rings[i]) continue;
+                        Quaternion bar = Quaternion.Euler(0f, i * 180f / rings.Length + clock * 3f, 0f);
+                        rings[i].localRotation = Quaternion.Slerp(rings[i].localRotation, bar, k);
+                        rings[i].localScale = Vector3.one * Mathf.Lerp(1f, .92f, k);
+                        rings[i].localPosition = Vector3.Lerp(rings[i].localPosition, drift, k);
+                    }
+                    pupil.localScale = new Vector3(Mathf.Lerp(1f, .5f, k), 1f, 1f);
+                    if (eyeTint) eyeTint.color = Color.Lerp(eyeTint.color, eyeTint.color * .45f, k);
+                    if (emberRoot) emberRoot.gameObject.SetActive(k < .7f);
+                    break;
+
+                case EyeEnding.Triumph:
+                    // Defeat: the Eye wins. It swells and comes closer, burns red, the rings spin wild.
+                    eye.localScale = Vector3.one * eyeScale * Mathf.Lerp(1f, 1.7f, k);
+                    eye.localPosition += new Vector3(0f, 3f * k, -6f * k);
+                    if (view) eye.rotation = Quaternion.LookRotation(eye.position - view.transform.position, view.transform.up);
+                    pupil.localScale = new Vector3(Mathf.Lerp(1f, .3f, k), 1.2f, 1f);
+                    if (eyeTint) eyeTint.color = Color.Lerp(eyeTint.color, new Color(.95f, .12f, .05f) * (.7f + .2f * Mathf.Sin(clock * 6f)), k);
+                    for (int i = 0; i < rings.Length; i++)
+                        if (rings[i]) rings[i].localRotation *= Quaternion.Euler(0f, 0f, dt * 160f * k * (i % 2 == 0 ? 1f : -1f));
+                    if (endingClock % 2.4f < dt) flare = 1f;
+                    break;
+            }
         }
 
         void OnDestroy()

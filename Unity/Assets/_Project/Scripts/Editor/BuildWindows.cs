@@ -36,6 +36,10 @@ internal static class BuildWindows
         ApplyVersionArgument();
 
         string builds = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds"));
+        // -buildFolder NAME builds into Builds/NAME instead (e.g. while the usual build is open and locked).
+        string[] args = Environment.GetCommandLineArgs();
+        int custom = Array.IndexOf(args, "-buildFolder");
+        if (custom >= 0 && custom + 1 < args.Length) folder = args[custom + 1];
         string output = Path.Combine(builds, folder, "GambitsEye.exe");
         // Start clean so files from an older build never end up in the zip
         if (Directory.Exists(Path.GetDirectoryName(output))) Directory.Delete(Path.GetDirectoryName(output), true);

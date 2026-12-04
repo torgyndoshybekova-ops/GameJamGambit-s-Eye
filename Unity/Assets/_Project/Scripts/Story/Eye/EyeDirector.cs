@@ -282,7 +282,7 @@ namespace Horse.Gameplay.Story.Eye
         void Refresh()
         {
             if (!canvas) return;
-            moodText.text = "ГЛАЗ ГАМБИТА · " + EyeMind.MoodTitleRu(Mind.Mood).ToUpperInvariant();
+            moodText.text = "Глаз Гамбита: " + EyeMind.MoodTitleRu(Mind.Mood);
             moodText.color = MoodColor(Mind.Mood);
             bool deciding = Mind.Confidence > 0;
             confidenceText.text = deciding ? "Уверенность " + Mind.Confidence + "%" : "Алгоритм ждёт развилку";
@@ -297,8 +297,8 @@ namespace Horse.Gameplay.Story.Eye
                 pips[i].color = i < Lens.Cracks ? StoryUiStyle.PrimaryAccent : NordPalette.WithAlpha(StoryUiStyle.MutedText, .25f);
             }
             if (IsBoss)
-                lensText.text = Lens.IsShattered ? "Линза разбита — дуэль Алиби"
-                    : "Линза: " + Lens.Cracks + " / " + EyeLens.MaxCracks + " трещин · обманите Глаз";
+                lensText.text = Lens.IsShattered ? "Линза разбита, впереди дуэль Алиби"
+                    : "Трещин на линзе " + Lens.Cracks + " из " + EyeLens.MaxCracks + ". Обманите Глаз";
         }
 
         void Build()
@@ -308,12 +308,12 @@ namespace Horse.Gameplay.Story.Eye
             var raycaster = canvas.GetComponent<GraphicRaycaster>();
             if (raycaster) raycaster.enabled = false; // панель только показывает, клики идут на доску
 
-            Image card = StoryUiStyle.CreatePanel(canvas.transform, "Eye card", NordPalette.WithAlpha(StoryUiStyle.DarkInk, .78f));
+            Image card = StoryUiStyle.CreatePanel(canvas.transform, "Eye card", NordPalette.WithAlpha(StoryUiStyle.CardBg, .94f));
             StoryUiStyle.SetAnchors(card.rectTransform, .64f, .66f, .985f, .975f);
             StoryUiStyle.AddBorder(card, StoryUiStyle.DividerGold, 1f);
 
             moodGlow = StoryUiStyle.CreatePanel(card.transform, "Eye glow", StoryUiStyle.EyeViolet);
-            StoryUiStyle.SetAnchors(moodGlow.rectTransform, 0f, .97f, 1f, 1f);
+            StoryUiStyle.SetAnchors(moodGlow.rectTransform, 0f, 1f, 0f, 1f); // no coloured top bar
 
             moodText = StoryUiStyle.CreateText(card.transform, "Mood", "", 17, StoryUiStyle.IvoryText, TextAnchor.MiddleLeft, FontStyle.Bold);
             StoryUiStyle.SetAnchors(moodText.rectTransform, .04f, .78f, .96f, .95f);
@@ -326,7 +326,7 @@ namespace Horse.Gameplay.Story.Eye
             confidenceFill = StoryUiStyle.CreatePanel(track.transform, "Confidence fill", StoryUiStyle.EyeViolet);
             StoryUiStyle.SetAnchors(confidenceFill.rectTransform, 0f, 0f, 0f, 1f);
 
-            lineText = StoryUiStyle.CreateText(card.transform, "Line", "", 17, StoryUiStyle.PrimaryAccent, TextAnchor.UpperLeft, FontStyle.Italic);
+            lineText = StoryUiStyle.CreateText(card.transform, "Line", "", 17, StoryUiStyle.PrimaryAccent, TextAnchor.UpperLeft);
             StoryUiStyle.SetAnchors(lineText.rectTransform, .04f, .2f, .96f, .56f);
 
             lensText = StoryUiStyle.CreateText(card.transform, "Lens", "", 15, StoryUiStyle.AmberAccent);
