@@ -140,10 +140,10 @@ namespace Horse.Gameplay.Story
                 bool active = i == (int)hero;
                 Color c = StoryUiStyle.HeroAccentColor((HeroClass)i);
                 if (_heroCardBgs[i] != null)
-                    _heroCardBgs[i].color = active ? new Color(0.11f, 0.17f, 0.34f, 0.98f) : StoryUiStyle.CardInnerBg;
+                    _heroCardBgs[i].color = active ? NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthBronze, 0.35f), 0.98f) : StoryUiStyle.CardInnerBg;
                 if (_heroOutlines[i] != null)
                 {
-                    _heroOutlines[i].effectColor = active ? c : new Color(0.28f, 0.34f, 0.50f, 0.55f);
+                    _heroOutlines[i].effectColor = active ? c : NordPalette.WithAlpha(NordPalette.DawnstarIron, 0.45f);
                     _heroOutlines[i].effectDistance = active ? new Vector2(2.5f, -2.5f) : new Vector2(1.2f, -1.2f);
                 }
                 if (_heroLabels[i] != null)
@@ -208,7 +208,7 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(_spotlightBorder.rectTransform, 0f, 0.985f, 1f, 1f);
 
             // Левая часть: портрет героя
-            Image portraitBox = StoryUiStyle.CreatePanel(spotlight.transform, "PortraitFrame", new Color(0.02f, 0.035f, 0.085f, 0.9f));
+            Image portraitBox = StoryUiStyle.CreatePanel(spotlight.transform, "PortraitFrame", NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, 0.22f), 0.9f));
             StoryUiStyle.SetAnchors(portraitBox.rectTransform, 0.025f, 0.07f, 0.34f, 0.92f);
             StoryUiStyle.AddBorder(portraitBox, StoryUiStyle.DividerGold, 1.5f);
 
@@ -235,7 +235,7 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(_arcSummaryText.rectTransform, 0f, 0.45f, 1f, 0.65f);
 
             // Выделенный блок пассивной способности
-            Image passiveCard = StoryUiStyle.CreatePanel(info, "PassiveBox", new Color(0.08f, 0.13f, 0.28f, 0.92f));
+            Image passiveCard = StoryUiStyle.CreatePanel(info, "PassiveBox", NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, 0.55f), 0.92f));
             StoryUiStyle.SetAnchors(passiveCard.rectTransform, 0f, 0.15f, 1f, 0.43f);
             StoryUiStyle.AddBorder(passiveCard, StoryUiStyle.MintAccent, 1.2f);
 

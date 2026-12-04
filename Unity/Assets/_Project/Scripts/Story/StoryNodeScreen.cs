@@ -405,7 +405,7 @@ namespace Horse.Gameplay.Story
                 _choiceBgs[i].color = ev.IsEnabled ? StoryUiStyle.ButtonBg : StoryUiStyle.ButtonDisabledBg;
                 _choiceOutlines[i].effectColor = ev.IsEnabled
                     ? (ev.HasRoll ? StoryUiStyle.EyeViolet : StoryUiStyle.DividerGold)
-                    : new Color(0.35f, 0.35f, 0.42f, 0.4f);
+                    : NordPalette.WithAlpha(NordPalette.DawnstarIron, 0.4f);
 
                 _choiceMainLabels[i].text = (i + 1) + ".  " + ev.Choice.Text;
                 _choiceMainLabels[i].color = ev.IsEnabled ? StoryUiStyle.IvoryText : StoryUiStyle.MutedText;
@@ -669,7 +669,7 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(_moodFrameBorder.rectTransform, 0f, 0.985f, 1f, 1f);
 
             // Левая колонка: портрет из Art/DiceHeroes/Portraits + шкала безумия
-            Image portraitCard = StoryUiStyle.CreatePanel(mainCard.transform, "PortraitCard", new Color(0.02f, 0.035f, 0.085f, 0.95f));
+            Image portraitCard = StoryUiStyle.CreatePanel(mainCard.transform, "PortraitCard", NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, 0.22f), 0.95f));
             StoryUiStyle.SetAnchors(portraitCard.rectTransform, 0.018f, 0.05f, 0.305f, 0.94f);
             StoryUiStyle.AddBorder(portraitCard, StoryUiStyle.DividerGold, 1.3f);
 
@@ -685,7 +685,7 @@ namespace Horse.Gameplay.Story
             _heroMadnessText = StoryUiStyle.CreateText(portraitCard.transform, "MadnessLbl", "", 12, StoryUiStyle.MintAccent, TextAnchor.MiddleCenter);
             StoryUiStyle.SetAnchors(_heroMadnessText.rectTransform, 0.04f, 0.045f, 0.96f, 0.115f);
 
-            Image madTrack = StoryUiStyle.CreatePanel(portraitCard.transform, "MadTrack", new Color(0.14f, 0.17f, 0.28f, 0.9f));
+            Image madTrack = StoryUiStyle.CreatePanel(portraitCard.transform, "MadTrack", NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, 0.7f), 0.9f));
             StoryUiStyle.SetAnchors(madTrack.rectTransform, 0.08f, 0.018f, 0.92f, 0.042f);
             _heroMadnessFill = StoryUiStyle.CreatePanel(madTrack.transform, "MadFill", StoryUiStyle.MintAccent);
             StoryUiStyle.SetAnchors(_heroMadnessFill.rectTransform, 0f, 0f, 0f, 1f);
@@ -701,7 +701,7 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(_lineCounterText.rectTransform, 0.76f, 0.86f, 1f, 0.99f);
 
             // Баннер лота Аукциона (показывается на узлах kind="auction")
-            Image aucPanel = StoryUiStyle.CreatePanel(textCol, "AuctionBanner", new Color(0.16f, 0.11f, 0.04f, 0.92f));
+            Image aucPanel = StoryUiStyle.CreatePanel(textCol, "AuctionBanner", NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthLeather, 0.55f), 0.92f));
             StoryUiStyle.SetAnchors(aucPanel.rectTransform, 0f, 0.57f, 1f, 0.84f);
             StoryUiStyle.AddBorder(aucPanel, StoryUiStyle.AmberAccent, 1.5f);
             _auctionBannerRoot = aucPanel.gameObject;
@@ -773,7 +773,7 @@ namespace Horse.Gameplay.Story
 
         private void BuildEvidenceDrawer(RectTransform root)
         {
-            Image dim = StoryUiStyle.CreatePanel(root, "EvidenceOverlay", new Color(0.01f, 0.02f, 0.06f, 0.82f), raycast: true);
+            Image dim = StoryUiStyle.CreatePanel(root, "EvidenceOverlay", NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, 0.08f), 0.82f), raycast: true);
             StoryUiStyle.Stretch(dim.rectTransform);
             _evidenceDrawerRoot = dim.gameObject;
 
@@ -807,7 +807,7 @@ namespace Horse.Gameplay.Story
         {
             _d20Stage = new D20RollVisualStage(transform, diceHeroD20Prefab);
 
-            Image dim = StoryUiStyle.CreatePanel(root, "D20RollOverlay", new Color(0.01f, 0.015f, 0.05f, 0.86f), raycast: true);
+            Image dim = StoryUiStyle.CreatePanel(root, "D20RollOverlay", NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, 0.08f), 0.86f), raycast: true);
             StoryUiStyle.Stretch(dim.rectTransform);
             _rollOverlayRoot = dim.gameObject;
 

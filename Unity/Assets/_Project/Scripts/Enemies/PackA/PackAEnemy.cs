@@ -18,6 +18,8 @@ namespace Horse.Gameplay.Enemies
         public event Action<PlayerEffect> Effect;
 
         protected Transform Model { get; private set; }
+        /// <summary>The visible body: smooth travel, idle, facing, strikes, hurt flash and death.</summary>
+        protected EnemyMotion Motion { get; private set; }
         protected Cell? Player { get; private set; }
         protected void Apply(PlayerEffect effect) => Effect?.Invoke(effect);
 
@@ -39,20 +41,37 @@ namespace Horse.Gameplay.Enemies
                 }
             }
             Model.gameObject.SetActive(true);
+            Motion = EnemyMotion.Attach(this, Model);
             ResetVisual();
         }
 
         protected abstract void ResetVisual();
         protected virtual void Turn(Cell player) {}
         protected virtual void Land(Cell player) {}
-        protected virtual void Defeat() => Model.gameObject.SetActive(false);
+        protected virtual void Defeat()
+        {
+            if (Motion) Motion.Die(() => { if (Model) Model.gameObject.SetActive(false); });
+            else Model.gameObject.SetActive(false);
+        }
+
+        /// <summary>A body part by name, wherever the motion pivot put it.</summary>
+        protected Transform Part(string name)
+        {
+            Transform part = Model.Find(name);
+            return part ? part : Model.Find(EnemyMotion.PivotName + "/" + name);
+        }
+
+        /// <summary>Where the player stands, seen from this unit's root.</summary>
+        protected Vector3 ToPlayer => Player.HasValue ? Offset(Cell, Player.Value) : Vector3.back;
         protected virtual bool Rejects(DamageKind kind) => false;
         public abstract void TickVisuals(float dt);
 
         public void OnPlayerTurnStart(Cell playerCell)
         {
             Player = playerCell;
-            if (IsAlive) Turn(playerCell);
+            if (!IsAlive) return;
+            if (Motion) Motion.Face(Offset(Cell, playerCell));
+            Turn(playerCell);
         }
 
         public void OnPlayerLandedOn(Cell playerCell)
@@ -66,7 +85,11 @@ namespace Horse.Gameplay.Enemies
         {
             if (!IsAlive || damage <= 0 || attackRoll < Stats.ac || Rejects(kind)) return false;
             if (damage >= Hp) OnDefeated();
-            else Hp -= damage;
+            else
+            {
+                Hp -= damage;
+                if (Motion) Motion.Hurt();
+            }
             return true;
         }
 

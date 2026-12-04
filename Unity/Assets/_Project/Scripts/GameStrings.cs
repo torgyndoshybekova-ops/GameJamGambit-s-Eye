@@ -78,25 +78,29 @@ namespace Horse.Gameplay
         public const string FeedbackFooled = "ОБМАНУЛ!";
         public const string FeedbackBluff = "БЛЕФ!";
 
-        // ---- Враги на доске
+        // ---- Враги на доске: имена из Story/enemy-names.ru.json и Docs/ENEMY_NAMES.md, у каждой реплики — кто бьёт
         public const string EnemyBoggleName = "Смазень";
         public const string EnemyQuicklingName = "Скокрень";
         public const string EnemyDarklingName = "Тенегран";
-        public const string EnemySlip = EnemyBoggleName + ": поскользнулся на масле";
+        public const string EnemyMagminName = "Магмин";
+        public const string EnemyMimicName = "Мимик";
+        public const string EnemyGargoyleName = "Горгулья";
+        public const string EnemyWispName = "Блуждающий огонёк";
+        public const string EnemySlip = EnemyBoggleName + ": масло, вы поскользнулись";
         public const string EnemyGlue = EnemyBoggleName + ": клей, следующий ход дороже";
-        public const string EnemyGrab = "Захват!";
-        public const string EnemyBurn = "Горишь!";
-        public const string EnemyDagger = EnemyQuicklingName + ": удар кинжалом";
-        public const string EnemyDarklingDagger = EnemyDarklingName + ": удар кинжалом";
-        public const string EnemyLavaBlast = "Взрыв лавы";
-        public const string EnemyPseudopod = "Удар псевдоподией";
-        public const string EnemyAcidBite = "Кислотный укус";
+        public const string EnemyGrab = EnemyMimicName + ": захват!";
+        public const string EnemyBurn = EnemyMagminName + ": вы горите!";
+        public const string EnemyDagger = EnemyQuicklingName + ": вихрь кинжалов";
+        public const string EnemyDarklingDagger = EnemyDarklingName + ": кинжал на свету";
+        public const string EnemyLavaBlast = EnemyMagminName + ": взрыв лавы";
+        public const string EnemyPseudopod = EnemyMimicName + ": удар псевдоподией";
+        public const string EnemyAcidBite = EnemyMimicName + ": кислотный укус";
         public const string EnemyAmbush = EnemyDarklingName + ": удар из тени";
-        public const string EnemyDeathFlash = EnemyDarklingName + ": ослепляющая вспышка";
-        public const string EnemyStoneBite = "Статуя ожила и укусила";
-        public const string EnemyClaws = "Удар когтями";
-        public const string EnemyShock = "Удар током";
-        public const string EnemyLifeDrain = "Огонёк вытянул энергию";
+        public const string EnemyDeathFlash = EnemyDarklingName + ": вспышка ослепила прогноз";
+        public const string EnemyStoneBite = EnemyGargoyleName + ": статуя ожила и укусила";
+        public const string EnemyClaws = EnemyGargoyleName + ": удар когтями";
+        public const string EnemyShock = EnemyWispName + ": удар молнией";
+        public const string EnemyLifeDrain = EnemyWispName + " вытянул энергию";
         public const string EnemyStatusHeld = "Удержан";
         public const string EnemyStatusGlueFormat = "Клей: −{0} за ход";
         public const string EnemyStatusBurnFormat = "Горение, ходов: {0}";

@@ -25,6 +25,8 @@ namespace Horse.Gameplay.Enemies
         public bool IsAlive => Hp > 0;
         public virtual bool IsDisguised => false;
         public event Action<PackBEffect> Effect;
+        /// <summary>The visible body: smooth travel, idle, facing, strikes, hurt flash and death.</summary>
+        protected EnemyMotion Motion { get; private set; }
 
         public void Initialize(Cell cell, ThemeData theme)
         {
@@ -39,6 +41,7 @@ namespace Horse.Gameplay.Enemies
                 visual.gameObject.SetActive(true);
                 visual.localPosition = Vector3.zero;
                 visual.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                Motion = EnemyMotion.Attach(this, visual);
             }
             if (signal) signal.gameObject.SetActive(false);
             ResetUnit();
@@ -48,7 +51,9 @@ namespace Horse.Gameplay.Enemies
         {
             player = playerCell;
             attacked = false;
-            if (IsAlive) Turn(playerCell);
+            if (!IsAlive) return;
+            if (Motion) Motion.Face(new Vector3(playerCell.Col - Cell.Col, 0f, playerCell.Row - Cell.Row));
+            Turn(playerCell);
         }
 
         public void OnPlayerLandedOn(Cell playerCell)
@@ -62,6 +67,7 @@ namespace Horse.Gameplay.Enemies
             if (!IsAlive || damage <= 0 || attackRoll < Stats.ac || !CanBeHit(kind)) return false;
             Hp -= Mathf.Min(Hp, IncomingDamage(damage, kind));
             if (!IsAlive) Defeat();
+            else if (Motion) Motion.Hurt();
             return true;
         }
 
@@ -93,7 +99,9 @@ namespace Horse.Gameplay.Enemies
         protected virtual void Animate(float dt, Vector3 offset) => visual.localPosition = offset;
         protected virtual void Defeat()
         {
-            if (visual) visual.gameObject.SetActive(false);
+            if (!visual) return;
+            if (Motion) Motion.Die(() => { if (visual) visual.gameObject.SetActive(false); });
+            else visual.gameObject.SetActive(false);
         }
 
         protected bool PlayerWithin(int radius) => player.HasValue && Distance(Cell, player.Value) <= radius;
@@ -106,8 +114,12 @@ namespace Horse.Gameplay.Enemies
             if (attacked) return false;
             attacked = true;
             var toward = new Vector3(target.Col - Cell.Col, 0f, target.Row - Cell.Row);
-            visualOffset = toward.normalized * .38f;
-            if (visual && toward.sqrMagnitude > .001f) visual.localRotation = Quaternion.LookRotation(toward);
+            if (Motion) Motion.Strike(toward);
+            else
+            {
+                visualOffset = toward.normalized * .38f;
+                if (visual && toward.sqrMagnitude > .001f) visual.localRotation = Quaternion.LookRotation(toward);
+            }
             Pulse();
             return true;
         }
@@ -124,7 +136,10 @@ namespace Horse.Gameplay.Enemies
             int step = Mathf.Clamp(Distance(Cell, target) - stop, 0, speed);
             MoveTo(new Cell(Cell.Col + Mathf.Clamp(target.Col - Cell.Col, -step, step),
                 Cell.Row + Mathf.Clamp(target.Row - Cell.Row, -step, step)));
-            visualOffset = new Vector3(previous.Col - Cell.Col, .22f, previous.Row - Cell.Row);
+            var from = new Vector3(previous.Col - Cell.Col, 0f, previous.Row - Cell.Row);
+            // The cell changes now; the body catches up with anticipation, overshoot and a spring.
+            if (Motion) Motion.Travel(from);
+            else visualOffset = from + Vector3.up * .22f;
         }
 
         protected static int Distance(Cell a, Cell b) =>
