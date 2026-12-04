@@ -122,12 +122,12 @@ namespace Horse.Gameplay.Story
         void Refresh()
         {
             if (session == null) return;
-            status.text = chapterName + " • ряд " + session.Horse.Row + "/" + GoalRow + " • Энергия " + session.Energy +
-                "\nПрыгайте буквой Г на золотые метки. Метки станут монетами для Аукциона.";
+            // One short line; the how-to only until the first jump.
+            status.text = ShortChapter() + "  ·  " + session.Horse.Row + "/" + GoalRow + "  ·  энергия " + session.Energy +
+                (session.InputLog.Count == 0 ? "\nБуквой Г — на золотые метки" : "");
             prediction.text = session.OpenPrediction.HasValue
-                ? "Алгоритм Глаза предсказал ход: " + Direction(session.OpenPrediction.Value) + ". Сломайте прогноз."
-                : "Алгоритм Глаза уверен на " + session.MimicConfidencePercent + "%";
-            if (hints) prediction.text += " • Карта Клинка открывает прогнозы этого забега";
+                ? "Алгоритм ждёт " + Direction(session.OpenPrediction.Value) + " — сломайте прогноз"
+                : "Алгоритм · " + session.MimicConfidencePercent + "%";
             enemyLineTime = Mathf.Max(0f, enemyLineTime - Time.unscaledDeltaTime);
             if (enemyLineTime <= 0f) enemyLine.text = board != null ? board.EnemyStatus : "";
             enemyLine.color = enemyLineTime > 0f ? StoryUiStyle.DangerAccent : StoryUiStyle.AmberAccent;
@@ -148,6 +148,14 @@ namespace Horse.Gameplay.Story
                 foreach (var move in legalMoves) if ((int)move.Dir == i) legal = true;
                 moves[i].interactable = legal && (board == null || !board.IsJumping);
             }
+        }
+
+        /// <summary>"Глава I" out of "Глава I · Галерея предсказаний".</summary>
+        string ShortChapter()
+        {
+            int dot = chapterName.IndexOf(" · ", System.StringComparison.Ordinal);
+            if (dot < 0) dot = chapterName.IndexOf(" • ", System.StringComparison.Ordinal);
+            return dot > 0 ? chapterName.Substring(0, dot) : chapterName;
         }
 
         static string Direction(JumpDir dir) => dir switch
@@ -201,9 +209,9 @@ namespace Horse.Gameplay.Story
             // Concept HUD: no boxes over the board, only soft shade at the top and bottom edges.
             Band(frame.transform, "Top shade", .70f, 1f, top: true);
             Band(frame.transform, "Bottom shade", 0f, .2f, top: false);
-            Place(status, .02f, .885f, .80f, .985f, 21, StoryUiStyle.IvoryText);
-            Place(prediction, .02f, .838f, .80f, .885f, 19, StoryUiStyle.MintAccent);
-            Place(enemyLine, .02f, .795f, .80f, .838f, 18, enemyLine.color);
+            Place(status, .02f, .885f, .6f, .985f, 20, StoryUiStyle.IvoryText);
+            Place(prediction, .02f, .845f, .6f, .885f, 18, StoryUiStyle.MintAccent);
+            Place(enemyLine, .02f, .805f, .6f, .845f, 17, enemyLine.color);
             for (int i = 0; i < 4; i++)
             {
                 JumpDir direction = (JumpDir)i;
