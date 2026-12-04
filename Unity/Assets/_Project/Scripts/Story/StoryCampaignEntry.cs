@@ -4,6 +4,7 @@ using System.IO;
 using Horse.Core;
 using Horse.Gameplay.Auction;
 using Horse.Gameplay.Alibi;
+using Horse.Gameplay.Descent;
 using Horse.Gameplay.Gambit;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -28,6 +29,8 @@ namespace Horse.Gameplay.Story
         Action afterCutscene;
         bool busy, readOnlySave;
         readonly bool[] previouslyCaptured = new bool[HeroCatalog.Count];
+        DescentStage descent;
+        AudioSource fallVoice;
 
         void Start()
         {
@@ -62,10 +65,60 @@ namespace Horse.Gameplay.Story
             dossier.OnContinueRequested += () => { dossier.Hide(); Resume(); };
             captain.OnCaptainConfirmed += _ => { captain.Hide(); Save(); StartCoroutine(PlayCutscene("Cutscene_Prologue", BeginStory)); };
             GambitCutscene.CutsceneFinished += CutsceneFinished;
+            // The board shows the captain's own die.
+            ActiveHero.Provider = () => HeroCatalog.Get(State.Captain).Id;
+            descent = DescentStage.Ensure(transform, DescentDepth.ForNode(State.CurrentNodeId));
+            if (SkipIntroRequested()) OpenCampaign();
+            else GambitIntro.Play(transform, descent, OpenCampaign);
+        }
+
+        void OpenCampaign()
+        {
+            descent.Backdrop.SetChapter(DescentDepth.ForNode(State.CurrentNodeId), animate: false);
             if (State.HasChosenCaptain) BeginStory(); else captain.Show(State);
         }
 
+        static bool SkipIntroRequested()
+        {
+            foreach (string arg in Environment.GetCommandLineArgs())
+                if (arg == "--skip-intro") return true;
+            return false;
+        }
+
+        /// <summary>Each chapter sinks the party deeper: fall through the shaft when the chapter changes.</summary>
+        void SinkTo(string nodeId)
+        {
+            if (!descent) return;
+            DescentChapter next = DescentDepth.ForNode(nodeId, descent.Backdrop.Chapter);
+            if (next == descent.Backdrop.Chapter) return;
+            descent.Backdrop.SetChapter(next, animate: true);
+            descent.ShowDepthFor(4f);
+            descent.Shake(.12f, 2.2f);
+            if (!fallVoice) fallVoice = gameObject.AddComponent<AudioSource>();
+            fallVoice.PlayOneShot(DescentAudio.Fall(), .8f);
+        }
+
         void BeginStory() => OpenNode(null);
+
+        internal StoryRunScreen RunScreen => run;
+        internal DescentStage Descent => descent;
+
+        /// <summary>Capture and trailer tooling: choose a captain and jump into a story node.</summary>
+        internal void CaptureOpen(HeroClass hero, string nodeId)
+        {
+            State.SelectCaptain(hero);
+            captain.Hide();
+            busy = false;
+            OpenNode(nodeId);
+        }
+
+        /// <summary>Capture only: three published testimony cards (from Story/testimony.json) for the Witness drawer.</summary>
+        internal void CaptureTestimony()
+        {
+            State.AddTestimony(new TestimonyCard { Id = "card.warrior", Hero = HeroClass.Fighter, Title = "Щит на рычаге", Claim = "Щит дрожал не от удара." });
+            State.AddTestimony(new TestimonyCard { Id = "card.wizard", Hero = HeroClass.Wizard, Title = "Поправка на сомнение", Claim = "Я узнаю свой почерк." });
+            State.AddTestimony(new TestimonyCard { Id = "card.sorcerer", Hero = HeroClass.Sorcerer, Title = "Число после броска", Claim = "Линза назвала восемнадцать. Кость упала на шесть." });
+        }
 
         void OpenNode(string nodeId)
         {
@@ -76,6 +129,7 @@ namespace Horse.Gameplay.Story
 
         void Entered(StoryNodeView view)
         {
+            SinkTo(view.Node.Id);
             ApplyWard();
             State.SetFlag("campaign_entered_" + view.Node.Id);
             Save();
@@ -97,7 +151,11 @@ namespace Horse.Gameplay.Story
             else if (view.Node.Kind == StoryNodeKind.Alibi)
                 alibi.Open(State, LoadData("Alibi", "final_claims"));
             else if (view.Node.Kind == StoryNodeKind.Run)
-            { run.Open(State); Save(); }
+            {
+                if (descent) run.SetChapterName(descent.Backdrop.Level.Title.ToUpperInvariant());
+                run.Open(State);
+                Save();
+            }
             else yield return PlayCutscene("Cutscene_Heart", Resume);
         }
 
@@ -142,6 +200,7 @@ namespace Horse.Gameplay.Story
         IEnumerator PlayCutscene(string scene, Action completed)
         {
             afterCutscene = completed;
+            if (descent) descent.Suspend(true);
             // The story scene remains active. GambitCutscene suppresses its default expedition jump
             // when its own additive scene is not active, using its existing public event contract.
             yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Additive);
@@ -159,6 +218,7 @@ namespace Horse.Gameplay.Story
         IEnumerator UnloadCutscene(string scene, Action completed)
         {
             yield return SceneManager.UnloadSceneAsync(scene);
+            if (descent) descent.Suspend(false);
             completed();
         }
 
