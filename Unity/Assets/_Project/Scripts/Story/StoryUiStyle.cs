@@ -14,22 +14,25 @@ namespace Horse.Gameplay.Story
     public static class StoryUiStyle
     {
         // Northern palette (NordPalette, after the public "skyrim" palettes on color-hex.com): soot and night panels,
-        // snow text, one pale straw gold; ember, ice and dried blood only where a state has to read.
+        // snow text, brass gold frames. One light for everything: the Eye's ember fire glows up from below every
+        // card and a cold frost line runs along the top. Accents are the saturated steps of the same palette:
+        // gold (primary), frost (Свидетель), fire (Аукцион, the Eye), crimson (danger), arcane violet (Алгоритм).
         public static readonly Color BackdropDim = NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, .1f), 0.86f);
-        public static readonly Color CardBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.Slate, .34f), 0.95f);
-        public static readonly Color CardInnerBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.Slate, .22f), 0.94f);
-        public static readonly Color TopBarBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.Slate, .2f), 0.90f);
+        public static readonly Color CardBg = NordPalette.WithAlpha(NordPalette.Step(Color.Lerp(NordPalette.Slate, NordPalette.MarkarthLeather, .3f), .36f), 0.95f);
+        public static readonly Color CardInnerBg = NordPalette.WithAlpha(NordPalette.Step(Color.Lerp(NordPalette.Slate, NordPalette.SolitudeChar, .35f), .24f), 0.94f);
+        public static readonly Color TopBarBg = NordPalette.WithAlpha(NordPalette.Step(Color.Lerp(NordPalette.Slate, NordPalette.WindhelmBlue, .4f), .24f), 0.90f);
         public static readonly Color ButtonBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthLeather, .5f), 0.97f);
         public static readonly Color ButtonHoverBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MarkarthBronze, .45f), 0.98f);
         public static readonly Color ButtonDisabledBg = NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, .3f), 0.72f);
-        public static readonly Color PrimaryAccent = NordPalette.WhiterunStraw;                                  // бледное золото
-        public static readonly Color MintAccent = NordPalette.WinterholdIce;                                     // лёд
-        public static readonly Color AmberAccent = NordPalette.Step(NordPalette.MarkarthEmber, 1.25f);           // угли Аукциона
-        public static readonly Color DangerAccent = NordPalette.Danger;                                          // запёкшаяся кровь
-        public static readonly Color EyeViolet = NordPalette.WindhelmMist;                                       // сиреневый пепел Алгоритма
+        public static readonly Color PrimaryAccent = new(.96f, .80f, .42f);                                      // золото
+        public static readonly Color MintAccent = new(.48f, .80f, .86f);                                         // морозная бирюза
+        public static readonly Color AmberAccent = new(1f, .55f, .2f);                                           // огонь Глаза и Аукциона
+        public static readonly Color DangerAccent = new(.86f, .26f, .22f);                                       // багрянец
+        public static readonly Color EyeViolet = new(.67f, .53f, .95f);                                          // чародейский фиолет Алгоритма
+        public static readonly Color FrameBrass = Color.Lerp(NordPalette.WhiterunStraw, NordPalette.MarkarthEmber, .35f); // латунь рамок
         public static readonly Color IvoryText = NordPalette.WinterholdSnow;
         public static readonly Color MutedText = NordPalette.WithAlpha(NordPalette.WinterholdFrost, 0.88f);
-        public static readonly Color DividerGold = NordPalette.WithAlpha(NordPalette.MarkarthBronze, 0.55f);
+        public static readonly Color DividerGold = NordPalette.WithAlpha(FrameBrass, 0.6f);
         public static readonly Color DarkInk = NordPalette.Step(NordPalette.DawnstarNight, .4f);
 
         private static Font _cachedFont, _cachedBold, _cachedTitle;
@@ -157,7 +160,7 @@ namespace Horse.Gameplay.Story
         }
 
         // Skyrim-like menu skin from Art/Scripts/gen_gambit_ui.py (Resources/GambitUi)
-        static Sprite _smokeSprite, _frameSprite, _grainSprite, _sheenSprite;
+        static Sprite _smokeSprite, _frameSprite, _grainSprite, _sheenSprite, _emberSprite;
         static bool _uiSpritesTried;
 
         static void LoadUiSprites()
@@ -168,6 +171,7 @@ namespace Horse.Gameplay.Story
             _frameSprite = LoadSprite("GambitUi/UiFrame", 24);
             _grainSprite = LoadSprite("GambitUi/UiGrain", 0);
             _sheenSprite = LoadSprite("GambitUi/UiSheen", 0);
+            _emberSprite = LoadSprite("GambitUi/UiEmber", 0);
         }
 
         static Sprite LoadSprite(string path, float border)
@@ -185,6 +189,8 @@ namespace Horse.Gameplay.Story
         public static Sprite GrainSprite { get { LoadUiSprites(); return _grainSprite; } }
         /// <summary>Vertical sheen for light accent fills and badges.</summary>
         public static Sprite SheenSprite { get { LoadUiSprites(); return _sheenSprite; } }
+        /// <summary>The Eye's fire glowing up from the bottom edge, a frost line along the top.</summary>
+        public static Sprite EmberSprite { get { LoadUiSprites(); return _emberSprite; } }
 
         // Full-screen dims, hairlines and glows stay flat colour; everything else gets the menu skin.
         static readonly string[] FlatLayers = { "Backdrop", "Background", "Overlay", "Shade", "Dim", "Veil", "Glow", "Accent", "Divider", "Hairline" };
@@ -239,12 +245,19 @@ namespace Horse.Gameplay.Story
             img.color = new Color(color.r * 1.15f, color.g * 1.15f, color.b * 1.15f, color.a);
             // Thin tracks only get the smoke: a frame would cover them completely
             if (name.IndexOf("Track", StringComparison.OrdinalIgnoreCase) >= 0) return;
+            // The Eye's fire from below on every card, softer on buttons and inner cards so stacks do not glow twice
+            bool small = name.IndexOf("Btn", StringComparison.OrdinalIgnoreCase) >= 0
+                         || name.IndexOf("Button", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool inner = false;
+            for (Transform up = img.transform.parent; up && !inner; up = up.parent)
+                inner = up.Find("Ember");
+            Overlay(img, "Ember", EmberSprite, Image.Type.Simple, new Color(1f, 1f, 1f, small ? .34f : inner ? .2f : .4f));
             // Grain once per stack: a card inside a grained card only gets its frame, or the noise piles up
             bool grained = false;
             for (Transform up = img.transform.parent; up && !grained; up = up.parent)
                 grained = up.Find("Grain");
             if (!grained) Overlay(img, "Grain", GrainSprite, Image.Type.Tiled, new Color(1f, 1f, 1f, .22f));
-            Overlay(img, "Frame", FrameSprite, Image.Type.Sliced, NordPalette.WithAlpha(MutedText, .8f));
+            Overlay(img, "Frame", FrameSprite, Image.Type.Sliced, NordPalette.WithAlpha(FrameBrass, .85f));
         }
 
         static void Overlay(Image host, string name, Sprite sprite, Image.Type type, Color tint)

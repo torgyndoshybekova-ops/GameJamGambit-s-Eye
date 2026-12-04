@@ -6,6 +6,8 @@
 #                a soft inner shadow over a transparent centre. White, so the panel's border colour can tint it.
 #   UiGrain.png  256x256 RGBA, tileable: very faint dust, scratches and soot over the smoke.
 #   UiSheen.png  64x64 RGB: vertical sheen (lit top edge, darker bottom) for light accent fills and badges.
+#   UiEmber.png  64x128 RGBA: the Eye's fire from below: ember orange rising from the bottom edge, a thin cold
+#                frost line along the top. Stretched over dark panels so every card shares one warm/cold light.
 # usage: python gen_gambit_ui.py <output folder>
 import math, os, random, sys
 from PIL import Image, ImageDraw, ImageFilter
@@ -104,8 +106,29 @@ def sheen(size=64):
     return img
 
 
+def ember(w=64, h=128):
+    img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(h):
+        t = y / (h - 1)                      # 0 top, 1 bottom
+        for x in range(w):
+            u = x / (w - 1) * 2 - 1
+            side = 1 - .35 * abs(u) ** 2      # strongest in the middle of the panel
+            warm = max(0., (t - .6) / .4) ** 2 * side
+            cold = max(0., 1 - t / .1) ** 2 * (1 - .5 * abs(u) ** 2)
+            if warm >= cold:
+                # deep red at the very bottom, orange above it
+                k = max(0., (t - .9) / .1)
+                r, g, b = 255, int(130 - 45 * k), int(44 - 18 * k)
+                px[x, y] = (r, g, b, int(255 * min(1., warm) * .7))
+            else:
+                px[x, y] = (150, 200, 230, int(255 * cold * .45))
+    return img
+
+
 smoke().filter(ImageFilter.GaussianBlur(1)).save(os.path.join(OUT, 'UiSmoke.png'))
 frame().save(os.path.join(OUT, 'UiFrame.png'))
 grain().save(os.path.join(OUT, 'UiGrain.png'))
 sheen().save(os.path.join(OUT, 'UiSheen.png'))
-print('UiSmoke.png UiFrame.png UiGrain.png UiSheen.png ->', OUT)
+ember().filter(ImageFilter.GaussianBlur(1.5)).save(os.path.join(OUT, 'UiEmber.png'))
+print('UiSmoke.png UiFrame.png UiGrain.png UiSheen.png UiEmber.png ->', OUT)
