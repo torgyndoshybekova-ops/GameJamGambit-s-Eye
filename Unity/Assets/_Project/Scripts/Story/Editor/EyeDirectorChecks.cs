@@ -243,6 +243,18 @@ namespace Horse.Gameplay.Story.Editor
                 string clamped = EyeDirector.FormatSubtitle(new string('А', 30) + " " + new string('Б', 40) + " " + new string('В', 40) + " " + new string('Г', 40));
                 Require(clamped.Split('\n').Length <= 2 && clamped.EndsWith("…", StringComparison.Ordinal),
                     "Длинный субтитр должен укладываться в ≤ 2 строки: " + clamped);
+                // Отрисованные строки, а не только символы: 16:9 (870 ед.), портрет 1080×1920 (490 ед.) и узкое окно (300 ед.).
+                string longLine = "Капитан, вы снова прыгнули влево, как в прошлой главе, и в позапрошлой тоже: я помню каждый ваш шаг, каждую улику и каждый блеф.";
+                foreach (float width in new[] { 870f, 490f, 300f })
+                {
+                    string fitted = EyeDirector.FitSubtitle(subText, longLine, width);
+                    int lines = EyeDirector.RenderedLines(subText, fitted, width);
+                    Require(lines >= 1 && lines <= 2,
+                        "Субтитр шириной " + width + " рисуется в " + lines + " строк(и): " + fitted.Replace("\n", " ⏎ "));
+                    if (width < 500f)
+                        Require(EyeDirector.RenderedLines(subText, EyeDirector.FormatSubtitle(longLine), width) > 2,
+                            "Без подгонки по ширине " + width + " длинный субтитр дал бы > 2 строк — проверка должна это ловить");
+                }
                 Transform dotsRoot = subCanvas.transform.Find("BossCrackDots");
                 Require(dotsRoot != null && !dotsRoot.gameObject.activeSelf, "Точки трещин скрыты вне финального боя");
                 Require(dotsRoot.childCount == EyeLens.MaxCracks, "Ровно 5 точек трещин");
@@ -263,6 +275,7 @@ namespace Horse.Gameplay.Story.Editor
                 foreach (var dot in dotImgs)
                     Require(dot.color == StoryUiStyle.PrimaryAccent, "После 5 трещин все 5 точек горят активным цветом");
                 if (bossRun.IsRunning) bossRun.Quit();
+                Require(!dotsRoot.gameObject.activeSelf, "После финального забега точки трещин скрыты (реплика может ещё висеть)");
                 eye.End();
             }
             finally { UnityEngine.Object.DestroyImmediate(host); }

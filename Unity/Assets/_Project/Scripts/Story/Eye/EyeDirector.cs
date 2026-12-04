@@ -16,6 +16,7 @@ namespace Horse.Gameplay.Story.Eye
         const int SortingOrder = 160;
         const int MaxSubtitleLines = 2;
         const int MaxSubtitleCharsPerLine = 62;
+        const int MinSubtitleCharsPerLine = 14;
         const float LineSeconds = 3.2f;
         const float LingerSeconds = 2.8f;
 
@@ -30,6 +31,10 @@ namespace Horse.Gameplay.Story.Eye
         public string CurrentLine { get; private set; } = string.Empty;
         public string CurrentTrigger { get; private set; } = string.Empty;
         public bool IsOverlayVisible => canvas && canvas.gameObject.activeSelf;
+        /// <summary>Субтитр на экране и сколько строк Unity его нарисовал (автопроход сборки).</summary>
+        public string SubtitleShown => lineText ? lineText.text : string.Empty;
+        public int SubtitleRenderedLines => lineText && lineText.text.Length > 0 ? RenderedLines(lineText, lineText.text, lineText.rectTransform.rect.width) : 0;
+        public bool CrackDotsVisible => crackDotsRoot && crackDotsRoot.activeInHierarchy;
 
         /// <summary>Каждое изменение состояния Глаза с готовой репликой (пустой, если реплики нет).</summary>
         public event Action<EyeBeat, string> Beat;
@@ -49,6 +54,9 @@ namespace Horse.Gameplay.Story.Eye
         readonly Image[] crackDots = new Image[EyeLens.MaxCracks];
         GambitEyeView worldEye;
         static Sprite dotSprite;
+        string fittedRaw;
+        float fittedWidth = -1f;
+        string fittedText = string.Empty;
 
         /// <summary>Готовит реплики и память. persistMemory=false — память только на время сессии (проверки).</summary>
         public void Configure(bool persistMemory)
@@ -230,6 +238,7 @@ namespace Horse.Gameplay.Story.Eye
             worldEye = null;
             // Последняя реплика ещё немного видна поверх экрана итогов.
             lingerTimer = LingerSeconds;
+            Refresh();
         }
 
         bool Emit(EyeBeat beat, bool force = false, JumpDir? direction = null, int? percent = null,
@@ -312,12 +321,21 @@ namespace Horse.Gameplay.Story.Eye
             if (lineText)
             {
                 string raw = lineTimer > 0f || !IsAttached ? CurrentLine : string.Empty;
-                lineText.text = FormatSubtitle(raw);
+                float width = lineText.rectTransform.rect.width;
+                if (!string.Equals(raw, fittedRaw, StringComparison.Ordinal) || !Mathf.Approximately(width, fittedWidth))
+                {
+                    fittedRaw = raw;
+                    fittedWidth = width;
+                    fittedText = FitSubtitle(lineText, raw, width);
+                }
+                lineText.text = fittedText;
             }
             if (crackDotsRoot)
             {
-                crackDotsRoot.SetActive(IsBoss);
-                if (IsBoss)
+                // Точки трещин — только пока идёт финальный забег: после него реплика ещё видна, точки нет.
+                bool dots = IsBoss && IsAttached;
+                crackDotsRoot.SetActive(dots);
+                if (dots)
                 {
                     Color lit = StoryUiStyle.PrimaryAccent;
                     Color dim = NordPalette.WithAlpha(StoryUiStyle.MutedText, .32f);
@@ -373,9 +391,42 @@ namespace Horse.Gameplay.Story.Eye
             crackDotsRoot.SetActive(false);
         }
 
-        /// <summary>Гарантирует, что субтитр Глаза занимает не более 2 строк.</summary>
-        public static string FormatSubtitle(string raw)
+        /// <summary>
+        /// Субтитр, который Unity нарисует в ≤ 2 строки в рамке шириной <paramref name="width"/>: на узком экране
+        /// (портрет 1080×1920, узкое окно) 62 символа не помещаются в строку, и Text сам перенёс бы их в 3-ю.
+        /// Меряем отрисовку и уменьшаем длину строки, пока строк не станет ≤ 2.
+        /// </summary>
+        public static string FitSubtitle(Text text, string raw, float width)
         {
+            string formatted = FormatSubtitle(raw);
+            if (text == null || text.font == null || string.IsNullOrEmpty(formatted) || width <= 1f) return formatted;
+
+            for (int perLine = MaxSubtitleCharsPerLine; ; perLine -= 4)
+            {
+                if (RenderedLines(text, formatted, width) <= MaxSubtitleLines || perLine - 4 < MinSubtitleCharsPerLine) return formatted;
+                formatted = FormatSubtitle(raw, perLine - 4);
+            }
+        }
+
+        /// <summary>Сколько строк Unity нарисует из <paramref name="value"/> в рамке этой ширины (без обрезки по высоте).</summary>
+        public static int RenderedLines(Text text, string value, float width)
+        {
+            if (text == null || text.font == null || string.IsNullOrEmpty(value) || width <= 1f) return 0;
+            TextGenerationSettings settings = text.GetGenerationSettings(new Vector2(width, 4096f));
+            settings.horizontalOverflow = HorizontalWrapMode.Wrap;
+            settings.verticalOverflow = VerticalWrapMode.Overflow;
+            settings.resizeTextForBestFit = false;
+            TextGenerator generator = text.cachedTextGeneratorForLayout;
+            generator.Populate(value, settings);
+            return generator.lineCount;
+        }
+
+        /// <summary>Гарантирует, что субтитр Глаза занимает не более 2 строк по <paramref name="charsPerLine"/> символов.</summary>
+        public static string FormatSubtitle(string raw) => FormatSubtitle(raw, MaxSubtitleCharsPerLine);
+
+        public static string FormatSubtitle(string raw, int charsPerLine)
+        {
+            charsPerLine = Math.Max(MinSubtitleCharsPerLine, charsPerLine);
             if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
             string[] words = raw.Replace('\r', ' ').Replace('\n', ' ')
                 .Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
@@ -387,7 +438,7 @@ namespace Horse.Gameplay.Story.Eye
             for (int i = 1; i < words.Length; i++)
             {
                 string next = words[i];
-                if (current.Length + 1 + next.Length <= MaxSubtitleCharsPerLine)
+                if (current.Length + 1 + next.Length <= charsPerLine)
                 {
                     current += " " + next;
                 }
@@ -407,8 +458,8 @@ namespace Horse.Gameplay.Story.Eye
             if (truncated)
             {
                 string last = lines[lines.Count - 1];
-                if (last.Length >= MaxSubtitleCharsPerLine)
-                    last = last.Substring(0, MaxSubtitleCharsPerLine - 1).TrimEnd();
+                if (last.Length >= charsPerLine)
+                    last = last.Substring(0, charsPerLine - 1).TrimEnd();
                 lines[lines.Count - 1] = last.TrimEnd('.', ',', ';', ':', '—', '-') + "…";
             }
             return string.Join("\n", lines);
