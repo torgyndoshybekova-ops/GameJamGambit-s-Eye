@@ -28,6 +28,8 @@ namespace Horse.Gameplay.Descent
         CanvasGroup hudGroup;
         Light key;
         Bloom bloom;
+        ColorAdjustments grade;
+        SplitToning split;
         Vector3 shakeOffset;
         float shakeTime, shakeAmplitude, punch, hudHold;
         float poseBlend = 1f;
@@ -69,9 +71,9 @@ namespace Horse.Gameplay.Descent
             key.transform.SetParent(transform, false);
             key.type = LightType.Directional;
             key.shadows = LightShadows.None;
-            // Cold northern daylight from above (Winterhold ice): the warm side belongs to the torches (BoardTorches).
-            key.color = NordPalette.WinterholdIce;
-            key.intensity = .95f;
+            // Warm-neutral fill lets the local sconces put colour back into the basalt.
+            key.color = new Color32(255, 236, 217, 255);
+            key.intensity = 1.55f;
             key.transform.rotation = Quaternion.Euler(52f, -28f, 0f);
             key.enabled = false;
 
@@ -97,11 +99,11 @@ namespace Horse.Gameplay.Descent
             vignette.color.Override(NordPalette.Step(NordPalette.DawnstarNight, .15f));
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.ACES);
-            var grade = profile.Add<ColorAdjustments>(true);
+            grade = profile.Add<ColorAdjustments>(true);
             grade.postExposure.Override(.6f);
             grade.contrast.Override(14f);
             grade.saturation.Override(-24f);
-            var split = profile.Add<SplitToning>(true);
+            split = profile.Add<SplitToning>(true);
             split.shadows.Override(NordPalette.WinterholdGlacier);
             split.highlights.Override(NordPalette.WhiterunStraw);
             split.balance.Override(-10f);
@@ -154,6 +156,8 @@ namespace Horse.Gameplay.Descent
         {
             BoardMode = board;
             key.enabled = board;
+            grade.saturation.Override(board ? -6f : -24f);
+            split.shadows.Override(board ? new Color(.5f, .5f, .5f) : NordPalette.WinterholdGlacier);
             Shader.SetGlobalVector(HorizonFadeId, board ? new Vector4(9f, 17f, 0f, 1f) : Vector4.zero);
             poseFromPosition = View.transform.localPosition;
             poseFromRotation = View.transform.localRotation;

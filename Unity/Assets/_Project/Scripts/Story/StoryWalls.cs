@@ -1,7 +1,6 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
+using Horse.Gameplay.Descent;
 using UnityEngine;
 
 namespace Horse.Gameplay.Story
@@ -21,7 +20,7 @@ namespace Horse.Gameplay.Story
         const int Variants = 8;
 
         // Submeshes.
-        const int Stone = 0, Dark = 1, Light = 2, Clay = 3;
+        const int Stone = 0, Dark = 1, Bronze = 2;
 
         // Greek key, one unit of 6 x 5 cells; row 0 is the running rail.
         static readonly string[] Key = { "######", "#.###.", "#.#.#.", "#...#.", "#####." };
@@ -30,7 +29,7 @@ namespace Horse.Gameplay.Story
         readonly Dictionary<string, Mesh> meshes = new();
         Material[] materials;
 
-        public StoryWalls(Transform boardRoot, RibbonView ribbon, int columns)
+        public StoryWalls(Transform boardRoot, int columns, DescentKit kit)
         {
             float half = columns * .5f;
             BandInner = half + .02f;
@@ -38,20 +37,13 @@ namespace Horse.Gameplay.Story
             CryptFace = half + 1.55f;
             HallColumns = half + 1.4f;
             CryptProps = half + 1.1f;
-            Material source = FindRibbonMaterial(ribbon, "M_Stone_Wall");
             Transform belt = FindDeep(boardRoot, "Ribbon");
-            if (!source || !belt)
+            if (!kit || !kit.HasBoardMaterials || !belt)
             {
-                Debug.LogWarning("[StoryWalls] Ribbon walls not found, the board keeps its own walls.");
+                Debug.LogWarning("[StoryWalls] Basalt materials or ribbon are missing, using the original walls.");
                 return;
             }
-            materials = new[]
-            {
-                MakeMaterial(source, "Gambit Stone", NordPalette.Stone, 1.25f),
-                MakeMaterial(source, "Gambit Stone Dark", NordPalette.Step(NordPalette.StoneDark, .75f), .9f),
-                MakeMaterial(source, "Gambit Stone Light", NordPalette.StoneLight, 1.05f),
-                MakeMaterial(source, "Gambit Clay", NordPalette.DawnstarUmber, .8f),
-            };
+            materials = new[] { kit.wallBasalt, kit.floorBasalt, kit.bronzeMeander };
             int slot = 0;
             foreach (Transform strip in belt)
             {
@@ -167,7 +159,7 @@ namespace Horse.Gameplay.Story
             string key = zone + "/" + variant + "/" + side + "/" + torch;
             if (meshes.TryGetValue(key, out Mesh cached)) return cached;
             var rng = new System.Random(variant * 7919 + (side < 0 ? 17 : 71) + zone.Length * 131);
-            var kit = new MeshKit(4);
+            var kit = new MeshKit(materials.Length) { TextureOffset = new Vector2(variant * .271f, side * .381f + variant * .183f) };
             float band = WallFace - BandInner;
             switch (zone)
             {
@@ -223,12 +215,12 @@ namespace Horse.Gameplay.Story
             const float g = 1f / 12f;           // two key units per metre, so the rows join seamlessly
             float w = 5f * g, z0 = (depth - w) * .5f;
             k.Tone = .78f;
-            KeyRuns(12, (v, u0, u1) => k.Box(Light,
+            KeyRuns(12, (v, u0, u1) => k.Box(Bronze,
                 new Vector3(-.5f + u0 * g, -.035f, z0 + v * g), new Vector3(-.5f + u1 * g, -.012f, z0 + (v + 1) * g),
                 Faces.Top | Faces.Front | Faces.Back | (u0 > 0 ? Faces.Left : 0) | (u1 < 12 ? Faces.Right : 0), .9f));
             k.Tone = .7f;
-            k.Box(Light, new Vector3(-.5f, -.035f, z0 - .07f), new Vector3(.5f, -.016f, z0 - .036f), Faces.Top | Faces.Front | Faces.Back, .9f);
-            k.Box(Light, new Vector3(-.5f, -.035f, z0 + w + .036f), new Vector3(.5f, -.016f, z0 + w + .07f), Faces.Top | Faces.Front | Faces.Back, .9f);
+            k.Box(Stone, new Vector3(-.5f, -.035f, z0 - .07f), new Vector3(.5f, -.016f, z0 - .036f), Faces.Top | Faces.Front | Faces.Back, .9f);
+            k.Box(Stone, new Vector3(-.5f, -.035f, z0 + w + .036f), new Vector3(.5f, -.016f, z0 + w + .07f), Faces.Top | Faces.Front | Faces.Back, .9f);
             k.Tone = 1f;
         }
 
@@ -241,7 +233,7 @@ namespace Horse.Gameplay.Story
             for (int i = 0; i < 2; i++)
             {
                 k.Tone = R(rng, .62f, .78f);
-                k.Slab(Stone, new Vector3(xs[i] + .012f, -.32f, z0 + .012f), new Vector3(xs[i + 1] - .012f, -.035f, z1 - .012f), .025f);
+                k.Slab(Dark, new Vector3(xs[i] + .012f, -.32f, z0 + .012f), new Vector3(xs[i + 1] - .012f, -.035f, z1 - .012f), .025f);
             }
             k.Tone = .6f;
             k.Box(Dark, new Vector3(-.5f, -.34f, z0), new Vector3(.5f, -.05f, z1), Faces.Top, 1f);
@@ -296,17 +288,17 @@ namespace Horse.Gameplay.Story
             // String course, key frieze, fillet.
             k.Ambient = null;
             k.Tone = .82f;
-            k.Block(Light, new Vector3(-.5f, 1.5f, Core), new Vector3(.5f, 1.56f, .05f), 0f, .016f, Faces.Top | Faces.Bottom);
+            k.Block(Stone, new Vector3(-.5f, 1.5f, Core), new Vector3(.5f, 1.56f, .05f), 0f, .016f, Faces.Top | Faces.Bottom);
             k.Tone = .55f;
             k.Box(Dark, new Vector3(-.5f, 1.56f, -.12f), new Vector3(.5f, 1.9f, -.045f), Faces.Front, .75f);
             const float g = 1f / 18f;           // three key units per metre
             float fy = 1.56f + (.34f - 5f * g) * .5f;
             k.Tone = .86f;
-            KeyRuns(18, (v, u0, u1) => k.Box(Light,
+            KeyRuns(18, (v, u0, u1) => k.Box(Bronze,
                 new Vector3(-.5f + u0 * g, fy + v * g, -.045f), new Vector3(-.5f + u1 * g, fy + (v + 1) * g, -.005f),
                 Faces.Front | Faces.Top | Faces.Bottom | (u0 > 0 ? Faces.Left : 0) | (u1 < 18 ? Faces.Right : 0), .85f));
             k.Tone = .82f;
-            k.Block(Light, new Vector3(-.5f, 1.9f, Core), new Vector3(.5f, 1.95f, .05f), 0f, .016f, Faces.Top | Faces.Bottom);
+            k.Block(Stone, new Vector3(-.5f, 1.9f, Core), new Vector3(.5f, 1.95f, .05f), 0f, .016f, Faces.Top | Faces.Bottom);
 
             // Cornice and the cap stones the camera sees from above.
             k.Tone = .78f;
@@ -316,7 +308,7 @@ namespace Horse.Gameplay.Story
             for (int i = 0; i < 2; i++)
             {
                 k.Tone = R(rng, .8f, .95f);
-                k.Block(Light, new Vector3(cx[i] + .012f, 2.07f, -.62f), new Vector3(cx[i + 1] - .012f, 2.17f, .17f), .02f, .03f,
+                k.Block(Stone, new Vector3(cx[i] + .012f, 2.07f, -.62f), new Vector3(cx[i + 1] - .012f, 2.17f, .17f), .02f, .03f,
                     Faces.Top | Faces.Bottom | Faces.Left | Faces.Right);
             }
 
@@ -333,14 +325,14 @@ namespace Horse.Gameplay.Story
                         new Vector3(gx + .012f, 1.34f, .1504f), new Vector3(gx - .012f, 1.34f, .1504f), Vector3.forward);
                 k.Ambient = null;
                 k.Tone = .9f;
-                k.Block(Light, new Vector3(-.25f, 1.42f, Core), new Vector3(.25f, 1.56f, .21f), .035f, .035f, Faces.Sides);
+                k.Block(Stone, new Vector3(-.25f, 1.42f, Core), new Vector3(.25f, 1.56f, .21f), .035f, .035f, Faces.Sides);
                 k.Tone = .84f; // console under the cornice
-                k.Block(Light, new Vector3(-.11f, 1.6f, -.05f), new Vector3(.11f, 1.95f, .12f), .022f, .022f, Faces.Left | Faces.Right | Faces.Bottom);
+                k.Block(Stone, new Vector3(-.11f, 1.6f, -.05f), new Vector3(.11f, 1.95f, .12f), .022f, .022f, Faces.Left | Faces.Right | Faces.Bottom);
             }
             else if (torchPlate)
             {
                 k.Tone = .74f;
-                k.Block(Light, new Vector3(-.17f, .78f, Core), new Vector3(.17f, 1.36f, .045f), .026f, .026f, Faces.Sides);
+                k.Block(Stone, new Vector3(-.17f, .78f, Core), new Vector3(.17f, 1.36f, .045f), .026f, .026f, Faces.Sides);
             }
             k.Ambient = null;
             k.Tone = 1f;
@@ -361,18 +353,18 @@ namespace Horse.Gameplay.Story
             };
             float[] xs = post ? new[] { -.38f, -.2f, .2f, .38f } : new[] { -.375f, -.125f, .125f, .375f };
             k.Tone = .86f;
-            foreach (float x in xs) k.Lathe(Light, new Vector3(x, .12f, zc), profile, 10);
+            foreach (float x in xs) k.Lathe(Stone, new Vector3(x, .12f, zc), profile, 10);
             if (post)
             {
                 k.Tone = .8f;
                 k.Block(Stone, new Vector3(-.1f, .12f, -.27f), new Vector3(.1f, .62f, -.03f), .02f, .02f, Faces.Left | Faces.Right | Faces.Back);
             }
             k.Tone = .9f;
-            k.Block(Light, new Vector3(-.5f, .62f, -.31f), new Vector3(.5f, .73f, .01f), 0f, .03f, Faces.Top | Faces.Bottom | Faces.Back);
+            k.Block(Stone, new Vector3(-.5f, .62f, -.31f), new Vector3(.5f, .73f, .01f), 0f, .03f, Faces.Top | Faces.Bottom | Faces.Back);
             if (post)
             {
                 k.Tone = .84f;
-                k.Block(Light, new Vector3(-.13f, .73f, -.29f), new Vector3(.13f, .81f, -.01f), .025f, .025f, Faces.Top | Faces.Left | Faces.Right | Faces.Back);
+                k.Block(Stone, new Vector3(-.13f, .73f, -.29f), new Vector3(.13f, .81f, -.01f), .025f, .025f, Faces.Top | Faces.Left | Faces.Right | Faces.Back);
             }
             k.Tone = 1f;
         }
@@ -411,37 +403,8 @@ namespace Horse.Gameplay.Story
             };
             for (int i = 0; i < profile.Length; i++) profile[i] *= scale;
             k.Tone = R(rng, .62f, .82f);
-            k.Lathe(Clay, at, profile, 12, .55f);
+            k.Lathe(Stone, at, profile, 12, .55f);
             k.Tone = 1f;
-        }
-
-        // ---------------------------------------------------------------- materials
-
-        Material MakeMaterial(Material source, string name, Color color, float paint)
-        {
-            var m = new Material(source) { name = name };
-            m.SetColor("_Color", color);
-            m.SetFloat("_PaintStrength", paint);
-            m.SetFloat("_StoneRegrade", 0f);
-            m.SetFloat("_TorchReceive", 1f);
-            m.SetFloat("_ShadeMin", .3f);
-            m.SetFloat("_BevelGlint", .3f);
-            m.SetFloat("_RimStrength", .08f);
-            m.SetColor("_RimColor", NordPalette.Step(NordPalette.Fire, .7f));
-            m.SetFloat("_Smoothness", .22f);
-            m.SetFloat("_Metallic", 0f);
-            m.SetFloat("_AOStrength", 1.2f);
-            owned.Add(m);
-            return m;
-        }
-
-        static Material FindRibbonMaterial(RibbonView ribbon, string name)
-        {
-            FieldInfo field = typeof(RibbonView).GetField("owned", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (field == null || field.GetValue(ribbon) is not IList list) return null;
-            foreach (object item in list)
-                if (item is Material m && m && m.name == name) return m;
-            return null;
         }
 
         static Transform FindDeep(Transform root, string name)

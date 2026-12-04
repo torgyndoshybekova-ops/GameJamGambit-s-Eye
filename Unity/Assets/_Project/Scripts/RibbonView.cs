@@ -1590,6 +1590,31 @@ namespace Horse.Gameplay
         public void SetRollProgress(float progress) => diceHero?.Roll(progress);
 
         /// <summary>World position of the top of tile (0,0): the parent for enemies follows it.</summary>
+        // The story board keeps its pooled meshes and gameplay marks. Only its runtime stone roles change shader.
+        internal void ApplyStoryMasonry(Material floor, Material wall, Material crackBed)
+        {
+            Apply(stoneMat, floor);
+            Apply(wallStoneMat, wall);
+            if (roleMaterials.TryGetValue("M_StoneDark", out Material seam))
+            {
+                // In the cracked floor models this role is the inset face under the opening.
+                // The same role on columns and sarcophagi is ordinary shadowed stone.
+                Apply(seam, floor);
+                if (floorVariantMaterials != null)
+                    foreach (Material[] slab in floorVariantMaterials)
+                        for (int i = 0; i < slab.Length; i++)
+                            if (slab[i] == seam) slab[i] = crackBed;
+            }
+            foreach (MeshRenderer fallback in fallbackRowRenderers)
+                if (fallback) fallback.sharedMaterial = floor;
+
+            static void Apply(Material runtime, Material source)
+            {
+                runtime.shader = source.shader;
+                runtime.CopyPropertiesFromMaterial(source);
+            }
+        }
+
         public Vector3 BoardOrigin => belt.TransformPoint(new Vector3(-centerColumn, 0f, 0f));
 
         public void SetKnightVisible(bool visible)

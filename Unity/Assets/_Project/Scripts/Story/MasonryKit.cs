@@ -13,14 +13,14 @@ namespace Horse.Gameplay.Story
     }
 
     /// <summary>
-    /// A small mesh builder for the board's stonework: flat-shaded quads with ambient occlusion baked into the
-    /// vertex colour (the painted surface shader reads it as AO), several submeshes, an optional transform.
+    /// Builds the board's stonework from flat-shaded quads with projected UVs for the basalt surface.
     /// </summary>
     internal sealed class MeshKit
     {
         readonly List<Vector3> verts = new();
         readonly List<Vector3> normals = new();
         readonly List<Color> colors = new();
+        readonly List<Vector2> uv = new();
         readonly List<int>[] subs;
 
         /// <summary>Brightness of the next pieces (per block tone).</summary>
@@ -29,6 +29,7 @@ namespace Horse.Gameplay.Story
         public Func<Vector3, float> Ambient;
         /// <summary>Where the next pieces go.</summary>
         public Matrix4x4 Xf = Matrix4x4.identity;
+        public Vector2 TextureOffset;
 
         public MeshKit(int submeshes)
         {
@@ -41,6 +42,10 @@ namespace Horse.Gameplay.Story
             float a = Mathf.Clamp01(Tone * ao * (Ambient != null ? Ambient(p) : 1f));
             verts.Add(p);
             normals.Add(n);
+            Vector3 axis = new(Mathf.Abs(n.x), Mathf.Abs(n.y), Mathf.Abs(n.z));
+            Vector2 projected = axis.y >= axis.x && axis.y >= axis.z ? new(p.x, p.z)
+                : axis.z >= axis.x ? new(p.x, p.y) : new(p.z, p.y);
+            uv.Add(projected + TextureOffset);
             colors.Add(new Color(a, a, a, 1f));
             return verts.Count - 1;
         }
@@ -164,9 +169,11 @@ namespace Horse.Gameplay.Story
             mesh.SetVertices(verts);
             mesh.SetNormals(normals);
             mesh.SetColors(colors);
+            mesh.SetUVs(0, uv);
             mesh.subMeshCount = subs.Length;
             for (int i = 0; i < subs.Length; i++) mesh.SetTriangles(subs[i], i, false);
             mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
             mesh.UploadMeshData(true);
             return mesh;
         }
