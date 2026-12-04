@@ -72,6 +72,10 @@ namespace Horse.Gameplay.Descent
             var kit = DescentKit.Load();
             if (kit && kit.descentShader) shader = kit.descentShader;
             material = new Material(shader) { name = "Descent (runtime)", enableInstancing = false };
+            // Hand-painted stone on the shaft walls (the fx pieces keep their own material without paint).
+            var paint = Resources.Load<Texture2D>("GambitPaint/StonePaint");
+            if (paint) Shader.SetGlobalTexture("_GambitPaintTex", paint);
+            material.SetFloat("_PaintStrength", .85f);
             chapter = start;
             from = to = DescentDepth.Get(start);
             DepthMeters = from.DepthMeters;

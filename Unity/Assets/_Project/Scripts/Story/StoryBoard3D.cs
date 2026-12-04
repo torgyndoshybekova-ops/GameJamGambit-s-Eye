@@ -19,6 +19,7 @@ namespace Horse.Gameplay.Story
         readonly ThemeData theme;
         readonly JuiceSettings juice;
         readonly GameParams rules;
+        readonly BoardTorches torches;
         GameSession session;
         MoveResult flight;
         int runSeed;
@@ -38,6 +39,30 @@ namespace Horse.Gameplay.Story
             ribbon = new RibbonView(stage.BoardRoot, theme, defaults, rules.Columns);
             enemies = new EnemyDirector(stage.BoardRoot, message => EnemyEvent?.Invoke(message));
             EnemyMotion.Impact += EnemyImpact;
+            torches = new BoardTorches(stage.BoardRoot);
+            BoardTorches.Repaint(ribbon);
+        }
+
+        /// <summary>
+        /// The Dungeon theme, retuned for the story: torch-lit stone instead of teal glass. A runtime copy, so the
+        /// Ride scene and the theme asset stay as they are.
+        /// </summary>
+        static ThemeData StoryTheme(ThemeData dungeon)
+        {
+            ThemeData warm = UnityEngine.Object.Instantiate(dungeon);
+            warm.name = "Dungeon (story, torch-lit)";
+            warm.stoneColor = new Color32(64, 72, 80, 255);
+            warm.stoneDarkColor = new Color32(14, 16, 20, 255);
+            warm.dark = new Color32(30, 34, 40, 255);
+            warm.lightTile = new Color32(52, 58, 64, 255);
+            warm.background = new Color32(7, 9, 13, 255);
+            warm.fogColor = new Color32(9, 12, 17, 255);
+            warm.flameColor = new Color32(255, 146, 46, 255);
+            warm.flameCoreColor = new Color32(255, 236, 188, 255);
+            warm.torchWarmGlow = new Color32(255, 150, 60, 255);
+            warm.torchCoolGlow = new Color32(255, 176, 92, 255);
+            warm.candleFlameColor = new Color32(255, 186, 84, 255);
+            return warm;
         }
 
         // An enemy strike connected: the camera takes the blow (the enemies already hold a 70 ms hit-stop).
@@ -56,7 +81,7 @@ namespace Horse.Gameplay.Story
             if (!stage || !dungeon) return null;
             try
             {
-                return new StoryBoard3D(stage, dungeon, dream ? dream : dungeon, rules);
+                return new StoryBoard3D(stage, StoryTheme(dungeon), dream ? dream : dungeon, rules);
             }
             catch (Exception error)
             {
@@ -173,6 +198,7 @@ namespace Horse.Gameplay.Story
             ribbon.AnimateVisuals(dt);
             enemies.Tick(dt, ribbon.BoardOrigin);
             stage.Backdrop.LookAt(ribbon.ActorWorldPosition);
+            torches.Tick(ribbon.BoardOrigin, ribbon.ActorWorldPosition);
         }
 
         void AnimateJump()
@@ -248,8 +274,10 @@ namespace Horse.Gameplay.Story
         {
             EnemyMotion.Impact -= EnemyImpact;
             Detach();
+            torches.Dispose();
             enemies.Dispose();
             ribbon.Dispose();
+            UnityEngine.Object.Destroy(theme);
         }
     }
 }

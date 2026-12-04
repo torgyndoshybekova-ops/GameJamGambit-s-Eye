@@ -12,7 +12,7 @@ namespace Horse.Gameplay.Descent
     /// </summary>
     public sealed class DescentStage : MonoBehaviour
     {
-        public const float BoardPitch = 51f, BoardFov = 38f, BoardDistance = 11f;
+        public const float BoardPitch = 47f, BoardFov = 38f, BoardDistance = 11.4f;
         static readonly int HorizonFadeId = Shader.PropertyToID("_HorseHorizonFade");
         static readonly int HorizonFogId = Shader.PropertyToID("_HorseHorizonFogColor");
 
@@ -68,8 +68,9 @@ namespace Horse.Gameplay.Descent
             key.transform.SetParent(transform, false);
             key.type = LightType.Directional;
             key.shadows = LightShadows.None;
-            key.color = new Color(.83f, .92f, .96f);
-            key.intensity = 1.1f;
+            // Cool moonlight from above: the warm side of the picture belongs to the torches (BoardTorches).
+            key.color = new Color(.66f, .76f, .92f);
+            key.intensity = .95f;
             key.transform.rotation = Quaternion.Euler(52f, -28f, 0f);
             key.enabled = false;
 
@@ -83,15 +84,30 @@ namespace Horse.Gameplay.Descent
         void BuildPost()
         {
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            // Painted dungeon grade, after the references: warm flames, cool stone shadows, dark corners.
             var bloom = profile.Add<Bloom>(true);
-            bloom.threshold.Override(.95f);
-            bloom.intensity.Override(.9f);
-            bloom.scatter.Override(.72f);
+            bloom.threshold.Override(.82f);
+            bloom.intensity.Override(1.05f);
+            bloom.scatter.Override(.74f);
+            bloom.tint.Override(new Color(1f, .86f, .7f));
             var vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(.38f);
-            vignette.smoothness.Override(.5f);
+            vignette.intensity.Override(.46f);
+            vignette.smoothness.Override(.55f);
+            vignette.color.Override(new Color(.01f, .015f, .03f));
             var tone = profile.Add<Tonemapping>(true);
-            tone.mode.Override(TonemappingMode.Neutral);
+            tone.mode.Override(TonemappingMode.ACES);
+            var grade = profile.Add<ColorAdjustments>(true);
+            grade.postExposure.Override(.55f);
+            grade.contrast.Override(12f);
+            grade.saturation.Override(-2f);
+            var split = profile.Add<SplitToning>(true);
+            split.shadows.Override(new Color(.40f, .46f, .55f));
+            split.highlights.Override(new Color(.86f, .66f, .42f));
+            split.balance.Override(-4f);
+            var grain = profile.Add<FilmGrain>(true);
+            grain.type.Override(FilmGrainLookup.Medium1);
+            grain.intensity.Override(.18f);
+            grain.response.Override(.8f);
             var volume = new GameObject("Descent post").AddComponent<Volume>();
             volume.transform.SetParent(transform, false);
             volume.isGlobal = true;
@@ -102,7 +118,8 @@ namespace Horse.Gameplay.Descent
         void BuildHud()
         {
             hud = StoryUiStyle.CreateOverlayCanvas(transform, "Depth meter", 170);
-            hudGroup = hud.gameObject.AddComponent<CanvasGroup>();
+            hudGroup = hud.GetComponent<CanvasGroup>();
+            if (!hudGroup) hudGroup = hud.gameObject.AddComponent<CanvasGroup>();
             hudGroup.blocksRaycasts = false;
             hudGroup.interactable = false;
             var plate = StoryUiStyle.CreatePanel(hud.transform, "Depth plate", new Color(.02f, .03f, .07f, .62f));
@@ -200,8 +217,12 @@ namespace Horse.Gameplay.Descent
             float tremor = fall * .05f;
             Vector3 jitter = new Vector3(Mathf.Sin(Time.unscaledTime * 61f), Mathf.Sin(Time.unscaledTime * 53f), 0f) * tremor;
             punch = Mathf.MoveTowards(punch, 0f, dt * 3f);
-            View.transform.localPosition = position + rotation * (shakeOffset + jitter);
-            View.transform.localRotation = rotation;
+            // A slow hand-held drift, so the shaft and the board never look like a frozen render.
+            float now = Time.unscaledTime, drift = BoardMode ? .035f : .22f;
+            Vector3 sway = new Vector3(Mathf.Sin(now * .21f), Mathf.Sin(now * .17f + 1.3f) * .6f, 0f) * drift;
+            Quaternion lean = Quaternion.Euler(Mathf.Sin(now * .11f + .4f) * drift * 2.2f, Mathf.Sin(now * .13f) * drift * 4f, 0f);
+            View.transform.localPosition = position + rotation * (shakeOffset + jitter + sway);
+            View.transform.localRotation = rotation * lean;
             View.fieldOfView = fov + 6f * fall - 4f * punch;
         }
 

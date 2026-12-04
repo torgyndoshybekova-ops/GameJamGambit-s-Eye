@@ -8,6 +8,8 @@ Shader "Gambit/Descent Unlit"
         _Color ("Tint", Color) = (1,1,1,1)
         _Glow ("Glow strength", Float) = 1
         _VertexWeight ("Use vertex colour (0 = solid tint)", Float) = 1
+        _PaintStrength ("Painted stone detail", Range(0, 1.5)) = 0
+        _PaintScale ("Painted detail scale", Float) = 0.35
     }
     SubShader
     {
@@ -28,7 +30,12 @@ Shader "Gambit/Descent Unlit"
                 half4 _Color;
                 half _Glow;
                 half _VertexWeight;
+                half _PaintStrength;
+                half _PaintScale;
             CBUFFER_END
+
+            TEXTURE2D(_GambitPaintTex);       // hand-painted stone, mean 0.5 (Art/Scripts/gen_gambit_paint.py)
+            SAMPLER(sampler_GambitPaintTex);
 
             half4 _DescentFogColor;   // rgb fog, a unused
             float4 _DescentFogRange;  // x near, y far, z height fog strength, w eye pulse 0..1
@@ -48,6 +55,8 @@ Shader "Gambit/Descent Unlit"
                 half4 color : COLOR;
                 float3 normalWS : TEXCOORD0;
                 float3 positionWS : TEXCOORD1;
+                float3 positionOS : TEXCOORD2;
+                float3 normalOS : TEXCOORD3;
             };
 
             Varyings Vert(Attributes input)
@@ -58,6 +67,8 @@ Shader "Gambit/Descent Unlit"
                 output.positionWS = position.positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.color = input.color;
+                output.positionOS = input.positionOS.xyz;
+                output.normalOS = input.normalOS;
                 return output;
             }
 
@@ -66,6 +77,17 @@ Shader "Gambit/Descent Unlit"
                 float3 n = normalize(input.normalWS);
                 half4 vertex = lerp(half4(1, 1, 1, 1), input.color, _VertexWeight);
                 half3 albedo = vertex.rgb * _Color.rgb;
+                // Painted stone in object space (the shaft layers move while falling), never on self-lit parts.
+                if (_PaintStrength > 0.001h)
+                {
+                    float3 p = input.positionOS * _PaintScale;
+                    half3 w = pow(abs(normalize(input.normalOS)), 4.0h);
+                    w /= max(w.x + w.y + w.z, 1e-3h);
+                    half3 paint = SAMPLE_TEXTURE2D(_GambitPaintTex, sampler_GambitPaintTex, p.zy).rgb * w.x
+                                + SAMPLE_TEXTURE2D(_GambitPaintTex, sampler_GambitPaintTex, p.xz + 0.37).rgb * w.y
+                                + SAMPLE_TEXTURE2D(_GambitPaintTex, sampler_GambitPaintTex, p.xy + 0.71).rgb * w.z;
+                    albedo *= lerp(half3(1, 1, 1), paint * 2.0h, _PaintStrength * (1.0h - saturate(vertex.a * 2.0h)));
+                }
                 // Outside the descent (Ride, expedition) the globals are unset: plain light, no fog.
                 bool descent = _DescentFogRange.y > 0.001;
                 half3 keyColor = descent ? _DescentKeyColor.rgb : half3(1, 1, 1);
