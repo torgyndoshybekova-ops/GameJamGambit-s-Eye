@@ -293,8 +293,8 @@ namespace Horse.Gameplay.Story.Editor
                 Require(director.HeroSelect.IsVisible, "Captain selection after the third screen");
                 director.HeroSelect.SelectHero(HeroClass.Bard);
                 director.HeroSelect.ConfirmSelection();
-                Require(startedCutscenes.Count == 1 && startedCutscenes[0] == GambitCutscene.Chapter.Prologue,
-                    "Expected Cutscene_Prologue after the briefing and captain");
+                // The Eye intro (GambitIntro) is the only opening: no prologue cutscene after the captain.
+                Require(startedCutscenes.Count == 0, "Expected no cutscene between the captain and chapter1");
 
                 Require(director.CurrentChapter.ChapterId == "chapter1",
                     "Expected automatic transition from prologue to chapter1, got: " + director.CurrentChapter.ChapterId);
@@ -367,7 +367,7 @@ namespace Horse.Gameplay.Story.Editor
                 // Главы IV–V: забеги и катсцена Cutscene_Heart
                 EnterBoard(4, "1-10", "chapter4.archive");
                 EnterBoard(5, "1-15", "chapter5.rings");
-                Require(startedCutscenes.Count == 2 && startedCutscenes[1] == GambitCutscene.Chapter.Heart,
+                Require(startedCutscenes.Count == 1 && startedCutscenes[0] == GambitCutscene.Chapter.Heart,
                     "Expected Cutscene_Heart in chapter five");
 
                 // Глава VI: chapter6.entry → alibi.claim.1 → PR #7 AlibiScreen → chapter6.decision.

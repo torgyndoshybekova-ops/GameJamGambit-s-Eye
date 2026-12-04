@@ -422,14 +422,14 @@ namespace Horse.Gameplay.Story
 
         private void BeginChapterOne()
         {
-            if (State.HasFlag(FlagCutscenePrologue))
+            // The Eye intro (GambitIntro) is the only opening of the game: the dice-on-the-steps prologue
+            // cutscene is no longer played, the captain goes straight into chapter I.
+            if (!State.HasFlag(FlagCutscenePrologue))
             {
-                OpenChapter("chapter1");
-                return;
+                State.SetFlag(FlagCutscenePrologue, true);
+                Save();
             }
-            State.SetFlag(FlagCutscenePrologue, true);
-            Save();
-            PlayCutsceneOrContinue(GambitCutscene.Chapter.Prologue, () => OpenChapter("chapter1"));
+            OpenChapter("chapter1");
         }
 
         private void OpenInitialChapter()
