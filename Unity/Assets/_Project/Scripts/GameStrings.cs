@@ -15,7 +15,7 @@ namespace Horse.Gameplay
         public const string BtnEndless = "Бесконечный режим";
         public const string BtnSettings = "Настройки";
         public const string BtnQuit = "Выход";
-        public const string BtnStory = "Спуск к Сердцу";
+        public const string BtnLevelMap = "Карта уровней";
         public const string BtnHeroFormat = "Герой: {0}";
         public const string MenuStarsFormat = "★ {0} / {1}";
         public const string MenuEndlessRecordFormat = "Рекорд: {0}";
@@ -61,6 +61,7 @@ namespace Horse.Gameplay
         public const string BtnRetry = "Ещё раз";
         public const string BtnMap = "Карта";
         public const string BtnMainMenu = "В меню";
+        public const string BtnFinishRun = "Завершить забег";
 
         // ---- Игровой HUD
         public const string HudEnergy = "ЭНЕРГИЯ";
