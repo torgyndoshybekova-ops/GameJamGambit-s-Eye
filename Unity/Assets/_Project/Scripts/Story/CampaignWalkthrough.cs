@@ -27,12 +27,13 @@ namespace Horse.Gameplay.Story
         const int MovesPerRun = 12;
 
         string reportPath, savePath, backupPath;
-        bool takeLast, finished;
+        bool takeLast, finished, completed;
         float started, lastProgress;
         string lastSignature = string.Empty;
         readonly List<string> breaks = new();
         readonly List<string> errors = new();
         readonly HashSet<string> chapters = new();
+        readonly Dictionary<string, int> taken = new(); // node/choice pairs and how often picked: explore like a player, don't loop
         int runs, auctions, alibis, cutscenes, nodes, moves;
         CampaignDirector director;
 
@@ -131,7 +132,7 @@ namespace Horse.Gameplay.Story
             director.OnAuctionClosed += r => { auctions++; Log("аукцион закрыт: лотов " + r.Outcomes.Count + ", монет " + r.CoinsRemaining); };
             director.OnAlibiClosed += r => { alibis++; Log("дуэль Алиби закрыта: ответов " + r.AnsweredClaims + ", ошибок " + r.Mistakes); };
             director.OnEndingResolved += e => Log("финал определён: " + e.Ending);
-            director.OnCampaignCompleted += e => { Log("КАМПАНИЯ ЗАВЕРШЕНА: " + e.Ending); StartCoroutine(AfterEnding()); };
+            director.OnCampaignCompleted += e => { completed = true; Log("КАМПАНИЯ ЗАВЕРШЕНА: " + e.Ending); StartCoroutine(AfterEnding()); };
             director.OnCampaignCancelled += () => Break("кампания отменена (кнопка «Назад» на выборе капитана)");
         }
 
@@ -139,12 +140,19 @@ namespace Horse.Gameplay.Story
         {
             yield return new WaitForSecondsRealtime(3f);
             if (!AnyScreenVisible()) Break("после финала экран пустой: нет пути в меню или к новой игре");
+            else if (director.StartScreen && director.StartScreen.IsVisible) Log("после финала — стартовый экран («Играть» начнёт заново)");
             finished = true;
         }
 
         void Drive()
         {
             if (!director || FindFirstObjectByType<GambitIntro>() || CutsceneLoaded()) return;
+
+            if (director.StartScreen && director.StartScreen.IsVisible)
+            {
+                if (!completed) { Log("стартовый экран → «Играть»"); director.StartScreen.Play(); }
+                return;
+            }
 
             if (director.HeroSelect.IsVisible)
             {
@@ -184,12 +192,19 @@ namespace Horse.Gameplay.Story
                 int line = LineIndex != null ? (int)LineIndex.GetValue(story) : 0;
                 bool moreLines = view.Lines != null && line + 1 < view.Lines.Count;
                 if (moreLines || view.Choices.Count == 0) { story.AdvanceLineOrContinue(); return; }
-                int pick = -1;
+                // The least-picked choice wins (ties: first or last by --walk-choice), so hubs rotate their doors.
+                int pick = -1, best = int.MaxValue;
                 for (int i = 0; i < view.Choices.Count; i++)
-                    if (view.Choices[i].IsEnabled && (pick < 0 || takeLast)) pick = i;
+                {
+                    if (!view.Choices[i].IsEnabled) continue;
+                    taken.TryGetValue(view.Node.Id + "/" + view.Choices[i].Choice.Id, out int times);
+                    if (times < best || (times == best && takeLast)) { pick = i; best = times; }
+                }
                 if (pick < 0) { Break("узел " + view.Node.Id + ": нет ни одного доступного выбора"); finished = true; return; }
                 nodes++;
                 Log("узел " + view.Node.Id + " → выбор «" + view.Choices[pick].Choice.Text + "»");
+                string key = view.Node.Id + "/" + view.Choices[pick].Choice.Id;
+                taken[key] = best + 1;
                 story.SelectChoice(pick);
             }
         }
@@ -216,7 +231,7 @@ namespace Horse.Gameplay.Story
             return false;
         }
 
-        bool AnyScreenVisible() => director && (director.HeroSelect.IsVisible || director.StoryScreen.IsVisible ||
+        bool AnyScreenVisible() => director && ((director.StartScreen && director.StartScreen.IsVisible) || director.HeroSelect.IsVisible || director.StoryScreen.IsVisible ||
                                                 director.DossierScreen.IsVisible || director.EndingView.IsVisible ||
                                                 director.AuctionView.IsOpen || director.AlibiView.IsOpen ||
                                                 (director.RunScreen && director.RunScreen.IsOpen));
@@ -230,6 +245,7 @@ namespace Horse.Gameplay.Story
             if (director)
             {
                 b.Append(" · глава ").Append(director.State.CurrentChapterId).Append(" узел ").Append(director.State.CurrentNodeId);
+                if (director.StartScreen && director.StartScreen.IsVisible) b.Append(" · стартовый экран");
                 if (director.HeroSelect.IsVisible) b.Append(" · выбор капитана");
                 if (director.StoryScreen.IsVisible)
                     b.Append(" · экран сюжета, реплика ").Append(LineIndex != null ? LineIndex.GetValue(director.StoryScreen) : "?");
