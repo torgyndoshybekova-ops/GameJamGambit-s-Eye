@@ -5,7 +5,7 @@ namespace Horse.Gameplay.Enemies
 {
     public sealed class BoggleEnemy : PackAEnemy
     {
-        public override EnemyStats Stats => new(EnemyType.Boggle, "Боггл", 14, 18, 1, 1);
+        public override EnemyStats Stats => new(EnemyType.Boggle, "Смазень", 14, 18, 1, 1);
         public Cell PoolCell { get; private set; }
         public bool IsGlue { get; private set; }
         public bool HasPool { get; private set; }

@@ -6,7 +6,7 @@ namespace Horse.Gameplay.Enemies
     public sealed class QuicklingEnemy : PackAEnemy
     {
         public const int SpeedFeet = 120;
-        public override EnemyStats Stats => new(EnemyType.Quickling, "Квиклин", 16, 10, 3, 2);
+        public override EnemyStats Stats => new(EnemyType.Quickling, "Скокрень", 16, 10, 3, 2);
         const float Duration = .54f;
         public bool IsEvading => IsAlive && age < Duration;
         Transform wake;

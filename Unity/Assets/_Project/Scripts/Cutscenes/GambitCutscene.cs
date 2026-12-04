@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Horse.Gameplay.Story;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Events;
@@ -23,7 +24,7 @@ namespace Horse.Gameplay.Gambit
         [SerializeField, HideInInspector] public AnimationClip[] DiceClips;
         public static readonly string[] Classes = { "Fighter", "Bard", "Wizard", "Druid", "Warlock", "Ranger", "Sorcerer" };
         public static event Action<Chapter> CutsceneFinished;
-        public float Duration => chapter == Chapter.Prologue ? 36f : 30f;
+        public float Duration => chapter == Chapter.Prologue ? CutsceneCaptionTrack.PrologueDuration : CutsceneCaptionTrack.HeartDuration;
 
         readonly Dictionary<Material, Material> diceMaterials = new();
         readonly Transform[] dice = new Transform[7];
@@ -42,12 +43,15 @@ namespace Horse.Gameplay.Gambit
         Material oath, warning;
         RectTransform captionBand, progress;
         Text captionText;
-        string caption;
+        CutsceneCaptionTrack captions;
         float elapsed;
         bool finished;
 
         void Start()
         {
+            captions = chapter == Chapter.Prologue
+                ? CutsceneCaptionTrack.Prologue(StoryCatalogLoader.LoadChapter("prologue"))
+                : CutsceneCaptionTrack.Heart(StoryCatalogLoader.LoadChapter("chapter5"));
 #if UNITY_EDITOR
             if (chapter == Chapter.Prologue && (DiceModels == null || DiceModels.Length == 0))
                 GambitDiceBindings.Resolve(this);
@@ -78,6 +82,7 @@ namespace Horse.Gameplay.Gambit
         {
             if (chapter == Chapter.Prologue) PlayGate(t);
             else PlayHeart(t);
+            string caption = captions.At(t);
             captionText.text = caption;
             captionBand.gameObject.SetActive(!string.IsNullOrEmpty(caption));
             progress.anchorMax = new Vector2(t / Duration, 0f);
@@ -261,8 +266,6 @@ namespace Horse.Gameplay.Gambit
             var ink = GambitStage.Hex("#fff0ad");
             ink.a = Ease(24, 28, t);
             inscription.color = ink;
-            caption = t < 4.8f ? "Семеро пришли по зову. Никто не помнит дороги."
-                : t < 24f ? "" : t < 34f ? "" : "Вы входите вместе.";
         }
 
         void BuildHeart()
@@ -344,13 +347,6 @@ namespace Horse.Gameplay.Gambit
                 if (lens) lens.localRotation = Quaternion.Euler(0f, 0f, 12f * Mathf.Sin(t * 1.8f));
                 eye.localRotation = Quaternion.Euler(0, 180f + Mathf.Lerp(-16f, 11f, close), 0);
             }
-            caption = t < 4.6f ? "Семь колец повторяют ваши броски."
-                : t < 9f ? "Глаз: «Я покажу, как это было»."
-                : t < 13.5f ? "Первая экспедиция. Семеро у печати."
-                : t < 17.7f ? "Капитан мог выпустить Глаз или запереть его вместе с командой."
-                : t < 22f ? "Печать закрылась. Семеро остались внутри."
-                : t < 25.4f ? "Из семерых никто не вышел."
-                : "Глаз: «Ты запер их». Капитан помнит, что остальные сами просили его об этом.";
         }
 
         void CreateInterface()
@@ -362,9 +358,9 @@ namespace Horse.Gameplay.Gambit
             GambitHud.Action(root, "Пропустить", Vector2.one, new Vector2(-28, -24), new Vector2(154, 42), Skip);
             var black = new Color(.05f, .08f, .12f, .91f);
             captionBand = GambitHud.Box(root, "Subtitles", Vector2.zero, Vector2.right, Vector2.zero,
-                Vector2.zero, new Vector2(0, 88), black);
+                Vector2.zero, new Vector2(0, 140), black);
             captionText = GambitHud.Label(captionBand, "Subtitle", "", new Vector2(.5f, .5f), Vector2.zero,
-                new Vector2(1030, 70), 23, GambitHud.Paper, TextAnchor.MiddleCenter);
+                new Vector2(1030, 120), 23, GambitHud.Paper, TextAnchor.MiddleCenter);
             progress = GambitHud.Box(root, "Playback progress", Vector2.zero, Vector2.zero, Vector2.zero,
                 Vector2.zero, new Vector2(0f, 3f), GambitHud.Brass);
         }

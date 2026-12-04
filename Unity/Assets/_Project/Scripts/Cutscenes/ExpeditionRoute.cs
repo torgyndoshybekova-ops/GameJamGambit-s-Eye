@@ -180,9 +180,9 @@ namespace Horse.Gameplay.Gambit
         {
             effectLine = effect switch
             {
-                PackBEffect.Ambush => "Дарклинг ударил из тени.",
-                PackBEffect.Dagger => "На свету кинжал Дарклинга задел вас вскользь.",
-                PackBEffect.DeathFlash => "Вспышка Дарклинга скрыла следующий прогноз.",
+                PackBEffect.Ambush => "Тенегран ударил из тени.",
+                PackBEffect.Dagger => "На свету кинжал Тенеграна задел вас вскользь.",
+                PackBEffect.DeathFlash => "Вспышка Тенеграна скрыла следующий прогноз.",
                 PackBEffect.Bite => "Каменная статуя ожила и укусила.",
                 PackBEffect.Claws => "Горгулья ударила когтями после укуса.",
                 PackBEffect.Shock => "Огонёк ударил током.",
