@@ -97,14 +97,15 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.Stretch(veil.rectTransform);
 
             Text title = StoryUiStyle.CreateText(veil.transform, "Title", "GAMBIT'S EYE", 92, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter);
-            StoryUiStyle.SetAnchors(title.rectTransform, .1f, .58f, .9f, .80f);
+            StoryUiStyle.SetAnchors(title.rectTransform, .1f, .68f, .9f, .88f);
             title.horizontalOverflow = HorizontalWrapMode.Overflow;
             var glow = title.gameObject.AddComponent<Outline>();
             glow.effectColor = NordPalette.WithAlpha(NordPalette.Fire, .35f);
             glow.effectDistance = new Vector2(2.5f, -2.5f);
 
+            // Title and motto above the Eye in the shaft, the buttons below it.
             Text motto = StoryUiStyle.CreateText(veil.transform, "Motto", "«В этот раз бросьте иначе»", 26, StoryUiStyle.IvoryText, TextAnchor.MiddleCenter);
-            StoryUiStyle.SetAnchors(motto.rectTransform, .2f, .51f, .8f, .58f);
+            StoryUiStyle.SetAnchors(motto.rectTransform, .2f, .61f, .8f, .67f);
 
             Button play = StoryUiStyle.CreateButton(veil.transform, "Play", "Играть", 26, StoryUiStyle.ButtonBg,
                 StoryUiStyle.IvoryText, StoryUiStyle.PrimaryAccent, Play, out _, out _);
