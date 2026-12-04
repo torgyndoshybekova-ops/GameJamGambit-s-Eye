@@ -156,20 +156,92 @@ namespace Horse.Gameplay.Story
             }
         }
 
+        // UI textures from Art/Scripts/gen_gambit_ui.py (Resources/GambitUi)
+        static Sprite _frameSprite, _grainSprite, _plateSprite;
+        static bool _uiSpritesTried;
+
+        static void LoadUiSprites()
+        {
+            if (_uiSpritesTried) return;
+            _uiSpritesTried = true;
+            _frameSprite = LoadSprite("GambitUi/UiFrame", 22);
+            _grainSprite = LoadSprite("GambitUi/UiGrain", 0);
+            _plateSprite = LoadSprite("GambitUi/UiPlate", 24);
+        }
+
+        static Sprite LoadSprite(string path, float border)
+        {
+            var tex = Resources.Load<Texture2D>(path);
+            return tex ? Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(border, border, border, border)) : null;
+        }
+
+        /// <summary>Bronze-rimmed frame laid over dark panels (9-sliced).</summary>
+        public static Sprite FrameSprite { get { LoadUiSprites(); return _frameSprite; } }
+        /// <summary>Tileable scratches and soot laid over dark panels.</summary>
+        public static Sprite GrainSprite { get { LoadUiSprites(); return _grainSprite; } }
+        /// <summary>Light brushed metal plate, multiplied by the colour of accent buttons, fills and badges (9-sliced).</summary>
+        public static Sprite PlateSprite { get { LoadUiSprites(); return _plateSprite; } }
+
+        // Full-screen dims, hairlines and glows stay flat colour; everything else gets a material.
+        static readonly string[] FlatLayers = { "Backdrop", "Overlay", "Shade", "Dim", "Veil", "Glow", "Accent", "Divider", "Hairline" };
+
         public static Image CreatePanel(Transform parent, string name, Color color, bool raycast = false)
         {
             var rt = CreateRect(name, parent);
             var img = rt.gameObject.AddComponent<Image>();
             img.color = color;
             img.raycastTarget = raycast;
-            // Cards, bars and buttons are stone slabs; dims, dividers and fills stay flat.
-            if ((color == CardBg || color == CardInnerBg || color == TopBarBg || color == ButtonBg) && PanelSprite)
+            ApplyMaterial(img, name, color);
+            return img;
+        }
+
+        /// <summary>
+        /// Dark cards, bars, buttons and tiles become stone slabs with grain and a bronze frame; light accent
+        /// panels (gold, ice, violet) become metal plates. Dims, hairlines, glows and white placeholders stay flat.
+        /// </summary>
+        static void ApplyMaterial(Image img, string name, Color color)
+        {
+            if (color.a < .8f || color == Color.white) return;
+            foreach (string flat in FlatLayers)
+                if (name.IndexOf(flat, StringComparison.OrdinalIgnoreCase) >= 0) return;
+
+            float luminance = color.r * .3f + color.g * .59f + color.b * .11f;
+            if (luminance > .4f)
+            {
+                if (!PlateSprite) return;
+                img.sprite = PlateSprite;
+                img.type = Image.Type.Sliced;
+                return;
+            }
+            if (PanelSprite)
             {
                 img.sprite = PanelSprite;
                 img.type = Image.Type.Sliced;
                 img.color = new Color(color.r * 1.15f, color.g * 1.15f, color.b * 1.15f, color.a);
             }
-            return img;
+            // Thin tracks only get the stone: a frame would cover them completely
+            if (name.IndexOf("Track", StringComparison.OrdinalIgnoreCase) >= 0) return;
+            // Grain once per stack: a card inside a grained card only gets its frame, or the noise piles up
+            bool grained = false;
+            for (Transform up = img.transform.parent; up && !grained; up = up.parent)
+                grained = up.Find("Grain");
+            if (!grained) Overlay(img, "Grain", GrainSprite, Image.Type.Tiled, new Color(1f, 1f, 1f, .45f));
+            Overlay(img, "Frame", FrameSprite, Image.Type.Sliced, Color.white);
+        }
+
+        static void Overlay(Image host, string name, Sprite sprite, Image.Type type, Color tint)
+        {
+            if (!sprite) return;
+            var rt = CreateRect(name, host.transform);
+            Stretch(rt);
+            rt.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            var overlay = rt.gameObject.AddComponent<Image>();
+            overlay.sprite = sprite;
+            overlay.type = type;
+            overlay.color = tint;
+            overlay.raycastTarget = false;
+            if (type == Image.Type.Sliced) overlay.pixelsPerUnitMultiplier = 1.4f; // slimmer rim on small buttons
         }
 
         public static Outline AddBorder(Graphic target, Color color, float thickness = 1.5f)
