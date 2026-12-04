@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "locale": "ru",
+  "lines": [
+    { "trigger": "run_start", "text": "Я уже видел этот спуск, {captain}. Ходите. Я запишу." },
+    { "trigger": "confidence", "text": "Уверенность {confidence}%. Я знаю, куда вы прыгнете." },
+    { "trigger": "read", "text": "Прочитан. Как и в прошлый раз." },
+    { "trigger": "read", "text": "У Сердца я читаю вас ещё легче.", "chapter": "chapter5" },
+    { "trigger": "read_streak_3", "text": "Три хода подряд — мои. Зачем вам кость, если есть я?" },
+    { "trigger": "fooled", "text": "...Трещина. Этого хода не было в досье." },
+    { "trigger": "bluff", "text": "Я был уверен! Вы солгали своей же привычке." },
+    { "trigger": "bluff_streak", "text": "Я не вижу вас. Я не вижу, куда вы прыгнете." },
+    { "trigger": "repeat_move", "text": "Тот же прыжок. Седьмой виток начинается именно так." },
+    { "trigger": "low_madness", "text": "Вы слишком спокойны, {captain}. Спокойных труднее читать — пока." },
+    { "trigger": "high_madness", "text": "Я слышу ваши мысли громче ваших шагов." },
+    { "trigger": "run_end", "text": "Досье пополнено. Встретимся ниже." },
+    { "trigger": "boss_start", "text": "Последний бросок. Я помню все ваши {memory} ходов за этот спуск." },
+    { "trigger": "lens_crack", "text": "Трещина {cracks} из 5. Осталось {left}." },
+    { "trigger": "lens_shattered", "text": "Линза разбита. Говорите, капитан. Теперь я должен слушать." },
+    { "trigger": "boss_wins", "text": "Идеальный бросок. Всё повторится, как я и предсказал." }
+  ]
+}

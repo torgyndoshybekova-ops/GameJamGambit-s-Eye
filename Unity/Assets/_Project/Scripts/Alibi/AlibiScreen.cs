@@ -38,6 +38,7 @@ namespace Horse.Gameplay.Alibi
         public event Action StateChanged;
         public event Action Finished;
         public event Action<AlibiScreenResult> Closed;
+        public event Action<AlibiAnswer> AnswerResolved;
         public AlibiDuel Duel { get; private set; }
         public bool IsOpen => canvas != null && canvas.gameObject.activeSelf;
         Canvas canvas;
@@ -85,6 +86,7 @@ namespace Horse.Gameplay.Alibi
                 AlibiAnswer.UnavailableCard => "Нужна карта, открытая всей команде.",
                 _ => "Эта карта не опровергает утверждение. Сопоставьте смысл показания с версией Глаза."
             };
+            AnswerResolved?.Invoke(answer);
             StateChanged?.Invoke();
             Refresh();
         }
@@ -113,7 +115,12 @@ namespace Horse.Gameplay.Alibi
             claim.text = "Глаз, утверждение " + (current + 1) + "/" + Duel.Claims.Count + ":\n«" + Duel.Claims[current].Text + "»";
             status.text = "Ошибок: " + Duel.Mistakes + " • Безумие команды: " + state.AverageMadness +
                 " • " + (state.HasFlag(AlibiDuel.BrokenFlag) ? "Алиби сломано" : "Противоречие ещё не доказано");
-            foreach (GameObject button in cardButtons) { button.SetActive(false); Destroy(button); }
+            foreach (GameObject button in cardButtons)
+            {
+                button.SetActive(false);
+                if (Application.isPlaying) Destroy(button);
+                else DestroyImmediate(button);
+            }
             cardButtons.Clear();
             var shared = new List<TestimonyCard>();
             foreach (TestimonyCard card in state.TestimonyCards) if (card.SharedWithParty) shared.Add(card);

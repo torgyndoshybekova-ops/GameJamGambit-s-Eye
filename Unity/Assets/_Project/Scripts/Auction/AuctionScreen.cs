@@ -52,6 +52,7 @@ namespace Horse.Gameplay.Auction
         public event Action StateChanged;
         public event Action Finished;
         public event Action<AuctionScreenResult> Closed;
+        public event Action<AuctionBidResult> BidResolved;
         public AuctionRound CurrentRound { get; private set; }
         public bool IsOpen => canvas != null && canvas.gameObject.activeSelf;
         Canvas canvas;
@@ -118,6 +119,7 @@ namespace Horse.Gameplay.Auction
                 feedback.text = result.Won ? "Лот ваш. Эффект добавлен команде." : "Глаз предсказал вашу ставку и поставил " + result.EyeBid + ". Лот забирает Глаз; монеты остаются у вас.";
                 wallet.text = "Монеты: " + state.Coins;
                 bid.interactable = submit.interactable = false;
+                BidResolved?.Invoke(result);
                 StateChanged?.Invoke();
             }
             catch (ArgumentOutOfRangeException) { feedback.text = "Ставка должна быть не ниже минимальной и не больше ваших монет."; }

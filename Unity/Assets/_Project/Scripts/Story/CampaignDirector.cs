@@ -30,7 +30,7 @@ namespace Horse.Gameplay.Story
     /// - В финале вызывает EndingResolver и показывает иллюстрированные слайды endings.slides.json + Art/Story/*.png.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class CampaignDirector : MonoBehaviour
+    public sealed partial class CampaignDirector : MonoBehaviour
     {
         public const string DefaultSaveFileName = "gambit-campaign.json";
         private const string FlagBriefingDone = "director_briefing_done";
@@ -181,6 +181,7 @@ namespace Horse.Gameplay.Story
         private void OnDestroy()
         {
             GambitCutscene.CutsceneFinished -= HandleCutsceneFinished;
+            ReleaseEye();
         }
 
         /// <summary>Инициализирует экраны, читает campaign.json и endings.slides.json, подписывается на события.</summary>
@@ -221,10 +222,10 @@ namespace Horse.Gameplay.Story
             _storyScreen.OnEndingReached += HandleEndingReached;
             _storyScreen.OnChapterCompleted += HandleChapterCompleted;
 
-            _auctionScreen.StateChanged += Save;
+            _auctionScreen.StateChanged += HandleMechanicStateChanged;
             _auctionScreen.Closed += HandleAuctionClosed;
 
-            _alibiScreen.StateChanged += Save;
+            _alibiScreen.StateChanged += HandleMechanicStateChanged;
             _alibiScreen.Closed += HandleAlibiClosed;
 
             _fallbackRunScreen.Finished += HandleBoardRunCompleted;
@@ -234,6 +235,7 @@ namespace Horse.Gameplay.Story
             _endingSlidesScreen.OnRestartRequested += ResetAndRestartCampaign;
 
             GambitCutscene.CutsceneFinished += HandleCutsceneFinished;
+            InitializeEye();
         }
 
         /// <summary>Запускает или продолжает кампанию Gambit's Eye (prologue → chapter1..chapter6 → финал).</summary>
@@ -300,6 +302,9 @@ namespace Horse.Gameplay.Story
             _endingSlidesScreen?.Hide();
             _trialPanels?.Hide();
             _fallbackRunScreen?.Hide();
+            _eye?.Detach();
+            _finalEyeRunActive = false;
+            HideEyeDefeat();
             Save();
         }
 
@@ -313,6 +318,7 @@ namespace Horse.Gameplay.Story
             _pendingResumeChapterId = string.Empty;
             _pendingResumeNodeId = string.Empty;
             SyncCapturedSnapshot();
+            _eye?.ForgetCampaign();
             if (persistToDisk && !string.IsNullOrEmpty(_savePath) && File.Exists(_savePath))
             {
                 try { File.Delete(_savePath); }
@@ -435,6 +441,7 @@ namespace Horse.Gameplay.Story
         private void HandleHeroSelectCancelled()
         {
             IsRunning = false;
+            if (OnCampaignCancelled == null && LeaveStandaloneCampaign(restart: false)) return;
             OnCampaignCancelled?.Invoke();
         }
 
@@ -468,6 +475,8 @@ namespace Horse.Gameplay.Story
 
             if (ShouldOpenAlibiScreen(view))
             {
+                // Глава VI: сначала финальный забег против Глаза, дуэль Алиби — только с разбитой линзой.
+                if (TryStartFinalEyeRun(view)) return;
                 OpenAlibiMechanic(view);
             }
         }
@@ -517,11 +526,11 @@ namespace Horse.Gameplay.Story
             if (view.Node.Id == "chapter3.testimony")
             {
                 string json = testimonyCatalog ? testimonyCatalog.text : StoryCatalogLoader.LoadRawStoryJson("testimony");
-                _trialPanels.OpenTestimony(State, json, Save, CloseTrialPanel);
+                _trialPanels.OpenTestimony(State, json, HandleMechanicStateChanged, CloseTrialPanel);
             }
             else
             {
-                _trialPanels.OpenRitual(State, Save, CloseTrialPanel);
+                _trialPanels.OpenRitual(State, HandleMechanicStateChanged, CloseTrialPanel);
             }
         }
 
@@ -724,7 +733,11 @@ namespace Horse.Gameplay.Story
 
             if (levelId == StoryRunScreen.FinalBossLevelId)
             {
-                _fallbackRunScreen.Open(State, levelId);
+                if (!TryStartFinalEyeRun(_storyScreen.CurrentView))
+                {
+                    IsAwaitingBoardRun = false;
+                    ResumeAfterMechanic();
+                }
                 return;
             }
 
@@ -741,7 +754,7 @@ namespace Horse.Gameplay.Story
 
             // 3. Автономный фолбэк (StoryRunScreen поверх штатного GameSession)
             if (_descent) _fallbackRunScreen.SetChapterName(_descent.Backdrop.Level.Title.ToUpperInvariant());
-            _fallbackRunScreen.Open(State, levelId);
+            _fallbackRunScreen.Open(State);
         }
 
         private bool TryInvokeHorseGameStartStoryRun(string levelId, Action<RunSummary> onCompleted)
@@ -796,6 +809,7 @@ namespace Horse.Gameplay.Story
         private void HandleBoardRunCompleted(RunSummary summary)
         {
             if (summary == null) return;
+            if (TryCompleteFinalEyeRun(summary)) return;
             IsAwaitingBoardRun = false;
 
             RecordRun(summary);
@@ -1025,8 +1039,11 @@ namespace Horse.Gameplay.Story
         private void HandleEndingSlidesFinished(EndingEvaluation evaluation)
         {
             IsRunning = false;
-            Save();
+            // The descent is over: the next start is a new one, not the same ending again.
+            ResetCampaign();
+            bool hosted = OnCampaignCompleted != null;
             OnCampaignCompleted?.Invoke(evaluation);
+            if (!hosted) LeaveStandaloneCampaign(restart: true);
         }
 
         private void ResetAndRestartCampaign()
@@ -1036,6 +1053,12 @@ namespace Horse.Gameplay.Story
         }
 
         // ------------------------------------------------------------------ Защита Медальона и сохранение
+
+        private void HandleMechanicStateChanged()
+        {
+            ReconcileCaptureWard();
+            Save();
+        }
 
         private void ReconcileCaptureWard()
         {
@@ -1048,7 +1071,10 @@ namespace Horse.Gameplay.Story
                     State.LiberateHero(hero.Class, 99);
                     State.SetFlag(AuctionRewards.ProtectionFlag, false);
                 }
-                _previouslyCaptured[idx] = State.IsCapturedByEye(hero.Class);
+                bool captured = State.IsCapturedByEye(hero.Class);
+                if (captured && !_previouslyCaptured[idx])
+                    _eye?.Speak(Horse.Gameplay.Story.Eye.EyeTrigger.HeroCaptured, State, State.CurrentChapterId, hero.Class);
+                _previouslyCaptured[idx] = captured;
             }
         }
 

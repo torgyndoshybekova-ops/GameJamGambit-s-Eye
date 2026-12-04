@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using Horse.Core;
 using Horse.Gameplay.Gambit;
+using Horse.Gameplay.Story.Eye;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -145,7 +145,20 @@ namespace Horse.Gameplay.Story.Editor
                 "run.lose", "madness.high", "hero.captured", "boss.crack", "boss.shatter", "auction.predicted",
                 "auction.lost_to_player", "alibi.wrong", "alibi.contradiction"
             };
-            var lines = JsonUtility.FromJson<EyeLineCatalogCheck>(StoryCatalogLoader.LoadRawStoryJson("eye_lines"));
+            string catalog = StoryCatalogLoader.LoadRawStoryJson("eye_lines");
+            var lines = JsonUtility.FromJson<EyeLineCatalogCheck>(catalog);
+            var book = EyeLineBook.FromJson(catalog);
+            Require(book.Problems.Count == 0 && book.AuthoredCount == lines.lines.Length, "EyeLineBook accepts the entire catalogue");
+            foreach (string trigger in keys) Require(book.IsAuthored(trigger), "Authored Eye line for " + trigger);
+            Require(book.IsAuthored(EyeTrigger.RunLost, "chapter3") && book.IsAuthored(EyeTrigger.BossWins, "chapter6"),
+                "Ordinary and final losses share the authored loss without mixing it into wins");
+            var win = lines.lines.Where(l => l.trigger == EyeTrigger.RunWon).Select(l => l.text).ToHashSet();
+            var lose = lines.lines.Where(l => l.trigger == EyeTrigger.RunLost).Select(l => l.text).ToHashSet();
+            Require(win.Contains(book.Next(EyeTrigger.RunWon, "chapter3")), "Won run reads the authored win pool");
+            Require(lose.Contains(book.Next(EyeTrigger.RunLost, "chapter3")), "Ordinary loss reads the authored loss pool");
+            Require(lose.Contains(book.Next(EyeTrigger.BossWins, "chapter6")), "Final loss reads the authored loss pool");
+            Require(!book.IsAuthored(EyeTrigger.BossWins, "chapter5"), "Boss loss is only authored in the final chapter");
+            Debug.Log("EyeLineBook: IsAuthored true for all " + keys.Count + " trigger keys.");
             Require(lines.formatVersion == 1 && lines.lines.Length is >= 30 and <= 40, "Eye line format and line count");
             Require(keys.SetEquals(lines.lines.Select(l => l.trigger)), "Eye line trigger contract");
             Require(lines.lines.Select(l => l.id).Distinct().Count() == lines.lines.Length, "Unique Eye line IDs");
@@ -184,7 +197,7 @@ namespace Horse.Gameplay.Story.Editor
             return next + (node.Kind == StoryNodeKind.Ending ? 0 : Math.Max(1, node.Lines.Count));
         }
 
-        static void Click(GameObject host, string canvasName, string label)
+        internal static void Click(GameObject host, string canvasName, string label)
         {
             var canvas = host.GetComponentsInChildren<Canvas>(true).Single(c => c.name == canvasName);
             var button = canvas.GetComponentsInChildren<Button>(true).Single(b => b.GetComponentInChildren<Text>().text == label);
@@ -195,16 +208,16 @@ namespace Horse.Gameplay.Story.Editor
         static void DriveBoss(GameSession session)
         {
             int fooled = 0;
-            for (int turn = 0; turn < 140 && session.IsRunning && fooled < StoryRunScreen.LensIntegrity; turn++)
+            for (int turn = 0; turn < 140 && session.IsRunning && fooled < EyeLens.MaxCracks; turn++)
             {
                 var legal = session.GetLegalMoves();
                 var prediction = session.OpenPrediction;
                 var chosen = legal.FirstOrDefault(m => m.HasMark && m.Dir != prediction);
                 if (chosen.HasMark && session.TryMove(chosen.Dir).Fooled) fooled++;
-                if (fooled < StoryRunScreen.LensIntegrity)
+                if (fooled < EyeLens.MaxCracks)
                     session.TickMicros((session.Params.JumpDurationMs + 5) * 1000L);
             }
-            Require(fooled == StoryRunScreen.LensIntegrity, "A player can defeat the boss by avoiding highlighted marks");
+            Require(fooled == EyeLens.MaxCracks, "A player can defeat the boss by avoiding highlighted marks");
         }
 
         [MenuItem("Tools/Story/Check Campaign Director")]
@@ -373,21 +386,20 @@ namespace Horse.Gameplay.Story.Editor
                 Require(director.StoryScreen.CurrentView.Node.Id == "chapter6.board", "Expected the final boss node");
                 director.StoryScreen.AdvanceLineOrContinue();
                 Require(director.IsAwaitingBoardRun, "Campaign awaits the boss");
-                var boss = host.GetComponent<StoryRunScreen>();
-                var sessionField = typeof(StoryRunScreen).GetField("session", BindingFlags.Instance | BindingFlags.NonPublic);
-                var initial = (GameSession)sessionField.GetValue(boss);
-                initial.SpendEnergy(initial.Energy);
-                Require(director.IsAwaitingBoardRun && !director.AlibiView.IsOpen, "Losing the boss keeps Alibi closed");
-                Click(host, "StoryBoard", "Повторить бой");
-                var session = (GameSession)sessionField.GetValue(boss);
+                var boss = director.BoardRunView;
+                boss.Session.SpendEnergy(boss.Session.Energy);
+                Require(!director.AlibiView.IsOpen && !director.EndingView.IsVisible, "Defeat waits for a decision");
+                Click(host, "EyeDefeat", "Повторить бой");
                 var cracks = new List<int>();
                 int shatters = 0;
-                boss.BossLensCracked += cracks.Add;
-                boss.BossLensShattered += () => shatters++;
-                DriveBoss(session);
+                director.EyeView.Beat += (beat, _) =>
+                {
+                    if (beat.Trigger == EyeTrigger.LensCrack) cracks.Add(director.EyeView.Lens.Cracks);
+                    if (beat.Trigger == EyeTrigger.LensShattered) shatters++;
+                };
+                DriveBoss(boss.Session);
                 Require(cracks.SequenceEqual(new[] { 1, 2, 3, 4 }) && shatters == 1, "Five foiled forecasts break the lens");
-                session.Quit();
-                Click(host, "StoryBoard", "К Алиби");
+                boss.EndRun(immediate: true);
 
                 Require(director.AlibiView.Duel != null, "PR #7/#8 AlibiScreen should open on alibi.claim.1");
                 int claimIdx = -1;

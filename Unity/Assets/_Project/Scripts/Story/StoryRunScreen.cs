@@ -12,103 +12,93 @@ namespace Horse.Gameplay.Story
     /// </summary>
     public sealed class StoryRunScreen : MonoBehaviour
     {
-        const int DefaultGoalRow = 65;
+        internal const int GoalRow = 65;
         public const string FinalBossLevelId = "eye-boss";
-        public const int LensIntegrity = 5;
-        public event Action<int> BossLensCracked;
-        public event Action BossLensShattered;
         public event Action<RunSummary> Finished;
+        /// <summary>Сессия создана, но ещё не запущена: EyeDirector подписывается здесь, чтобы поймать первое окно.</summary>
+        public event Action<GameSession> SessionStarted;
         Canvas canvas;
         Text status, prediction, enemyLine;
         Image background, frame;
         readonly Text[,] cells = new Text[8, 5];
         readonly Button[] moves = new Button[4];
         Button leave;
-        Text leaveCaption;
-        StoryState bossState;
-        RunSummary bossVictory;
-        int cracks;
-        bool IsBoss => bossState != null;
         GameSession session;
         StoryBoard3D board;
-        bool hints, laidOut;
+        bool hints, laidOut, finalRun, endRequested;
         string chapterName = "ГАЛЕРЕЯ ПРЕДСКАЗАНИЙ";
         float enemyLineTime;
 
         /// <summary>Optional title for the next run, e.g. the chapter it belongs to.</summary>
         public void SetChapterName(string name) { if (!string.IsNullOrEmpty(name)) chapterName = name; }
 
-        public void Open(StoryState state, string levelId = null)
+        public void Open(StoryState state) => Open(state, null);
+
+        /// <summary>
+        /// Финальный забег Главы VI: открытые прогнозы с учётом всей памяти кампании.
+        /// Забег завершается при разрушении линзы или поражении.
+        /// </summary>
+        public void OpenFinal(StoryState state, PlayerProfile eyeMemory) => Open(state, eyeMemory ?? new PlayerProfile());
+
+        void Open(StoryState state, PlayerProfile finalMemory)
         {
             Build();
             canvas.gameObject.SetActive(true);
-            bossState = levelId == FinalBossLevelId ? state : null;
-            bossVictory = null;
-            cracks = 0;
-            enemyLineTime = 0f;
-            leave.gameObject.SetActive(!IsBoss);
-            leaveCaption.text = "Вернуться с уликами";
-
-            GameParams parameters = IsBoss ? BossParameters() : GameParams.CreateDefault();
-            hints = IsBoss || AuctionRewards.ConsumeRunHint(state);
-            parameters.MimicOpenPredictions = hints;
+            finalRun = finalMemory != null;
+            endRequested = false;
+            hints = !finalRun && AuctionRewards.ConsumeRunHint(state);
+            GameParams parameters = GameParams.CreateDefault();
+            parameters.MimicOpenPredictions = hints || finalRun;
+            if (finalRun)
+            {
+                parameters.ProfileCarryOverPercent = 100;
+                parameters.IntroCalmBlocks = 0;
+                parameters.CalmBlocksMin = parameters.CalmBlocksMax = parameters.BreatherBlocks = 0;
+                parameters.MimicBlocksStart = parameters.MimicBlocksMax = 2;
+                parameters.MercyWindowForks = 0;
+                parameters.StartEnergy = 80;
+                parameters.BaseWindowMs = 1700;
+            }
             board ??= StoryBoard3D.TryCreate(parameters);
             if (board != null)
             {
+                // The dice hero rolls a little longer than the knight leapt (HorseGame uses the same 400 ms).
                 parameters.JumpDurationMs = 400;
                 board.EnemyEvent -= ShowEnemyEvent;
                 board.EnemyEvent += ShowEnemyEvent;
             }
             ApplyLayout(board != null);
             int seed = unchecked(state.Seed + state.TotalRunsRecorded);
-            session = new GameSession(seed, parameters: parameters);
+            session = finalRun ? new GameSession(seed, finalMemory, parameters) : new GameSession(seed, parameters: parameters);
             session.OnGameOver += Complete;
-            if (IsBoss) session.OnMoved += DamageLens;
-            board?.Attach(session, seed, withEnemies: !IsBoss);
+            if (leave) leave.gameObject.SetActive(!finalRun);
+            board?.Attach(session, seed, withEnemies: !finalRun);
+            SessionStarted?.Invoke(session);
             session.Start();
             board?.Started();
             Refresh();
         }
 
-        internal static GameParams BossParameters()
-        {
-            var parameters = GameParams.CreateDefault();
-            parameters.IntroCalmBlocks = 0;
-            parameters.CalmBlocksMin = parameters.CalmBlocksMax = parameters.BreatherBlocks = 0;
-            parameters.MimicBlocksStart = parameters.MimicBlocksMax = 2;
-            parameters.MimicOpenPredictions = true;
-            parameters.MercyWindowForks = 0;
-            parameters.StartEnergy = 80;
-            parameters.BaseWindowMs = 1700;
-            return parameters;
-        }
-
-        void DamageLens(MoveResult move)
-        {
-            if (!move.Fooled || cracks >= LensIntegrity) return;
-            cracks++;
-            if (cracks == LensIntegrity) BossLensShattered?.Invoke();
-            else BossLensCracked?.Invoke(cracks);
-        }
-
         void Update()
         {
             if (session == null || !canvas || !canvas.gameObject.activeSelf) return;
-            if (session.IsRunning)
+            if (session.IsRunning && endRequested)
+            {
+                // The run ends once the last jump has landed, not in the middle of its animation.
+                if (board == null || !board.IsJumping) session.Quit();
+                else session.Tick(Time.unscaledDeltaTime);
+            }
+            else if (session.IsRunning)
             {
                 ReadKeyboard();
                 // In 3D the tape waits for the first move, like the main game: time to look at the board first.
-                if ((!IsBoss && board == null) || session.InputLog.Count > 0) session.Tick(Time.unscaledDeltaTime);
+                if ((!finalRun && board == null) || session.InputLog.Count > 0) session.Tick(Time.unscaledDeltaTime);
             }
             board?.Tick(Time.unscaledDeltaTime);
             if (session == null) return;
             Refresh();
-            if (!session.IsRunning) return;
-            if (IsBoss)
-            {
-                if (cracks == LensIntegrity && (board == null || !board.IsJumping)) session.Quit();
-            }
-            else if (session.Horse.Row >= DefaultGoalRow) session.Quit();
+            // A finite story expedition; failure also continues the narrative.
+            if (!finalRun && session.IsRunning && session.Horse.Row >= GoalRow) session.Quit();
         }
 
         void ReadKeyboard()
@@ -124,44 +114,14 @@ namespace Horse.Gameplay.Story
         void Complete(RunSummary summary)
         {
             session.OnGameOver -= Complete;
-            session.OnMoved -= DamageLens;
             board?.Detach();
-            if (IsBoss)
-            {
-                if (cracks == LensIntegrity) bossVictory = summary;
-                leaveCaption.text = bossVictory != null ? "К Алиби" : "Повторить бой";
-                leave.gameObject.SetActive(true);
-                return;
-            }
             canvas.gameObject.SetActive(false);
             Finished?.Invoke(summary);
-        }
-
-        void LeaveOrRetry()
-        {
-            if (!IsBoss) { session?.Quit(); return; }
-            if (bossVictory == null) { Open(bossState, FinalBossLevelId); return; }
-            RunSummary summary = bossVictory;
-            bossVictory = null;
-            canvas.gameObject.SetActive(false);
-            Finished?.Invoke(summary);
-        }
-
-        internal void Hide()
-        {
-            if (session != null)
-            {
-                session.OnMoved -= DamageLens;
-                session.OnGameOver -= Complete;
-                board?.Detach();
-                session = null;
-            }
-            if (canvas != null) canvas.gameObject.SetActive(false);
         }
 
         void Move(JumpDir dir)
         {
-            if (session == null || !session.IsRunning || (IsBoss && cracks == LensIntegrity)) return;
+            if (session == null || !session.IsRunning || endRequested) return;
             bool legal = false;
             foreach (var move in session.GetLegalMoves()) legal |= move.Dir == dir;
             if (!legal) return;
@@ -169,6 +129,33 @@ namespace Horse.Gameplay.Story
             if (session.IsRunning) session.TryMove(dir);
             Refresh();
         }
+
+        /// <summary>
+        /// Закончить забег (например, линза Глаза разбита). По умолчанию — на следующем кадре, когда прыжок
+        /// приземлился; immediate — сразу (проверки в редакторе). Итог придёт через <see cref="Finished"/>.
+        /// </summary>
+        public void EndRun(bool immediate = false)
+        {
+            if (session == null || !session.IsRunning) return;
+            if (immediate) session.Quit();
+            else endRequested = true;
+        }
+
+        internal void Hide()
+        {
+            if (session != null)
+            {
+                session.OnGameOver -= Complete;
+                board?.Detach();
+                session = null;
+            }
+            if (canvas != null) canvas.gameObject.SetActive(false);
+        }
+
+        public bool IsFinalRun => finalRun;
+        public bool IsEndRequested => endRequested;
+        /// <summary>Текущий забег (для EyeDirector и проверок); null до первого Open.</summary>
+        public GameSession Session => session;
 
         internal bool IsOpen => session != null && session.IsRunning && canvas && canvas.gameObject.activeSelf;
 
@@ -194,23 +181,13 @@ namespace Horse.Gameplay.Story
         {
             if (session == null) return;
             // One short line; the how-to only until the first jump.
-            status.text = IsBoss
-                ? $"ГЛАЗ ГАМБИТА  ·  Линза {LensIntegrity - cracks}/{LensIntegrity}  ·  Энергия {session.Energy}"
-                : ShortChapter() + "  ·  " + session.Horse.Row + "/" + DefaultGoalRow + "  ·  энергия " + session.Energy +
-                    (session.InputLog.Count == 0 ? "\nБуквой Г — на золотые метки" : "");
+            status.text = ShortChapter() + "  ·  " + (finalRun ? "ряд " + session.Horse.Row : session.Horse.Row + "/" + GoalRow) + "  ·  энергия " + session.Energy +
+                (session.InputLog.Count == 0 ? "\nБуквой Г — на золотые метки" : "");
             prediction.text = session.OpenPrediction.HasValue
                 ? "Алгоритм ждёт " + Direction(session.OpenPrediction.Value) + " — сломайте прогноз"
                 : "Алгоритм · " + session.MimicConfidencePercent + "%";
             enemyLineTime = Mathf.Max(0f, enemyLineTime - Time.unscaledDeltaTime);
-            if (IsBoss && !session.IsRunning)
-            {
-                prediction.text = bossVictory != null ? "Линза разбита. Настало время Алиби." : "Линза выдержала. Начните бой снова.";
-                enemyLine.text = "";
-            }
-            else if (IsBoss)
-                enemyLine.text = "Выберите другую метку, чтобы повредить линзу.";
-            else if (enemyLineTime <= 0f)
-                enemyLine.text = board != null ? board.EnemyStatus : "";
+            if (enemyLineTime <= 0f) enemyLine.text = board != null ? board.EnemyStatus : "";
             enemyLine.color = enemyLineTime > 0f ? StoryUiStyle.DangerAccent : StoryUiStyle.AmberAccent;
             if (board == null)
             {
@@ -227,7 +204,7 @@ namespace Horse.Gameplay.Story
             {
                 bool legal = false;
                 foreach (var move in legalMoves) if ((int)move.Dir == i) legal = true;
-                moves[i].interactable = legal && (board == null || !board.IsJumping) && (!IsBoss || cracks < LensIntegrity);
+                moves[i].interactable = legal && (board == null || !board.IsJumping);
             }
         }
 
@@ -272,8 +249,7 @@ namespace Horse.Gameplay.Story
                 JumpDir direction = (JumpDir)i;
                 moves[i] = MechanicsUi.Button(frameRect, Direction(direction), .04f + i * .235f, .08f, .215f, .10f, () => Move(direction));
             }
-            leave = MechanicsUi.Button(frameRect, "Вернуться с уликами", .76f, .65f, .21f, .09f, LeaveOrRetry);
-            leaveCaption = leave.GetComponentInChildren<Text>();
+            leave = MechanicsUi.Button(frameRect, "Вернуться с уликами", .76f, .65f, .21f, .09f, () => session?.Quit());
         }
 
         /// <summary>3D: clear the dim and the card so the board shows; buttons go to the bottom corners.</summary>
