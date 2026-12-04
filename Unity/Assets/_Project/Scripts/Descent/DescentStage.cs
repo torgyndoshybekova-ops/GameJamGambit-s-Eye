@@ -36,7 +36,9 @@ namespace Horse.Gameplay.Descent
         Vector3 poseFromPosition;
         Quaternion poseFromRotation;
         float poseFromFov;
-        Vector3 boardFocus = new(0f, 0f, 2.1f);
+        // The run keeps the hero on one spot and scrolls the board: at z 1.1 the hero stands above the move buttons.
+        static readonly Vector3 DefaultBoardFocus = new(0f, 0f, 1.1f);
+        Vector3 boardFocus = DefaultBoardFocus;
         float boardDistance = BoardDistance, boardPitch = BoardPitch, boardFov = BoardFov;
 
         public static DescentStage Ensure(Transform host, DescentChapter chapter)
@@ -120,7 +122,8 @@ namespace Horse.Gameplay.Descent
 
         void BuildHud()
         {
-            hud = StoryUiStyle.CreateOverlayCanvas(transform, "Depth meter", 170);
+            // Under the story cards (105+): the meter shows over the shaft and the board, never over a panel or its buttons.
+            hud = StoryUiStyle.CreateOverlayCanvas(transform, "Depth meter", 100);
             hudGroup = hud.GetComponent<CanvasGroup>();
             if (!hudGroup) hudGroup = hud.gameObject.AddComponent<CanvasGroup>();
             hudGroup.blocksRaycasts = false;
@@ -175,7 +178,7 @@ namespace Horse.Gameplay.Descent
             boardFov = fov;
         }
 
-        public void ResetBoardFraming() => SetBoardFraming(new Vector3(0f, 0f, 2.1f), BoardDistance, BoardPitch, BoardFov);
+        public void ResetBoardFraming() => SetBoardFraming(DefaultBoardFocus, BoardDistance, BoardPitch, BoardFov);
 
         /// <summary>Shake in metres, decays over the given time. Used for hits, the Eye and the fall.</summary>
         public void Shake(float amplitude, float seconds)
