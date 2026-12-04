@@ -30,7 +30,7 @@ namespace Horse.Gameplay.Story
     /// - В финале вызывает EndingResolver и показывает иллюстрированные слайды endings.slides.json + Art/Story/*.png.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class CampaignDirector : MonoBehaviour
+    public sealed partial class CampaignDirector : MonoBehaviour
     {
         public const string DefaultSaveFileName = "gambit-campaign.json";
         private const string FlagCutscenePrologue = "director_cutscene_prologue_done";
@@ -179,6 +179,7 @@ namespace Horse.Gameplay.Story
         private void OnDestroy()
         {
             GambitCutscene.CutsceneFinished -= HandleCutsceneFinished;
+            ReleaseEye();
         }
 
         /// <summary>Инициализирует экраны, читает campaign.json и endings.slides.json, подписывается на события.</summary>
@@ -231,6 +232,7 @@ namespace Horse.Gameplay.Story
             _endingSlidesScreen.OnRestartRequested += ResetAndRestartCampaign;
 
             GambitCutscene.CutsceneFinished += HandleCutsceneFinished;
+            InitializeEye();
         }
 
         /// <summary>Запускает или продолжает кампанию Gambit's Eye (prologue → chapter1..chapter6 → финал).</summary>
@@ -308,6 +310,7 @@ namespace Horse.Gameplay.Story
             _pendingResumeChapterId = string.Empty;
             _pendingResumeNodeId = string.Empty;
             SyncCapturedSnapshot();
+            _eye?.ForgetCampaign();
             if (persistToDisk && !string.IsNullOrEmpty(_savePath) && File.Exists(_savePath))
             {
                 try { File.Delete(_savePath); }
@@ -406,6 +409,7 @@ namespace Horse.Gameplay.Story
         private void HandleHeroSelectCancelled()
         {
             IsRunning = false;
+            if (OnCampaignCancelled == null && LeaveStandaloneCampaign(restart: false)) return;
             OnCampaignCancelled?.Invoke();
         }
 
@@ -433,6 +437,8 @@ namespace Horse.Gameplay.Story
 
             if (ShouldOpenAlibiScreen(view))
             {
+                // Глава VI: сначала финальный забег против Глаза, дуэль Алиби — только с разбитой линзой.
+                if (TryStartFinalEyeRun(view)) return;
                 OpenAlibiMechanic(view);
             }
         }
@@ -720,6 +726,7 @@ namespace Horse.Gameplay.Story
         private void HandleBoardRunCompleted(RunSummary summary)
         {
             if (summary == null) return;
+            if (TryCompleteFinalEyeRun(summary)) return;
             IsAwaitingBoardRun = false;
 
             RecordRun(summary);
@@ -949,8 +956,11 @@ namespace Horse.Gameplay.Story
         private void HandleEndingSlidesFinished(EndingEvaluation evaluation)
         {
             IsRunning = false;
-            Save();
+            // The descent is over: the next start is a new one, not the same ending again.
+            ResetCampaign();
+            bool hosted = OnCampaignCompleted != null;
             OnCampaignCompleted?.Invoke(evaluation);
+            if (!hosted) LeaveStandaloneCampaign(restart: true);
         }
 
         private void ResetAndRestartCampaign()

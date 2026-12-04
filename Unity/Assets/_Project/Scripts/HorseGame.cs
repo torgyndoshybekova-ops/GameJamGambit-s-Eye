@@ -73,6 +73,8 @@ namespace Horse.Gameplay
         RunSummary pendingStorySummary;
 
         public event Action<RunSummary> StoryRunFinished;
+        /// <summary>A story run's session exists but has not started yet: the Eye listens to it from the first window.</summary>
+        public event Action<GameSession> StorySessionStarted;
         SkyBackdropView skyBackdrop;
         RideHud hud;
         Camera view;
@@ -943,6 +945,7 @@ namespace Horse.Gameplay
             session.OnWindowStarted += ShowMoves;
             session.OnMoved += BeginJump;
             session.OnGameOver += GameOver;
+            if (storyRunHero.HasValue) StorySessionStarted?.Invoke(session);
             session.Start();
             scroll = Mathf.Max(session.Horse.Row, session.TapePosition + rules.StartLead);
             ribbon.Pose(session.Horse.Col, session.Horse.Row, 0, 0, scroll);

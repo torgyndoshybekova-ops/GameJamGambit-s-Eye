@@ -46,12 +46,31 @@ namespace Horse.Core.Tests
             Test("Story: Свидетель и Алиби — карты показаний и поиск противоречий", StoryWitnessAndAlibi);
             Test("Story: Аукцион — ставки монетами, жертва воспоминания и лоты", StoryAuctionMechanics);
             Test("Story: EndingResolver — все 4 финала по формуле", StoryEndingResolverFormula);
+            Test("Story: проигрыш финальному Глазу навязывает «Идеальный бросок»", StoryEyeBossLostForcesPerfectRoll);
             Test("Story: StoryState JSON туда-обратно через MiniJson (детерминизм)", StoryStateMiniJsonRoundTrip);
             Test("Story: StoryChapter + StoryRunner — парсинг, валидация, эффекты и прохождение example_chapter.json", StoryChapterAndRunnerFlow);
             Test("Story: условия выборов (hide/disable), фолбэк веток D20 и пассивки Друида/Колдуна в раннере", StoryConditionsPassivesAndFallbacks);
         }
 
         // ================================================================== тесты сюжета
+
+        private static void StoryEyeBossLostForcesPerfectRoll()
+        {
+            var st = new StoryState(9) { TeamUnity = 90 };
+            for (int i = 0; i < 4; i++)
+            {
+                st.AddTestimony(new TestimonyCard { Id = "eye_card_" + i, Hero = (HeroClass)i, Title = "Карта " + i });
+                st.ShareTestimony("eye_card_" + i);
+            }
+            st.SetFlag(StoryState.AlibiContradictionFlag, true);
+            Check(EndingResolver.CanUnlockWitness(st), "до проигрыша «Свидетель» открыт");
+            Check(EndingResolver.Resolve(st, EndingChoice.WitnessPact).Ending == StoryEnding.Witness, "до проигрыша финал «Свидетель»");
+
+            st.SetFlag(EndingResolver.EyeBossLostFlag, true);
+            Check(EndingResolver.IsPerfectRollForced(st), "проигрыш Глазу навязывает финал");
+            Check(EndingResolver.Resolve(st, EndingChoice.WitnessPact).Ending == StoryEnding.PerfectRoll, "после проигрыша «Идеальный бросок»");
+            Check(EndingResolver.Resolve(st, EndingChoice.ShatterHeart).Ending == StoryEnding.PerfectRoll, "и при любом выборе");
+        }
 
         private static void StoryHeroesAndMadness()
         {

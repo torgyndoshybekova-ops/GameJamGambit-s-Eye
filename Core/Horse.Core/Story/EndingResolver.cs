@@ -69,6 +69,12 @@ namespace Horse.Core
         public const int MinAverageMadnessForPerfectRoll = 60;
         public const int MinCapturedHeroesForPerfectRoll = 2;
 
+        /// <summary>
+        /// Флаг StoryState: игрок проиграл финальный забег против Глаза в Главе VI (линза не разбита).
+        /// Глаз побеждает, и финал всегда «Идеальный бросок», что бы ни было собрано раньше.
+        /// </summary>
+        public const string EyeBossLostFlag = "eye_boss.lost";
+
         /// <summary>Открыт ли финал «Свидетель»: ≥4 открытых карт показаний И найдено противоречие в Алиби.</summary>
         public static bool CanUnlockWitness(StoryState state)
         {
@@ -83,6 +89,7 @@ namespace Horse.Core
         public static bool IsPerfectRollForced(StoryState state)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
+            if (state.HasFlag(EyeBossLostFlag)) return true;
             if (CanUnlockWitness(state)) return false;
 
             bool disunited = state.TeamUnity <= MaxUnityForPerfectRoll;
