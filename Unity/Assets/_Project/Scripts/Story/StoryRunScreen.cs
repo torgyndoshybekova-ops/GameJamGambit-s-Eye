@@ -14,6 +14,8 @@ namespace Horse.Gameplay.Story
     {
         const int GoalRow = 65;
         public event Action<RunSummary> Finished;
+        /// <summary>Сессия создана, но ещё не запущена: EyeDirector подписывается здесь, чтобы поймать первое окно.</summary>
+        public event Action<GameSession> SessionStarted;
         Canvas canvas;
         Text status, prediction, enemyLine;
         Image background, frame;
@@ -22,20 +24,31 @@ namespace Horse.Gameplay.Story
         Button leave;
         GameSession session;
         StoryBoard3D board;
-        bool hints, laidOut;
+        bool hints, laidOut, finalRun, endRequested;
         string chapterName = "ГАЛЕРЕЯ ПРЕДСКАЗАНИЙ";
         float enemyLineTime;
 
         /// <summary>Optional title for the next run, e.g. the chapter it belongs to.</summary>
         public void SetChapterName(string name) { if (!string.IsNullOrEmpty(name)) chapterName = name; }
 
-        public void Open(StoryState state)
+        public void Open(StoryState state) => Open(state, null);
+
+        /// <summary>
+        /// Финальный забег Главы VI: Глаз стартует с памятью кампании (перенос 100%), прогнозы не открываются,
+        /// у забега нет финишной строки (он кончается разбитой линзой или энергией), выйти с уликами нельзя.
+        /// </summary>
+        public void OpenFinal(StoryState state, PlayerProfile eyeMemory) => Open(state, eyeMemory ?? new PlayerProfile());
+
+        void Open(StoryState state, PlayerProfile finalMemory)
         {
             Build();
             canvas.gameObject.SetActive(true);
-            hints = AuctionRewards.ConsumeRunHint(state);
+            finalRun = finalMemory != null;
+            endRequested = false;
+            hints = !finalRun && AuctionRewards.ConsumeRunHint(state);
             GameParams parameters = GameParams.CreateDefault();
             parameters.MimicOpenPredictions = hints;
+            if (finalRun) parameters.ProfileCarryOverPercent = 100;
             board ??= StoryBoard3D.TryCreate(parameters);
             if (board != null)
             {
@@ -46,9 +59,11 @@ namespace Horse.Gameplay.Story
             }
             ApplyLayout(board != null);
             int seed = unchecked(state.Seed + state.TotalRunsRecorded);
-            session = new GameSession(seed, parameters: parameters);
+            session = finalRun ? new GameSession(seed, finalMemory, parameters) : new GameSession(seed, parameters: parameters);
             session.OnGameOver += Complete;
+            if (leave) leave.gameObject.SetActive(!finalRun);
             board?.Attach(session, seed, withEnemies: true);
+            SessionStarted?.Invoke(session);
             session.Start();
             board?.Started();
             Refresh();
@@ -57,7 +72,12 @@ namespace Horse.Gameplay.Story
         void Update()
         {
             if (session == null || !canvas || !canvas.gameObject.activeSelf) return;
-            if (session.IsRunning)
+            if (session.IsRunning && endRequested)
+            {
+                // The run ends once the last jump has landed, not in the middle of its animation.
+                if (board == null || !board.IsJumping) session.Quit();
+            }
+            else if (session.IsRunning)
             {
                 ReadKeyboard();
                 // In 3D the tape waits for the first move, like the main game: time to look at the board first.
@@ -67,7 +87,7 @@ namespace Horse.Gameplay.Story
             if (session == null) return;
             Refresh();
             // A finite story expedition; failure also continues the narrative.
-            if (session.IsRunning && session.Horse.Row >= GoalRow) session.Quit();
+            if (!finalRun && session.IsRunning && session.Horse.Row >= GoalRow) session.Quit();
         }
 
         void ReadKeyboard()
@@ -99,6 +119,22 @@ namespace Horse.Gameplay.Story
             Refresh();
         }
 
+        /// <summary>
+        /// Закончить забег (например, линза Глаза разбита). По умолчанию — на следующем кадре, когда прыжок
+        /// приземлился; immediate — сразу (проверки в редакторе). Итог придёт через <see cref="Finished"/>.
+        /// </summary>
+        public void EndRun(bool immediate = false)
+        {
+            if (session == null || !session.IsRunning) return;
+            if (immediate) session.Quit();
+            else endRequested = true;
+        }
+
+        public bool IsFinalRun => finalRun;
+        public bool IsEndRequested => endRequested;
+        /// <summary>Текущий забег (для EyeDirector и проверок); null до первого Open.</summary>
+        public GameSession Session => session;
+
         internal bool IsOpen => session != null && session.IsRunning && canvas && canvas.gameObject.activeSelf;
 
         /// <summary>Capture tooling: play the pick-th legal move (wraps), as if a key was pressed.</summary>
@@ -123,7 +159,7 @@ namespace Horse.Gameplay.Story
         {
             if (session == null) return;
             // One short line; the how-to only until the first jump.
-            status.text = ShortChapter() + "  ·  " + session.Horse.Row + "/" + GoalRow + "  ·  энергия " + session.Energy +
+            status.text = ShortChapter() + "  ·  " + (finalRun ? "ряд " + session.Horse.Row : session.Horse.Row + "/" + GoalRow) + "  ·  энергия " + session.Energy +
                 (session.InputLog.Count == 0 ? "\nБуквой Г — на золотые метки" : "");
             prediction.text = session.OpenPrediction.HasValue
                 ? "Алгоритм ждёт " + Direction(session.OpenPrediction.Value) + " — сломайте прогноз"
