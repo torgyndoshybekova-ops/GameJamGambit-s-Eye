@@ -64,6 +64,9 @@ namespace Horse.Gameplay.Story
             Directory.CreateDirectory(outDir);
             Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
             Application.runInBackground = true;
+            // A take is scripted: stray keys or clicks on the window (skip intro, WASD) must not change it.
+            foreach (UnityEngine.InputSystem.InputDevice device in UnityEngine.InputSystem.InputSystem.devices.ToArray())
+                UnityEngine.InputSystem.InputSystem.DisableDevice(device);
             if (video)
             {
                 Time.captureFramerate = Fps;
@@ -153,7 +156,12 @@ namespace Horse.Gameplay.Story
             ThemeData dungeon = Resources.Load<ThemeData>("Dungeon");
             ThemeData dream = Resources.Load<ThemeData>("Dream");
             const int columns = 7, enemyRow = 2;
-            var ribbon = new RibbonView(stage.BoardRoot, dungeon, dream ? dream : dungeon, columns);
+            // The same look as the story board: northern theme, painted stone, torch light, modelled walls.
+            ThemeData nord = StoryBoard3D.StoryTheme(dungeon);
+            var ribbon = new RibbonView(stage.BoardRoot, nord, dream ? dream : dungeon, columns);
+            var torches = new BoardTorches(stage.BoardRoot);
+            BoardTorches.Repaint(ribbon);
+            var walls = new StoryWalls(stage.BoardRoot, ribbon, columns);
             ribbon.SetVisible(true);
             ribbon.ResetRows(7);
             for (int row = -2; row < 16; row++) ribbon.SpawnRow(new RowData(row, 0, WavePhase.Calm, 0, 0, columns));
@@ -195,6 +203,7 @@ namespace Horse.Gameplay.Story
             ticker = dt =>
             {
                 ribbon.AnimateVisuals(dt);
+                torches.Tick(ribbon.BoardOrigin, board.position + new Vector3(3f, 0f, 1.5f));
                 foreach (IEnemyUnit unit in units) unit.TickVisuals(dt);
             };
             EnemyMotion Body(int c) => ((Component)units[c]).GetComponent<EnemyMotion>();
@@ -266,7 +275,10 @@ namespace Horse.Gameplay.Story
             if (trailer)
             {
                 Destroy(board.gameObject);
+                torches.Dispose();
                 ribbon.Dispose();
+                walls.Dispose();
+                Destroy(nord);
                 stage.SetBoardMode(false, instant: true);
                 foreach (Canvas canvas in hidden) if (canvas) canvas.enabled = true;
             }
@@ -371,7 +383,7 @@ namespace Horse.Gameplay.Story
         void BuildCaptions()
         {
             captions = new Captions { canvas = StoryUiStyle.CreateOverlayCanvas(transform, "Trailer captions", 400) };
-            Image band = StoryUiStyle.CreatePanel(captions.canvas.transform, "Band", new Color(.02f, .03f, .07f, .78f));
+            Image band = StoryUiStyle.CreatePanel(captions.canvas.transform, "Band", NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, .2f), .8f));
             StoryUiStyle.SetAnchors(band.rectTransform, 0f, .07f, 1f, .25f);
             captions.band = band.gameObject.AddComponent<CanvasGroup>();
             captions.word = StoryUiStyle.CreateText(band.transform, "Word", "", 52, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter);

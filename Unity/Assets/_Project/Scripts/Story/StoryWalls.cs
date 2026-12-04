@@ -16,12 +16,8 @@ namespace Horse.Gameplay.Story
     /// </summary>
     internal sealed class StoryWalls : IDisposable
     {
-        // |x| from the board centre (row space); the board's edge tiles end at 2.5.
-        const float BandInner = 2.52f;
-        const float WallFace = 3.12f;
-        const float CryptFace = 4.05f;
-        const float HallColumns = 3.9f;
-        const float CryptProps = 3.6f;
+        // |x| from the board centre (row space), set from the board width: the edge tiles end at columns / 2.
+        readonly float BandInner, WallFace, CryptFace, HallColumns, CryptProps;
         const int Variants = 8;
 
         // Submeshes.
@@ -34,8 +30,14 @@ namespace Horse.Gameplay.Story
         readonly Dictionary<string, Mesh> meshes = new();
         Material[] materials;
 
-        public StoryWalls(Transform boardRoot, RibbonView ribbon)
+        public StoryWalls(Transform boardRoot, RibbonView ribbon, int columns)
         {
+            float half = columns * .5f;
+            BandInner = half + .02f;
+            WallFace = half + .62f;
+            CryptFace = half + 1.55f;
+            HallColumns = half + 1.4f;
+            CryptProps = half + 1.1f;
             Material source = FindRibbonMaterial(ribbon, "M_Stone_Wall");
             Transform belt = FindDeep(boardRoot, "Ribbon");
             if (!source || !belt)

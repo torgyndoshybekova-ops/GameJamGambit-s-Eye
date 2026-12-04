@@ -42,7 +42,7 @@ namespace Horse.Gameplay.Story
             EnemyMotion.Impact += EnemyImpact;
             torches = new BoardTorches(stage.BoardRoot);
             BoardTorches.Repaint(ribbon);
-            walls = new StoryWalls(stage.BoardRoot, ribbon);
+            walls = new StoryWalls(stage.BoardRoot, ribbon, rules.Columns);
         }
 
         /// <summary>
@@ -50,7 +50,7 @@ namespace Horse.Gameplay.Story
         /// highlights, pale straw gold for the marks and one ember fire. A runtime copy, so the Ride scene and the
         /// theme asset stay as they are.
         /// </summary>
-        static ThemeData StoryTheme(ThemeData dungeon)
+        internal static ThemeData StoryTheme(ThemeData dungeon)
         {
             ThemeData nord = UnityEngine.Object.Instantiate(dungeon);
             nord.name = "Dungeon (story, northern palette)";
