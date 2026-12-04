@@ -15,18 +15,20 @@ namespace Horse.Gameplay.Story
 {
     /// <summary>
     /// Automated play-through of the whole campaign, for the build and for the Editor:
-    /// Intro → hero select → prologue → chapters I–VI (runs, Auction, Witness, Alibi) → cutscenes → ending slides.
+    /// start screen → hero select → prologue → chapters I–VI (runs, Auction, Witness, Alibi) → cutscenes → ending → start screen.
     /// Start with <c>--gambit-walkthrough=&lt;report.txt&gt;</c> (optionally <c>--walk-choice=last</c> to take the last
-    /// open choice instead of the first). It presses what a player would press on each screen, writes every transition
+    /// open choice instead of the first, and <c>--walk-shots=DIR</c> to save one frame (TGA) of each milestone screen). It presses what a player would press on each screen, writes every transition
     /// to the report, and records a break (ОБРЫВ) when nothing on screen moves for <see cref="StallSeconds"/>.
     /// The player's own save is moved aside for the run and put back afterwards.
     /// </summary>
     public sealed class CampaignWalkthrough : MonoBehaviour
     {
-        const float StallSeconds = 40f, TotalSeconds = 1800f, Step = .2f;
+        const float StallSeconds = 40f, TotalSeconds = 1800f, Step = .2f, ShotHoldSeconds = 1.5f;
         const int MovesPerRun = 12;
 
-        string reportPath, savePath, backupPath;
+        string reportPath, savePath, backupPath, shotsDir, pendingShot;
+        float pendingSince;
+        readonly HashSet<string> shots = new();
         bool takeLast, finished, completed;
         float started, lastProgress;
         string lastSignature = string.Empty;
@@ -50,6 +52,7 @@ namespace Horse.Gameplay.Story
             var walk = go.AddComponent<CampaignWalkthrough>();
             walk.reportPath = report;
             walk.takeLast = Arg("--walk-choice=") == "last";
+            walk.shotsDir = Arg("--walk-shots=");
             walk.MoveSaveAside();
             walk.Begin(); // after the fields: Awake already ran inside AddComponent
         }
@@ -150,34 +153,40 @@ namespace Horse.Gameplay.Story
 
             if (director.StartScreen && director.StartScreen.IsVisible)
             {
+                if (Snap(completed ? "09_start_after_ending" : "01_start")) return;
                 if (!completed) { Log("стартовый экран → «Играть»"); director.StartScreen.Play(); }
                 return;
             }
 
             if (director.HeroSelect.IsVisible)
             {
+                if (Snap("02_captain")) return;
                 director.HeroSelect.SelectHero(HeroClass.Wizard);
                 director.HeroSelect.ConfirmSelection();
                 Log("выбран капитан: Волшебник");
                 return;
             }
+            if (director.EndingView.IsVisible && Snap("08_ending")) return;
             if (director.EndingView.IsVisible) { director.EndingView.NextOrFinish(); return; }
             if (director.DossierScreen.IsVisible) { Log("досье Алгоритма → дальше"); director.DossierScreen.Continue(); return; }
 
             AuctionScreen auction = director.AuctionView;
             if (auction.IsOpen)
             {
+                if (Snap("06_auction")) return;
                 if (auction.CurrentRound != null && !auction.CurrentRound.IsResolved) auction.SubmitBid();
                 else auction.NextLot();
                 return;
             }
 
             AlibiScreen alibi = director.AlibiView;
+            if (alibi.IsOpen && Snap("07_alibi")) return;
             if (alibi.IsOpen) { AnswerAlibi(alibi); return; }
 
             StoryRunScreen run = director.RunScreen;
             if (run && run.IsOpen)
             {
+                if (moves == 5 && Snap("05_board_run")) return;
                 if (moves++ < MovesPerRun) run.CaptureMove(moves * 7 + moves / 3);
                 else run.CaptureQuit();
                 return;
@@ -186,6 +195,9 @@ namespace Horse.Gameplay.Story
             StoryNodeScreen story = director.StoryScreen;
             if (story.IsVisible)
             {
+                string chapter = director.State.CurrentChapterId;
+                if (chapter == "prologue" && Snap("03_prologue")) return;
+                if (chapter == "chapter1" && Snap("04_chapter1")) return;
                 if (story.IsRollOverlayOpen) { story.SkipRollAndContinue(); return; }
                 var view = CurrentView?.GetValue(story) as StoryNodeView;
                 if (view == null) return;
@@ -207,6 +219,39 @@ namespace Horse.Gameplay.Story
                 taken[key] = best + 1;
                 story.SelectChoice(pick);
             }
+        }
+
+        /// <summary>With --walk-shots=DIR: hold on a screen for a moment, save one frame of it, then go on.</summary>
+        bool Snap(string name)
+        {
+            if (string.IsNullOrEmpty(shotsDir) || shots.Contains(name)) return false;
+            float now = Time.realtimeSinceStartup;
+            if (pendingShot != name) { pendingShot = name; pendingSince = now; return true; }
+            if (now - pendingSince < ShotHoldSeconds) return true;
+            shots.Add(name);
+            StartCoroutine(SaveFrame(name));
+            return true;
+        }
+
+        // The project ships without the ScreenCapture and ImageConversion modules: read the back buffer
+        // at the end of the frame and write an uncompressed 32-bit TGA, as GambitCapture does.
+        IEnumerator SaveFrame(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            int w = Screen.width, h = Screen.height;
+            var readback = new Texture2D(w, h, TextureFormat.RGB24, false);
+            readback.ReadPixels(new Rect(0, 0, w, h), 0, 0, false);
+            Color32[] pixels = readback.GetPixels32();
+            Destroy(readback);
+            var tga = new byte[18 + pixels.Length * 4];
+            tga[2] = 2; // uncompressed true colour, rows bottom-up
+            tga[12] = (byte)w; tga[13] = (byte)(w >> 8); tga[14] = (byte)h; tga[15] = (byte)(h >> 8);
+            tga[16] = 32; tga[17] = 8;
+            int o = 18;
+            foreach (Color32 c in pixels) { tga[o++] = c.b; tga[o++] = c.g; tga[o++] = c.r; tga[o++] = 255; }
+            Directory.CreateDirectory(shotsDir);
+            File.WriteAllBytes(Path.Combine(shotsDir, name + ".tga"), tga);
+            Log("кадр " + name + ".tga");
         }
 
         int alibiActions;
