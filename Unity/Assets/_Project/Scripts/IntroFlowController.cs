@@ -8,16 +8,16 @@ using UnityEngine.UI;
 namespace Horse.Gameplay
 {
     /// <summary>
-    /// Coordinates the startup sequence Intro.unity -> StoryCampaign.unity (the story campaign, hero select first):
+    /// Coordinates the startup sequence Intro.unity -> Ride.unity (Main Menu):
     /// - Always plays Intro on the very first launch (HorseIntroSeen == 0).
     /// - On subsequent launches, obeys the Settings toggle "Показывать интро" (HorseShowIntro, default ON).
-    /// - Subscribes to IntroDirector.IntroFinished, preloads StoryCampaign.unity asynchronously in the background,
-    ///   and performs a seamless black crossfade straight into the campaign without any loading screen.
+    /// - Subscribes to IntroDirector.IntroFinished, preloads Ride.unity asynchronously in the background,
+    ///   and performs a seamless black crossfade straight into the live Main Menu without any loading screen.
     /// </summary>
     public sealed class IntroFlowController : MonoBehaviour
     {
         const string IntroSceneName = "Intro";
-        const string NextSceneName = "StoryCampaign"; // «Играть» goes straight into the story campaign
+        const string RideSceneName = "Ride";
         const string PrefShowIntro = "HorseShowIntro";
         const string PrefIntroSeen = "HorseIntroSeen";
         const float PreloadDelaySeconds = 1.0f;
@@ -95,8 +95,8 @@ namespace Horse.Gameplay
             BuildCurtain();
             transitionStarted = true;
             SetCurtainAlpha(1f, blockInput: true);
-            // Load StoryCampaign.unity synchronously before Intro.unity even runs Awake(), avoiding wasted Intro allocations.
-            SceneManager.LoadScene(NextSceneName, LoadSceneMode.Single);
+            // Load Ride.unity synchronously before Intro.unity even runs Awake(), avoiding wasted Intro allocations.
+            SceneManager.LoadScene(RideSceneName, LoadSceneMode.Single);
             StartCoroutine(FadeOutAfterSceneSettle(FadeOutWhenSkippedSeconds));
         }
 
@@ -156,7 +156,7 @@ namespace Horse.Gameplay
             if (transitionStarted || preloadOp != null) yield break;
 
             Application.backgroundLoadingPriority = ThreadPriority.Low;
-            preloadOp = SceneManager.LoadSceneAsync(NextSceneName, LoadSceneMode.Single);
+            preloadOp = SceneManager.LoadSceneAsync(RideSceneName, LoadSceneMode.Single);
             if (preloadOp != null)
                 preloadOp.allowSceneActivation = false;
         }
@@ -177,7 +177,7 @@ namespace Horse.Gameplay
         {
             Application.backgroundLoadingPriority = ThreadPriority.High;
             if (preloadOp == null)
-                preloadOp = SceneManager.LoadSceneAsync(NextSceneName, LoadSceneMode.Single);
+                preloadOp = SceneManager.LoadSceneAsync(RideSceneName, LoadSceneMode.Single);
 
             if (preloadOp != null)
             {
