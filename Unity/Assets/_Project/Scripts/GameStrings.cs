@@ -15,7 +15,7 @@ namespace Horse.Gameplay
         public const string BtnEndless = "Бесконечный режим";
         public const string BtnSettings = "Настройки";
         public const string BtnQuit = "Выход";
-        public const string BtnStory = "Спуск к Сердцу";
+        public const string BtnLevelMap = "Карта уровней";
         public const string BtnHeroFormat = "Герой: {0}";
         public const string MenuStarsFormat = "★ {0} / {1}";
         public const string MenuEndlessRecordFormat = "Рекорд: {0}";
@@ -61,6 +61,7 @@ namespace Horse.Gameplay
         public const string BtnRetry = "Ещё раз";
         public const string BtnMap = "Карта";
         public const string BtnMainMenu = "В меню";
+        public const string BtnFinishRun = "Завершить забег";
 
         // ---- Игровой HUD
         public const string HudEnergy = "ЭНЕРГИЯ";
@@ -77,17 +78,21 @@ namespace Horse.Gameplay
         public const string FeedbackFooled = "ОБМАНУЛ!";
         public const string FeedbackBluff = "БЛЕФ!";
 
-        // ---- Враги на доске (Пак A)
-        public const string EnemySlip = "Масло: поскользнулся";
-        public const string EnemyGlue = "Клей: следующий ход дороже";
+        // ---- Враги на доске
+        public const string EnemyBoggleName = "Смазень";
+        public const string EnemyQuicklingName = "Скокрень";
+        public const string EnemyDarklingName = "Тенегран";
+        public const string EnemySlip = EnemyBoggleName + ": поскользнулся на масле";
+        public const string EnemyGlue = EnemyBoggleName + ": клей, следующий ход дороже";
         public const string EnemyGrab = "Захват!";
         public const string EnemyBurn = "Горишь!";
-        public const string EnemyDagger = "Удар кинжалом";
+        public const string EnemyDagger = EnemyQuicklingName + ": удар кинжалом";
+        public const string EnemyDarklingDagger = EnemyDarklingName + ": удар кинжалом";
         public const string EnemyLavaBlast = "Взрыв лавы";
         public const string EnemyPseudopod = "Удар псевдоподией";
         public const string EnemyAcidBite = "Кислотный укус";
-        public const string EnemyAmbush = "Удар из тени";
-        public const string EnemyDeathFlash = "Вспышка Дарклинга";
+        public const string EnemyAmbush = EnemyDarklingName + ": удар из тени";
+        public const string EnemyDeathFlash = EnemyDarklingName + ": ослепляющая вспышка";
         public const string EnemyStoneBite = "Статуя ожила и укусила";
         public const string EnemyClaws = "Удар когтями";
         public const string EnemyShock = "Удар током";

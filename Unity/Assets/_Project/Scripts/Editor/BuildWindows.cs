@@ -13,7 +13,6 @@ internal static class BuildWindows
         "Assets/_Project/Scenes/Intro.unity",
         "Assets/_Project/Scenes/Ride.unity",
         "Assets/_Project/Scenes/Cutscene_Prologue.unity",
-        "Assets/_Project/Scenes/GambitExpedition.unity",
         "Assets/_Project/Scenes/Cutscene_Heart.unity"
     };
 

@@ -466,7 +466,7 @@ namespace Horse.Gameplay
         public void SetHeroName(string heroName) => menus?.SetHeroName(heroName);
         public void SyncLevelMap(IReadOnlyList<LevelDefinition> chapter, PlayerProgress progress, int selectedIdx, int frontierIdx) =>
             menus?.SyncLevelMap(chapter, progress, selectedIdx, frontierIdx);
-        public void SyncPause(LevelDefinition activeLevel) => menus?.SyncPause(activeLevel);
+        public void SyncPause(LevelDefinition activeLevel, bool storyRun = false) => menus?.SyncPause(activeLevel, storyRun);
         public void ShowLevelComplete(LevelDefinition level, int levelIndex, LevelResult res, bool isNewRecord, bool hasNextLevel)
         {
             OpenSettings(false);
