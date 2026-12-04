@@ -13,6 +13,9 @@ namespace Horse.Gameplay.Descent
         public Shader descentShader;
         public GameObject eyeModel, heartModel;
         public AudioClip descentCue;
+        public Material wallBasalt, floorBasalt, lavaCrackBed, bronzeMeander;
+
+        internal bool HasBoardMaterials => wallBasalt && floorBasalt && lavaCrackBed && bronzeMeander;
 
         static DescentKit cached;
 

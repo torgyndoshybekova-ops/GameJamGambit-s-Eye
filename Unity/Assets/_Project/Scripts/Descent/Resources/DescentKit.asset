@@ -16,3 +16,7 @@ MonoBehaviour:
   eyeModel: {fileID: 919132149155446097, guid: 4ab08a83b2333465096dabb4b12c9d8b, type: 3}
   heartModel: {fileID: 919132149155446097, guid: d4fd19479376744c6ab7b0b74178e147, type: 3}
   descentCue: {fileID: 0}
+  wallBasalt: {fileID: 2100000, guid: ab4636a1fb554180a5c59d64645e48c9, type: 2}
+  floorBasalt: {fileID: 2100000, guid: 531fd6311f034286964d44d4babcfd3f, type: 2}
+  lavaCrackBed: {fileID: 2100000, guid: 5cf0aa2f236446e6902c467e7d9917f0, type: 2}
+  bronzeMeander: {fileID: 2100000, guid: cea30e614ec34960b591e758b7f3ccfb, type: 2}
