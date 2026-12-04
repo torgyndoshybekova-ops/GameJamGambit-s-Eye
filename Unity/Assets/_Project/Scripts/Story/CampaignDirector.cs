@@ -138,7 +138,9 @@ namespace Horse.Gameplay.Story
             {
                 ActiveHero.Provider = () => HeroCatalog.Get(State.Captain).Id;
                 _descent = DescentStage.Ensure(transform, DescentDepth.ForChapter(State.CurrentChapterId));
-                if (!SkipIntroRequested())
+                // Coming from Intro.unity the player has just seen the opening: no second intro in the first 30 s.
+                bool cameFromIntro = FindFirstObjectByType<IntroFlowController>() != null;
+                if (!cameFromIntro && !SkipIntroRequested())
                 {
                     GambitIntro.Play(transform, _descent, StartStandaloneCampaign);
                     return;

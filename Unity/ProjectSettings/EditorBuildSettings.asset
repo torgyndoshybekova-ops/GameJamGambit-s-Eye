@@ -9,8 +9,8 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Intro.unity
     guid: e9840444bfc74ec19c0c6517a0d5d562
   - enabled: 1
-    path: Assets/_Project/Scenes/Ride.unity
-    guid: 0401fcd560f8844bd8dafbf8677b8375
+    path: Assets/_Project/Scripts/Story/Scenes/StoryCampaign.unity
+    guid: 0d9ef36679995acb925b6d3d97727d34
   - enabled: 1
     path: Assets/_Project/Scenes/Cutscene_Prologue.unity
     guid: 128bb6ace474948b184d03e7dc168000
