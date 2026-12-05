@@ -191,12 +191,27 @@ namespace Horse.Gameplay.Story
             Image card = StoryUiStyle.CreatePanel(root, "DossierCard", StoryUiStyle.CardBg);
             UiWindow.Make(card.rectTransform, 820f, 610f);
             StoryUiStyle.AddBorder(card, StoryUiStyle.EyeViolet, 2f);
+            // The carved stone rim with its ember seam, like the story windows; everything steps inside the rim.
+            bool stone = StoneSkin.Frame(card);
+            if (stone)
+            {
+                StoneSkin.Emblem(card.rectTransform, "20", 66f);
+                StoneSkin.Star(card.rectTransform, 38f);
+            }
+            float x0 = stone ? 0.05f : 0.03f, x1 = 1f - x0;
 
             // Верхняя полоса заголовка
             Image top = StoryUiStyle.CreatePanel(card.transform, "TopHeader", StoryUiStyle.TopBarBg);
             StoryUiStyle.SetAnchors(top.rectTransform, 0f, 0.87f, 1f, 1f);
+            if (stone)
+            {
+                StoryUiStyle.SetAnchors(top.rectTransform, x0, 0.855f, x1, 0.95f);
+                top.color = new Color(0f, 0f, 0f, 0f);
+                Transform tf = top.transform.Find("Frame");
+                if (tf) tf.gameObject.SetActive(false);
+            }
 
-            Text title = StoryUiStyle.CreateText(top.transform, "Title", "Досье Алгоритма", 26, StoryUiStyle.EyeViolet, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Text title = StoryUiStyle.CreateText(top.transform, "Title", "Досье Алгоритма", 26, stone ? StoryUiStyle.PrimaryAccent : StoryUiStyle.EyeViolet, TextAnchor.MiddleCenter, FontStyle.Bold);
             StoryUiStyle.SetAnchors(title.rectTransform, 0.1f, 0.36f, 0.9f, 0.94f);
 
             _chapterSubText = StoryUiStyle.CreateText(top.transform, "Sub", "", 13, StoryUiStyle.MutedText, TextAnchor.MiddleCenter);
@@ -204,7 +219,7 @@ namespace Horse.Gameplay.Story
 
             // Баннер главного вердикта («Глаз угадал тебя на 68%»)
             Image banner = StoryUiStyle.CreatePanel(card.transform, "HeadlineBanner", StoryUiStyle.CardInnerBg);
-            StoryUiStyle.SetAnchors(banner.rectTransform, 0.03f, 0.69f, 0.97f, 0.85f);
+            StoryUiStyle.SetAnchors(banner.rectTransform, x0, stone ? 0.685f : 0.69f, x1, stone ? 0.845f : 0.85f);
             StoryUiStyle.AddBorder(banner, StoryUiStyle.DividerGold, 1.2f);
 
             _headlineText = StoryUiStyle.CreateText(banner.transform, "Headline", "Глаз угадал тебя на 0%", 34, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -215,7 +230,7 @@ namespace Horse.Gameplay.Story
 
             // 4 карточки метрик
             RectTransform metricsRow = StoryUiStyle.CreateRect("MetricsRow", card.transform);
-            StoryUiStyle.SetAnchors(metricsRow, 0.03f, 0.51f, 0.97f, 0.67f);
+            StoryUiStyle.SetAnchors(metricsRow, x0, stone ? 0.52f : 0.51f, x1, 0.67f);
 
             _metricGuessedVal = BuildMetricTile(metricsRow, 0, "Угадано Глазом", out _metricGuessedSub);
             _metricBluffsVal = BuildMetricTile(metricsRow, 1, "Блефы против Глаза", out Text bluffsSub);
@@ -226,8 +241,8 @@ namespace Horse.Gameplay.Story
 
             // Блок механики «Алгоритм → D20»
             Image algoBox = StoryUiStyle.CreatePanel(card.transform, "AlgoImpactBox", NordPalette.WithAlpha(NordPalette.Step(NordPalette.DawnstarNight, 0.45f), 0.94f));
-            StoryUiStyle.SetAnchors(algoBox.rectTransform, 0.03f, 0.32f, 0.97f, 0.49f);
-            StoryUiStyle.AddBorder(algoBox, StoryUiStyle.EyeViolet, 1.4f);
+            StoryUiStyle.SetAnchors(algoBox.rectTransform, x0, stone ? 0.35f : 0.32f, x1, stone ? 0.50f : 0.49f);
+            StoryUiStyle.AddBorder(algoBox, stone ? NordPalette.WithAlpha(StoryUiStyle.DividerGold, .7f) : StoryUiStyle.EyeViolet, 1.4f);
 
             _algoEffectTitle = StoryUiStyle.CreateText(algoBox.transform, "AlgoTitle", "", 15, StoryUiStyle.MintAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
             StoryUiStyle.SetAnchors(_algoEffectTitle.rectTransform, 0.025f, 0.66f, 0.975f, 0.94f);
@@ -237,7 +252,7 @@ namespace Horse.Gameplay.Story
 
             // Состояние партии (7 героев)
             Image partyBox = StoryUiStyle.CreatePanel(card.transform, "PartyBox", StoryUiStyle.CardInnerBg);
-            StoryUiStyle.SetAnchors(partyBox.rectTransform, 0.03f, 0.14f, 0.97f, 0.30f);
+            StoryUiStyle.SetAnchors(partyBox.rectTransform, x0, stone ? 0.185f : 0.14f, x1, stone ? 0.33f : 0.30f);
 
             _partySummaryHeader = StoryUiStyle.CreateText(partyBox.transform, "PartyHdr", "", 13, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
             StoryUiStyle.SetAnchors(_partySummaryHeader.rectTransform, 0.02f, 0.68f, 0.98f, 0.95f);
@@ -262,13 +277,18 @@ namespace Horse.Gameplay.Story
             // Нижние кнопки действий
             _continueBtn = StoryUiStyle.CreateButton(card.transform, "BtnContinue", "Продолжить кампанию", 18,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
-                Continue, out _, out _);
-            StoryUiStyle.SetAnchors(_continueBtn.GetComponent<RectTransform>(), 0.30f, 0.03f, 0.70f, 0.115f);
+                Continue, out _, out Text continueLabel);
+            StoryUiStyle.SetAnchors(_continueBtn.GetComponent<RectTransform>(), 0.30f, stone ? 0.065f : 0.03f, 0.70f, stone ? 0.165f : 0.115f);
 
             _retryBtn = StoryUiStyle.CreateButton(card.transform, "BtnRetry", "Переиграть забег", 14,
                 StoryUiStyle.ButtonBg, StoryUiStyle.IvoryText, StoryUiStyle.DividerGold,
-                RetryRun, out _, out _);
-            StoryUiStyle.SetAnchors(_retryBtn.GetComponent<RectTransform>(), 0.73f, 0.035f, 0.97f, 0.11f);
+                RetryRun, out _, out Text retryLabel);
+            StoryUiStyle.SetAnchors(_retryBtn.GetComponent<RectTransform>(), 0.73f, stone ? 0.07f : 0.035f, stone ? x1 : 0.97f, stone ? 0.16f : 0.11f);
+            if (stone)
+            {
+                StoneSkin.Button(_continueBtn, continueLabel);
+                StoneSkin.Button(_retryBtn, retryLabel);
+            }
         }
 
         private static Text BuildMetricTile(Transform parent, int colIndex, string title, out Text subLabel)
