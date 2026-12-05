@@ -28,6 +28,13 @@ namespace Horse.Gameplay.Story
         private GameObject _dieInstance;
         private Mesh _proceduralMesh;
         private Material _proceduralMat;
+        private Material _numberMat;
+        // Procedural die: outward normal and "up" (towards a corner) of the face carrying each number 1..20.
+        private readonly Vector3[] _faceNormal = new Vector3[21];
+        private readonly Vector3[] _faceUp = new Vector3[21];
+        private bool _hasNumberedFaces;
+        private readonly System.Collections.Generic.List<(MeshRenderer label, Vector3 normal)> _faceLabels =
+            new System.Collections.Generic.List<(MeshRenderer, Vector3)>();
 
         private bool _isRolling;
         private float _rollElapsed;
@@ -148,17 +155,20 @@ namespace Horse.Gameplay.Story
                 dir * (480f + (seed % 7) * 35f),
                 -390f - (seed % 3) * 55f);
 
-            // Итоговый ракурс слегка различается по выпавшей грани, но всегда держит D20 лицом к камере
+            // Итоговый ракурс: выпавшая грань с числом смотрит в камеру, число стоит прямо
             int face = result != null ? result.NaturalRoll : 20;
-            _settleRotation = Quaternion.Euler(
-                -10f + ((face % 5) - 2) * 7f,
-                180f + ((face % 7) - 3) * 14f,
-                ((face % 3) - 1) * 8f);
+            _settleRotation = _hasNumberedFaces && face >= 1 && face <= 20
+                ? FaceToCamera(face)
+                : Quaternion.Euler(
+                    -10f + ((face % 5) - 2) * 7f,
+                    180f + ((face % 7) - 3) * 14f,
+                    ((face % 3) - 1) * 8f);
 
             _diePivot.localPosition = new Vector3(-2.3f, 0.9f, 0f);
             _diePivot.localScale = Vector3.one;
             SetVisible(true);
             UpdateAnimation(0f);
+            HideBackFaceNumbers();
         }
 
         /// <summary>Мгновенно завершает перекат (по клику игрока или в автотестах).</summary>
@@ -182,7 +192,26 @@ namespace Horse.Gameplay.Story
                 // Мягкое дыхание и покачивание после остановки
                 float t = Time.unscaledTime;
                 _diePivot.localPosition = new Vector3(0f, Mathf.Sin(t * 2.4f) * 0.06f, 0f);
-                _diePivot.localRotation = _settleRotation * Quaternion.Euler(0f, Mathf.Sin(t * 1.4f) * 12f, 0f);
+                _diePivot.localRotation = _hasNumberedFaces
+                    ? Quaternion.Euler(0f, Mathf.Sin(t * 1.4f) * 7f, 0f) * _settleRotation   // keep the rolled number facing us
+                    : _settleRotation * Quaternion.Euler(0f, Mathf.Sin(t * 1.4f) * 12f, 0f);
+            }
+            HideBackFaceNumbers();
+        }
+
+        /// <summary>
+        /// The die is convex: a face sees the camera exactly when its normal points at it. Numbers on the other
+        /// faces are hidden, so they never show through the die (the font shader does not test depth).
+        /// </summary>
+        private void HideBackFaceNumbers()
+        {
+            if (_faceLabels.Count == 0) return;
+            Vector3 cam = _camera.transform.position;
+            foreach ((MeshRenderer label, Vector3 normal) in _faceLabels)
+            {
+                Transform t = label.transform;
+                Vector3 n = t.parent.TransformDirection(normal);
+                label.enabled = Vector3.Dot(n, (cam - t.position).normalized) > .12f;
             }
         }
 
@@ -230,6 +259,19 @@ namespace Horse.Gameplay.Story
                 _onRollFinished = null;
                 cb?.Invoke();
             }
+        }
+
+        /// <summary>Rotation of the die that turns the face with this number to the camera, the number upright.</summary>
+        private Quaternion FaceToCamera(int number)
+        {
+            // The camera and the pivot share the stage root; the die settles at the pivot's origin.
+            Transform cam = _camera.transform;
+            Vector3 toCam = cam.localPosition.normalized;
+            Quaternion face = Quaternion.FromToRotation(_faceNormal[number], toCam);
+            Vector3 camUp = Vector3.ProjectOnPlane(cam.localRotation * Vector3.up, toCam).normalized;
+            Vector3 up = Vector3.ProjectOnPlane(face * _faceUp[number], toCam).normalized;
+            float twist = Vector3.SignedAngle(up, camUp, toCam);
+            return Quaternion.AngleAxis(twist, toCam) * face;
         }
 
         private static void NormalizeModelToUnitSphere(GameObject go)
@@ -319,7 +361,75 @@ namespace Horse.Gameplay.Story
                 _proceduralMat.SetColor("_EmissionColor", new Color(0.55f, 0.18f, 0.04f, 1f));
             }
             mr.sharedMaterial = _proceduralMat;
+            AddFaceNumbers(go.transform, _proceduralMesh);
             return go;
+        }
+
+        /// <summary>
+        /// Numbers 1..20 on the faces, like a real D20: opposite faces add up to 21, 6 and 9 carry a dot.
+        /// The text tests depth, so only the faces turned to the camera show their numbers.
+        /// </summary>
+        private void AddFaceNumbers(Transform die, Mesh mesh)
+        {
+            Font font = StoryUiStyle.UiFontBold;
+            if (font == null || font.material == null) return;
+            _numberMat = new Material(font.material) { name = "D20Numbers" };
+            _numberMat.SetFloat("unity_GUIZTestMode", (float)CompareFunction.LessEqual);
+            _numberMat.renderQueue = 3000;
+
+            Vector3[] v = mesh.vertices;
+            int faces = v.Length / 3;
+            var centre = new Vector3[faces];
+            var normal = new Vector3[faces];
+            for (int f = 0; f < faces; f++)
+            {
+                centre[f] = (v[f * 3] + v[f * 3 + 1] + v[f * 3 + 2]) / 3f;
+                normal[f] = centre[f].normalized;
+            }
+
+            var number = new int[faces];
+            int next = 1;
+            for (int f = 0; f < faces && next <= 10; f++)
+            {
+                if (number[f] != 0) continue;
+                int opposite = -1;
+                for (int g = 0; g < faces; g++)
+                    if (g != f && number[g] == 0 && Vector3.Dot(normal[f], normal[g]) < -.99f) { opposite = g; break; }
+                if (opposite < 0) continue;
+                // Spread the low numbers around the die instead of one cap: alternate which side gets the small one.
+                bool flip = (next & 1) == 0;
+                number[flip ? opposite : f] = next;
+                number[flip ? f : opposite] = 21 - next;
+                next++;
+            }
+
+            for (int f = 0; f < faces; f++)
+            {
+                int n = number[f];
+                if (n < 1 || n > 20) continue;
+                Vector3 up = (v[f * 3] - centre[f]).normalized;
+                _faceNormal[n] = normal[f];
+                _faceUp[n] = up;
+
+                var go = new GameObject("Face_" + n);
+                go.transform.SetParent(die, false);
+                go.transform.localPosition = centre[f] + normal[f] * .006f;
+                go.transform.localRotation = Quaternion.LookRotation(-normal[f], up);
+                var label = go.AddComponent<TextMesh>();
+                label.font = font;
+                label.text = n == 6 || n == 9 ? n + "." : n.ToString();
+                label.anchor = TextAnchor.MiddleCenter;
+                label.alignment = TextAlignment.Center;
+                label.fontSize = 96;
+                label.characterSize = n >= 10 ? .0185f : .021f;
+                label.color = new Color(1f, .93f, .74f, 1f);
+                var mr = go.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = _numberMat;
+                _faceLabels.Add((mr, normal[f]));
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+            _hasNumberedFaces = next > 10;
         }
 
         private static Mesh CreateIcosahedronMesh(float radius)
@@ -365,6 +475,7 @@ namespace Horse.Gameplay.Story
             }
             if (_proceduralMesh != null) UnityEngine.Object.Destroy(_proceduralMesh);
             if (_proceduralMat != null) UnityEngine.Object.Destroy(_proceduralMat);
+            if (_numberMat != null) UnityEngine.Object.Destroy(_numberMat);
             if (_fallbackLightGo != null) UnityEngine.Object.Destroy(_fallbackLightGo);
             if (_root != null) UnityEngine.Object.Destroy(_root);
         }

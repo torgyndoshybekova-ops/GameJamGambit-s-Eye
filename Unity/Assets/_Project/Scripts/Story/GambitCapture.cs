@@ -23,7 +23,7 @@ namespace Horse.Gameplay.Story
     {
         const int Fps = 30;
         string outDir;
-        bool video, bestiary, trailer;
+        bool video, bestiary, trailer, dialog;
         string ffmpeg;
         System.Diagnostics.Process encoder;
         Stream encoderInput;
@@ -49,6 +49,7 @@ namespace Horse.Gameplay.Story
             capture.video = frames != null;
             capture.bestiary = Arg("--gambit-bestiary") != null;
             capture.trailer = Arg("--gambit-trailer") != null;
+            capture.dialog = Arg("--gambit-dialog") != null;
             capture.ffmpeg = Arg("--gambit-ffmpeg=");
         }
 
@@ -79,6 +80,13 @@ namespace Horse.Gameplay.Story
             var entry = FindFirstObjectByType<CampaignDirector>();
             while (!entry) { yield return null; entry = FindFirstObjectByType<CampaignDirector>(); }
             if (video && !string.IsNullOrEmpty(ffmpeg)) StartEncoder(Path.Combine(outDir, "trailer_raw.mp4"));
+            if (dialog)
+            {
+                yield return Dialog(entry);
+                Debug.Log("[GambitCapture] done: " + outDir);
+                Application.Quit(0);
+                yield break;
+            }
             if (bestiary || trailer)
             {
                 yield return trailer ? Trailer(entry) : Bestiary(entry);
@@ -130,6 +138,26 @@ namespace Horse.Gameplay.Story
             }
             Debug.Log("[GambitCapture] done: " + outDir);
             Application.Quit(0);
+        }
+
+        // ---- Story windows: a choice with its consequences, then a D20 roll with numbered faces
+
+        IEnumerator Dialog(CampaignDirector entry)
+        {
+            while (FindFirstObjectByType<GambitIntro>()) yield return Tick();
+            entry.CaptureOpen(HeroClass.Wizard, "chapter4", "chapter4.archive");
+            yield return Hold(4.5f, "d01_choices");
+            entry.CaptureOpen(HeroClass.Wizard, "chapter2", "chapter2.closed");
+            yield return Hold(5f, "d01b_three_choices");
+            entry.CaptureOpen(HeroClass.Wizard, "prologue", "prologue.gate");
+            yield return Hold(5f, "d01c_prologue_gate");
+            entry.CaptureOpen(HeroClass.Wizard, "chapter5", "chapter5.rings");
+            yield return Hold(5f, "d02_roll_choices");
+            var screen = FindFirstObjectByType<StoryNodeScreen>();
+            screen.SelectChoiceById("roll");
+            yield return Hold(.5f, "d03_roll_spin");
+            yield return Hold(2.2f, "d04_roll_settled");
+            yield return Hold(1.5f, "d05_roll_breathing");
         }
 
         // ---- The four endings, played on the Eye: two victories, two defeats
