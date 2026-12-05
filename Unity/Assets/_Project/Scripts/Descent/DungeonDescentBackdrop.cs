@@ -603,6 +603,65 @@ namespace Horse.Gameplay.Descent
             }
             BuildEmbers();
             BuildCorona();
+            BuildPaintedEye();
+        }
+
+        // ---------------------------------------------------------------- the painted Eye
+
+        // The shaft shows the painted Eye of the dialogue portraits (a fire iris caged in copper rings). The
+        // modelled lens, rings and corona above stay hidden and only come back for the endings, which break,
+        // cage and burn them piece by piece.
+        SpriteRenderer painted;
+        Sprite paintedCalm, paintedRead;
+        bool paintedShown;
+        const float PaintedPixelsPerUnit = 90f;
+
+        void BuildPaintedEye()
+        {
+            paintedCalm = PaintedSprite("StoryPortraits/Eye");
+            paintedRead = PaintedSprite("StoryPortraits/Eye_Read");
+            if (!paintedCalm) return;
+            var go = new GameObject("Painted Eye");
+            go.transform.SetParent(eye, false);
+            painted = go.AddComponent<SpriteRenderer>();
+            painted.sprite = paintedCalm;
+            Shader sprites = Shader.Find("Sprites/Default");
+            if (sprites) painted.sharedMaterial = new Material(sprites) { name = "Painted Eye (runtime)" };
+            painted.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            painted.receiveShadows = false;
+            ShowPainted(true);
+        }
+
+        static Sprite PaintedSprite(string path)
+        {
+            var texture = Resources.Load<Texture2D>(path);
+            if (!texture) return null;
+            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f),
+                PaintedPixelsPerUnit, 0, SpriteMeshType.FullRect);
+        }
+
+        void ShowPainted(bool on)
+        {
+            if (!painted || paintedShown == on) return;
+            paintedShown = on;
+            painted.enabled = on;
+            eyeBall.gameObject.SetActive(!on);
+            if (corona) corona.gameObject.SetActive(!on);
+            foreach (Transform ring in rings)
+                if (ring) ring.gameObject.SetActive(!on);
+        }
+
+        void AnimatePaintedEye(Vector3 drift, Vector2 gaze, float lid)
+        {
+            ShowPainted(ending == EyeEnding.None);
+            if (!paintedShown) return;
+            Transform t = painted.transform;
+            // It drifts, follows the hero a little, breathes and blinks; a prediction flashes the "read you" face.
+            t.localPosition = drift + new Vector3(gaze.x * 1.2f, gaze.y * 1.2f, 0f);
+            float breathe = 1f + .025f * Mathf.Sin(clock * 1.7f);
+            t.localScale = new Vector3(breathe, breathe * Mathf.Max(.04f, lid), 1f);
+            t.localRotation = Quaternion.Euler(0f, 0f, 3f * Mathf.Sin(clock * .41f));
+            painted.sprite = flare > .3f && paintedRead ? paintedRead : paintedCalm;
         }
 
         // ---------------------------------------------------------------- the corona of fire
@@ -806,6 +865,7 @@ namespace Horse.Gameplay.Descent
                 rings[i].localPosition = drift + new Vector3(0f, 0f, ((i % 3) - 1) * .35f);
             }
             ApplyEnding(dt, drift);
+            AnimatePaintedEye(drift, gaze, lid);
             AnimateEmbers(dt);
             AnimateCorona();
         }
