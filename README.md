@@ -2,7 +2,7 @@
 
 Сюжетная тактическая игра для Windows. Семеро героев-костей спускаются в подземелье, где Глаз предсказывает их ходы. Выберите капитана, собирайте монеты и показания, сопоставляйте версии прошлого. Решения команды определяют, чем закончится экспедиция.
 
-**Версия 1.0.5** · [Скачать с GitHub Releases](https://github.com/torgyndoshybekova-ops/GameJamGambit-s-Eye/releases/latest)
+**Версия 1.0.6** · [Скачать с GitHub Releases](https://github.com/torgyndoshybekova-ops/GameJamGambit-s-Eye/releases/latest)
 
 ## Команда
 
@@ -16,7 +16,7 @@
 
 ## Запуск
 
-1. Скачайте архив `Chiki_Boyz_GambitsEye_v1.0.5_Windows.zip` со [страницы релиза](https://github.com/torgyndoshybekova-ops/GameJamGambit-s-Eye/releases/latest).
+1. Скачайте архив `Chiki_Boyz_GambitsEye_v1.0.6_Windows.zip` со [страницы релиза](https://github.com/torgyndoshybekova-ops/GameJamGambit-s-Eye/releases/latest).
 2. Распакуйте архив целиком.
 3. Запустите `GambitsEye.exe`.
 
