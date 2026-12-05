@@ -456,11 +456,11 @@ namespace Horse.Gameplay.Story
                 _choiceButtons[i].interactable = ev.IsEnabled;
                 _choiceGroups[i].alpha = 0f;
 
-                _choiceMainLabels[i].text = ev.Choice.Text;
+                _choiceMainLabels[i].text = (i + 1) + ". " + ev.Choice.Text;
                 _choiceMainLabels[i].color = ev.IsEnabled ? StoryUiStyle.IvoryText : StoryUiStyle.MutedText;
 
-                // The choice speaks for itself; only a closed one says why.
-                string sub = ev.IsEnabled ? string.Empty : ev.LockedReason;
+                // Under the choice: what it costs and gives, so the player knows what they are picking. A closed one says why.
+                string sub = ev.IsEnabled ? ChoiceConsequences(ev) : ev.LockedReason;
                 _choiceSubLabels[i].text = sub;
                 _choiceSubLabels[i].color = ev.IsEnabled ? StoryUiStyle.MutedText : StoryUiStyle.DangerAccent;
 
@@ -474,8 +474,102 @@ namespace Horse.Gameplay.Story
                     _choiceBadgeLabels[i].text = ev.IsEnabled ? string.Empty : "Закрыто";
                     _choiceBadgeLabels[i].color = StoryUiStyle.DangerAccent;
                 }
+                LayoutChoiceRow(i, count);
             }
         }
+
+        /// <summary>
+        /// Rows share the choice area between the choices actually shown, so two choices get tall rows
+        /// with the consequence on a second line. When a row is too low for two lines (four choices),
+        /// the consequence follows the choice on the same line. The choice text itself is never cut off.
+        /// </summary>
+        private void LayoutChoiceRow(int i, int count)
+        {
+            int rows = Mathf.Clamp(count, 2, MaxChoiceButtons);
+            float rowH = 1f / rows;
+            var slot = (RectTransform)_choiceButtons[i].transform.parent;
+            StoryUiStyle.SetAnchors(slot, 0f, 1f - (i + 1) * rowH, 1f, 1f - i * rowH);
+
+            Text main = _choiceMainLabels[i], sub = _choiceSubLabels[i];
+            main.verticalOverflow = VerticalWrapMode.Overflow;
+            sub.verticalOverflow = VerticalWrapMode.Overflow;
+            float rowPx = ((RectTransform)_choicesContainer.transform).rect.height * rowH;
+            bool twoLines = rowPx >= main.fontSize + sub.fontSize + 10f;
+
+            // The consequence stays on one line; it may run under the badge column when there is no badge.
+            bool badge = !string.IsNullOrEmpty(_choiceBadgeLabels[i].text);
+            sub.horizontalOverflow = HorizontalWrapMode.Overflow;
+            float subRight = badge ? 0.72f : 0.99f;
+            if (string.IsNullOrEmpty(sub.text))
+                StoryUiStyle.SetAnchors(main.rectTransform, 0.015f, 0f, 0.72f, 1f);
+            else if (twoLines)
+            {
+                StoryUiStyle.SetAnchors(main.rectTransform, 0.015f, 0.5f, 0.72f, 1f);
+                StoryUiStyle.SetAnchors(sub.rectTransform, 0.015f, 0f, subRight, 0.5f);
+            }
+            else
+            {
+                // One line: "1. Choice   consequence", the consequence smaller and muted.
+                StoryUiStyle.SetAnchors(main.rectTransform, 0.015f, 0f, 0.72f, 1f);
+                main.supportRichText = true;
+                main.text += "   <size=" + sub.fontSize + "><color=#" + ColorUtility.ToHtmlStringRGBA(sub.color) + ">" + sub.text + "</color></size>";
+                sub.text = string.Empty;
+            }
+        }
+
+        /// <summary>One short line under a choice: the chapter's own hint, else what its effects change.</summary>
+        private static string ChoiceConsequences(EvaluatedStoryChoice ev)
+        {
+            StoryChoice c = ev.Choice;
+            if (!string.IsNullOrEmpty(c.Hint)) return c.Hint;
+
+            var parts = new System.Collections.Generic.List<string>();
+            if (c.Effects != null)
+                foreach (StoryEffect e in c.Effects)
+                {
+                    string part = EffectRu(e);
+                    if (!string.IsNullOrEmpty(part) && !parts.Contains(part)) parts.Add(part);
+                }
+            if (ev.HasRoll) parts.Add("исход решит бросок D20");
+            return string.Join(" · ", parts);
+        }
+
+        private static string EffectRu(StoryEffect e)
+        {
+            switch (e.Type)
+            {
+                case StoryEffectType.Madness:
+                    if (e.Delta == 0) return null;
+                    return WhoRu(e.Hero, "безумие") + " " + Signed(e.Delta);
+                case StoryEffectType.Unity:
+                    return e.Delta == 0 ? null : "сплочённость " + Signed(e.Delta) + "%";
+                case StoryEffectType.Coins:
+                    return e.Delta == 0 ? null : "монеты " + Signed(e.Delta);
+                case StoryEffectType.AddClue:
+                    return string.IsNullOrEmpty(e.Title) ? "новая улика" : "улика «" + e.Title + "»";
+                case StoryEffectType.RemoveClue:
+                    return "улика пропадёт";
+                case StoryEffectType.AddTestimony:
+                    return "новое показание";
+                case StoryEffectType.ShareTestimony:
+                    return "показание станет общим";
+                case StoryEffectType.Liberate:
+                    return "герой освободится";
+                case StoryEffectType.EyeAlert:
+                    return "Глаз насторожится";
+                default:
+                    return null;
+            }
+        }
+
+        private static string WhoRu(string hero, string what)
+        {
+            if (string.IsNullOrEmpty(hero) || hero == "Captain") return what + " капитана";
+            if (hero == "All") return what + " команды";
+            return System.Enum.TryParse(hero, out HeroClass h) ? HeroCatalog.NameRu(h) + ": " + what : what + " героя";
+        }
+
+        private static string Signed(int v) => v > 0 ? "+" + v : "−" + (-v);
 
         // ------------------------------------------------------------------ Анимация
 
