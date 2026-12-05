@@ -430,7 +430,7 @@ namespace Horse.Gameplay.Descent
             {
                 if (r.NextDouble() > .5f) continue;
                 b.Box(new Vector3(face - side * (depth * .5f + .02f), Range(r, .6f, friezeBottom - .4f), Range(r, zFrom, zTo)),
-                    new Vector3(.06f, .07f, Range(r, .6f, 1.6f)), DescentMesh.Glow(level.Rune, .35f));
+                    new Vector3(.06f, .07f, Range(r, .6f, 1.6f)), DescentMesh.Glow(RuneEmber, .7f));
             }
 
             DescentProps props = level.Props;
@@ -502,6 +502,9 @@ namespace Horse.Gameplay.Descent
                     Torch(b, new Vector3(Range(r, -24f, 24f), Range(r, 2f, 5f), z - 1.2f), 0, Horse.Gameplay.Story.NordPalette.WinterholdIce);
         }
 
+        // Runes and chain weights smoulder like coals; pale rune colour at half glow read as white sticks.
+        static readonly Color RuneEmber = new(.62f, .32f, .12f);
+
         static void Chain(DescentMesh b, Vector3 top, float length, DescentLevel level)
         {
             Color iron = DescentMesh.Shade(new Color(.42f, .44f, .46f), .9f);
@@ -511,7 +514,7 @@ namespace Horse.Gameplay.Descent
                 Quaternion turn = Quaternion.Euler(0, i % 2 == 0 ? 0 : 90, 0);
                 b.Box(top + Vector3.down * (i * .32f), new Vector3(.18f, .3f, .05f), iron, turn);
             }
-            b.Box(top + Vector3.down * (links * .32f + .1f), new Vector3(.22f, .22f, .22f), DescentMesh.Glow(level.Rune, .6f));
+            b.Box(top + Vector3.down * (links * .32f + .1f), new Vector3(.22f, .22f, .22f), DescentMesh.Glow(RuneEmber, .8f));
         }
 
         static void Root(DescentMesh b, Vector3 start, int side, System.Random r, DescentLevel level)
