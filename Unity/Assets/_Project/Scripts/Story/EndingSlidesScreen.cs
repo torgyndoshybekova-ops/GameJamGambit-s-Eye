@@ -173,7 +173,7 @@ namespace Horse.Gameplay.Story
             bool isLast = idx + 1 >= _slides.Count;
 
             Color accent = EndingAccent(CurrentEvaluation.Ending);
-            _cardBorder.color = accent;
+            if (_cardBorder) _cardBorder.color = accent;
             _verdictText.text = Verdict(CurrentEvaluation.Ending);
             _verdictText.color = accent;
             _titleText.text = "Финал «" + CurrentEvaluation.TitleRu + "»";
@@ -246,6 +246,8 @@ namespace Horse.Gameplay.Story
             _subtitleText = StoryUiStyle.CreateText(root, "Sub", "", 15, StoryUiStyle.MutedText, TextAnchor.MiddleCenter);
             StoryUiStyle.SetAnchors(_subtitleText.rectTransform, 0.05f, 0.74f, 0.95f, 0.78f);
             Shade(_subtitleText);
+            // Between the verdict and the ending's name, above the Eye.
+            StoneSkin.Divider(root, .38f, .62f, .845f, NordPalette.WithAlpha(StoryUiStyle.PrimaryAccent, .8f), 24f);
 
             // Иллюстрация из Art/Story/*.png: загружается, но не показывается (финал играет Глаз в шахте)
             RectTransform imgRt = StoryUiStyle.CreateRect("SlideImage", root);
@@ -257,35 +259,47 @@ namespace Horse.Gameplay.Story
 
             // Epilogue text: one band along the bottom, like the dialogue.
             Image frame = StoryUiStyle.CreatePanel(root, "EndingFrame", NordPalette.WithAlpha(StoryUiStyle.CardBg, .94f));
-            StoryUiStyle.SetAnchors(frame.rectTransform, 0.17f, 0.04f, 0.83f, 0.34f);
             frame.gameObject.AddComponent<UiWindow>();
             StoryUiStyle.AddBorder(frame, StoryUiStyle.DividerGold, 2f);
-            _cardBorder = StoryUiStyle.FrameOf(frame) ?? frame;
+            Image line = StoryUiStyle.FrameOf(frame);
+            // The epilogue sits in the same carved stone as the story windows; its rim takes ~24 units on each side.
+            bool stone = StoneSkin.Frame(frame);
+            _cardBorder = stone ? null : line ? line : frame;
+            StoryUiStyle.SetAnchors(frame.rectTransform, stone ? 0.16f : 0.17f, stone ? 0.03f : 0.04f, stone ? 0.84f : 0.83f, stone ? 0.36f : 0.34f);
+            if (stone) StoneSkin.Star(frame.rectTransform, 34f);
+            float x0 = stone ? .045f : .03f, x1 = stone ? .955f : .97f, y0 = stone ? .12f : .05f, top = stone ? .86f : .94f;
 
             _slideBodyText = StoryUiStyle.CreateText(frame.transform, "Caption", "", 21, StoryUiStyle.IvoryText, TextAnchor.MiddleLeft);
-            StoryUiStyle.SetAnchors(_slideBodyText.rectTransform, 0.03f, 0.36f, 0.88f, 0.94f);
+            StoryUiStyle.SetAnchors(_slideBodyText.rectTransform, x0, stone ? 0.43f : 0.36f, 0.86f, top);
             _slideBodyText.lineSpacing = 1.1f;
             _counterText = StoryUiStyle.CreateText(frame.transform, "Counter", "", 14, StoryUiStyle.MutedText, TextAnchor.UpperRight);
-            StoryUiStyle.SetAnchors(_counterText.rectTransform, 0.88f, 0.7f, 0.98f, 0.94f);
+            StoryUiStyle.SetAnchors(_counterText.rectTransform, 0.86f, stone ? 0.72f : 0.7f, x1, top);
 
-            _verdictStatsText = StoryUiStyle.CreateText(frame.transform, "VerdictStats", "", 13, StoryUiStyle.MintAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_verdictStatsText.rectTransform, 0.03f, 0.24f, 0.97f, 0.36f);
+            _verdictStatsText = StoryUiStyle.CreateText(frame.transform, "VerdictStats", "", 13, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
+            StoryUiStyle.SetAnchors(_verdictStatsText.rectTransform, x0, stone ? 0.31f : 0.24f, x1, stone ? 0.42f : 0.36f);
 
             // Навигация
+            float h = stone ? .18f : .16f;
             _prevBtn = StoryUiStyle.CreateButton(frame.transform, "BtnPrev", "Назад", 15,
                 StoryUiStyle.ButtonBg, StoryUiStyle.IvoryText, StoryUiStyle.DividerGold,
-                PreviousSlide, out _, out _);
-            StoryUiStyle.SetAnchors(_prevBtn.GetComponent<RectTransform>(), 0.03f, 0.05f, 0.2f, 0.21f);
+                PreviousSlide, out _, out Text prevLabel);
+            StoryUiStyle.SetAnchors(_prevBtn.GetComponent<RectTransform>(), x0, y0, x0 + .16f, y0 + h);
 
             _restartBtn = StoryUiStyle.CreateButton(frame.transform, "BtnRestart", "Новый виток", 15,
                 StoryUiStyle.ButtonBg, StoryUiStyle.AmberAccent, StoryUiStyle.AmberAccent,
-                RequestRestart, out _, out _);
-            StoryUiStyle.SetAnchors(_restartBtn.GetComponent<RectTransform>(), 0.22f, 0.05f, 0.42f, 0.21f);
+                RequestRestart, out _, out Text restartLabel);
+            StoryUiStyle.SetAnchors(_restartBtn.GetComponent<RectTransform>(), x0 + .175f, y0, x0 + .375f, y0 + h);
 
             _nextBtn = StoryUiStyle.CreateButton(frame.transform, "BtnNext", "Дальше", 17,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
                 NextOrFinish, out _, out _nextBtnLabel);
-            StoryUiStyle.SetAnchors(_nextBtn.GetComponent<RectTransform>(), 0.7f, 0.05f, 0.97f, 0.21f);
+            StoryUiStyle.SetAnchors(_nextBtn.GetComponent<RectTransform>(), x1 - .27f, y0, x1, y0 + h);
+            if (stone)
+            {
+                StoneSkin.Button(_prevBtn, prevLabel);
+                StoneSkin.Button(_restartBtn, restartLabel);
+                StoneSkin.Button(_nextBtn, _nextBtnLabel, chevron: true);
+            }
         }
 
         private static void Shade(Text t)

@@ -45,7 +45,10 @@ namespace Horse.Gameplay.Story
             shade = StoryUiStyle.CreatePanel(canvas.transform, "Shade", Color.black, true);
             StoryUiStyle.Stretch(shade.rectTransform);
             lead = Line("Lead", "Семеро героев спускаются к Глазу,\nкоторый учится предугадывать их решения.", 30,
-                StoryUiStyle.IvoryText, .1f, .40f, .9f, .60f);
+                StoryUiStyle.IvoryText, .1f, .12f, .9f, .30f);
+            var leadShade = lead.gameObject.AddComponent<Shadow>(); // below the Eye, never over its fire
+            leadShade.effectColor = new Color(0f, 0f, 0f, .9f);
+            leadShade.effectDistance = new Vector2(2f, -2f);
             title = Line("Title", "GAMBIT’S EYE", 104, StoryUiStyle.PrimaryAccent, .05f, .50f, .95f, .72f);
             skip = Line("Skip", "Любая клавиша — пропустить", 16, StoryUiStyle.MutedText, .6f, .02f, .98f, .07f);
             skip.alignment = TextAnchor.MiddleRight;

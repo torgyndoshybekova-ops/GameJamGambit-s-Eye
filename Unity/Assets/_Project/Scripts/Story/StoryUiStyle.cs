@@ -193,6 +193,9 @@ namespace Horse.Gameplay.Story
             if (root) PlainRoots.Add(root);
         }
 
+        /// <summary>True under a gameplay HUD marked with <see cref="MarkPlain"/>.</summary>
+        public static bool InPlain(Transform t) => IsPlain(t);
+
         static bool IsPlain(Transform t)
         {
             if (PlainRoots.Count == 0) return false;

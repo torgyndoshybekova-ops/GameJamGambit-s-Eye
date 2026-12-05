@@ -377,10 +377,11 @@ namespace Horse.Gameplay.Gambit
             var topLeft = new Vector2(0, 1);
             GambitHud.Label(root, "Chapter", chapter == Chapter.Prologue ? "Пролог" : "Сердце Глаза",
                 topLeft, new Vector2(28, -24), new Vector2(370, 42), 19, GambitHud.Brass);
-            GambitHud.Action(root, "Пропустить", Vector2.one, new Vector2(-28, -24), new Vector2(154, 42), Skip);
+            var skipButton = GambitHud.Action(root, "Пропустить", Vector2.one, new Vector2(-28, -24), new Vector2(170, 48), Skip);
+            Horse.Gameplay.Story.StoneSkin.Button(skipButton, skipButton.GetComponentInChildren<UnityEngine.UI.Text>());
             fade = GambitHud.Box(root, "Fade", Vector2.zero, Vector2.one, new Vector2(.5f, .5f), Vector2.zero, Vector2.zero, Color.black)
                 .GetComponent<Image>();
-            var black = new Color(.05f, .08f, .12f, .91f);
+            var black = new Color(.045f, .03f, .022f, .9f); // warm soot, like the stone windows
             captionBand = GambitHud.Box(root, "Subtitles", Vector2.zero, Vector2.right, Vector2.zero,
                 Vector2.zero, new Vector2(0, 140), black);
             captionText = GambitHud.Label(captionBand, "Subtitle", "", new Vector2(.5f, .5f), Vector2.zero,

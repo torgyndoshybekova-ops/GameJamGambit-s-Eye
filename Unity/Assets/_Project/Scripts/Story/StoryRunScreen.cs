@@ -20,6 +20,8 @@ namespace Horse.Gameplay.Story
         Canvas canvas;
         Text status, prediction, enemyLine;
         Image background, frame;
+        RectTransform confidenceFill;
+        Image confidenceFillImage;
         readonly Text[,] cells = new Text[8, 5];
         readonly Button[] moves = new Button[4];
         Button leave;
@@ -179,6 +181,14 @@ namespace Horse.Gameplay.Story
             prediction.text = session.OpenPrediction.HasValue
                 ? "Алгоритм ждёт " + Direction(session.OpenPrediction.Value) + ". Сломайте прогноз"
                 : "Алгоритм уверен на " + session.MimicConfidencePercent + "%";
+            if (confidenceFill)
+            {
+                // The Algorithm's certainty as a bar of heated metal: gold when unsure, red when it has read you.
+                float p = Mathf.Clamp01(session.MimicConfidencePercent / 100f);
+                confidenceFill.anchorMax = new Vector2(Mathf.Max(.02f, p), 1f);
+                confidenceFillImage.color = Color.Lerp(StoryUiStyle.PrimaryAccent, StoryUiStyle.DangerAccent, p);
+                prediction.color = session.OpenPrediction.HasValue ? StoryUiStyle.DangerAccent : StoryUiStyle.PrimaryAccent;
+            }
             enemyLineTime = Mathf.Max(0f, enemyLineTime - Time.unscaledDeltaTime);
             if (enemyLineTime <= 0f) enemyLine.text = board != null ? board.EnemyStatus : "";
             enemyLine.color = enemyLineTime > 0f ? StoryUiStyle.DangerAccent : StoryUiStyle.AmberAccent;
@@ -263,17 +273,36 @@ namespace Horse.Gameplay.Story
             // Concept HUD: no boxes over the board, only soft shade at the top and bottom edges.
             Band(frame.transform, "Top shade", .70f, 1f, top: true);
             Band(frame.transform, "Bottom shade", 0f, .2f, top: false);
-            Place(status, .02f, .885f, .6f, .985f, 20, StoryUiStyle.IvoryText);
-            Place(prediction, .02f, .845f, .6f, .885f, 18, StoryUiStyle.MintAccent);
-            Place(enemyLine, .02f, .805f, .6f, .845f, 17, enemyLine.color);
+            Place(status, .02f, .89f, .6f, .985f, 20, StoryUiStyle.IvoryText);
+            Place(prediction, .02f, .852f, .6f, .89f, 18, StoryUiStyle.PrimaryAccent);
+            Place(enemyLine, .02f, .80f, .6f, .84f, 17, enemyLine.color);
+            ConfidenceBar(frame.transform, .022f, .843f, .24f, .85f);
+            // The four jumps are stone keys: the letter large, the jump small beside it.
             for (int i = 0; i < 4; i++)
             {
                 JumpDir direction = (JumpDir)i;
-                StoryUiStyle.SetAnchors(moves[i].GetComponent<RectTransform>(), .015f + i * .095f, .025f, .1f + i * .095f, .105f);
+                StoryUiStyle.SetAnchors(moves[i].GetComponent<RectTransform>(), .012f + i * .1f, .022f, .106f + i * .1f, .112f);
                 var label = moves[i].GetComponentInChildren<Text>();
-                if (label) label.text = Key(direction) + "  " + Direction(direction);
+                Font body = label ? label.font : null;
+                StoneSkin.Button(moves[i], label);
+                if (!label) continue;
+                label.font = body; // the arrows are not in the title font
+                label.supportRichText = true;
+                label.text = "<size=26><b>" + Key(direction) + "</b></size>   " + Direction(direction);
             }
-            StoryUiStyle.SetAnchors(leave.GetComponent<RectTransform>(), .82f, .025f, .985f, .105f);
+            StoneSkin.Button(leave, leave.GetComponentInChildren<Text>(), chevron: true);
+            StoryUiStyle.SetAnchors(leave.GetComponent<RectTransform>(), .80f, .022f, .988f, .112f);
+        }
+
+        void ConfidenceBar(Transform parent, float x0, float y0, float x1, float y1)
+        {
+            Image track = StoryUiStyle.CreatePanel(parent, "ConfidenceTrack", new Color(0f, 0f, 0f, .55f));
+            StoryUiStyle.SetAnchors(track.rectTransform, x0, y0, x1, y1);
+            confidenceFillImage = StoryUiStyle.CreatePanel(track.transform, "ConfidenceGlow", StoryUiStyle.PrimaryAccent);
+            confidenceFill = confidenceFillImage.rectTransform;
+            confidenceFill.anchorMin = Vector2.zero;
+            confidenceFill.anchorMax = new Vector2(.02f, 1f);
+            confidenceFill.offsetMin = confidenceFill.offsetMax = Vector2.zero;
         }
 
         static Sprite shade;

@@ -102,6 +102,8 @@ namespace Horse.Gameplay.Story
             var shade = title.gameObject.AddComponent<Shadow>();
             shade.effectColor = new Color(0f, 0f, 0f, .8f);
             shade.effectDistance = new Vector2(2f, -2f);
+            StoneSkin.Breathe(title, new Color(1f, .87f, .58f));
+            StoneSkin.Divider(veil.transform, .33f, .67f, .705f, NordPalette.WithAlpha(StoryUiStyle.PrimaryAccent, .9f), 34f);
 
             // The title above the Eye in the shaft, the stone buttons below it (no motto: the Eye says enough).
             Button play = StoryUiStyle.CreateButton(veil.transform, "Play", "Играть", 30, StoryUiStyle.ButtonBg,
@@ -126,18 +128,21 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(card.rectTransform, .36f, .28f, .64f, .72f);
             card.gameObject.AddComponent<UiWindow>();
             StoryUiStyle.AddBorder(card, StoryUiStyle.PrimaryAccent, 2f);
+            bool stone = StoneSkin.Frame(card);
+            if (stone) StoneSkin.Star(card.rectTransform, 34f);
 
             Text title = StoryUiStyle.CreateText(card.transform, "Title", "Пауза", 34, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter);
-            StoryUiStyle.SetAnchors(title.rectTransform, .05f, .76f, .95f, .95f);
+            StoryUiStyle.SetAnchors(title.rectTransform, .05f, .75f, .95f, .91f);
+            if (stone) StoneSkin.Divider(card.transform, .3f, .7f, .74f, NordPalette.WithAlpha(StoryUiStyle.PrimaryAccent, .7f), 0f);
             Item("Resume", "Продолжить", .52f, StoryUiStyle.PrimaryAccent, Resume);
-            Item("Menu", "Главное меню", .30f, StoryUiStyle.DividerGold, () => { Resume(); MenuRequested?.Invoke(); });
-            Item("Quit", "Выход", .08f, StoryUiStyle.DividerGold, Quit);
+            Item("Menu", "Главное меню", .33f, StoryUiStyle.DividerGold, () => { Resume(); MenuRequested?.Invoke(); });
+            Item("Quit", "Выход", .14f, StoryUiStyle.DividerGold, Quit);
 
             void Item(string name, string caption, float y, Color border, Action click)
             {
                 Button b = StoryUiStyle.CreateButton(card.transform, name, caption, 22, StoryUiStyle.ButtonBg,
                     StoryUiStyle.IvoryText, border, click, out _, out Text label);
-                StoryUiStyle.SetAnchors(b.GetComponent<RectTransform>(), .15f, y, .85f, y + .17f);
+                StoryUiStyle.SetAnchors(b.GetComponent<RectTransform>(), .15f, y, .85f, y + .15f);
                 StoneSkin.Button(b, label);
             }
             pauseCanvas.gameObject.SetActive(false);
