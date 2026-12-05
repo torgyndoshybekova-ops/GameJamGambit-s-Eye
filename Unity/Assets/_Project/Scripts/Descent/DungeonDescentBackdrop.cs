@@ -76,9 +76,11 @@ namespace Horse.Gameplay.Descent
             if (kit && kit.descentShader) shader = kit.descentShader;
             material = new Material(shader) { name = "Descent (runtime)", enableInstancing = false };
             // Hand-painted stone on the shaft walls (the fx pieces keep their own material without paint).
-            var paint = Resources.Load<Texture2D>("GambitPaint/StonePaint");
+            // Warm sandstone (Art/Scripts/gen_warm_stone.py, from StonePaint, BasaltGrain and FissureMask).
+            var paint = Resources.Load<Texture2D>("GambitPaint/StonePaintWarm");
+            if (!paint) paint = Resources.Load<Texture2D>("GambitPaint/StonePaint");
             if (paint) Shader.SetGlobalTexture("_GambitPaintTex", paint);
-            material.SetFloat("_PaintStrength", .85f);
+            material.SetFloat("_PaintStrength", .7f);
             chapter = start;
             from = to = DescentDepth.Get(start);
             DepthMeters = from.DepthMeters;
@@ -197,6 +199,10 @@ namespace Horse.Gameplay.Descent
 
         // ---------------------------------------------------------------- walls
 
+        // Warm sandstone, not the green-grey of the board: the shaft reads brown and torch-lit all the way down.
+        static readonly Color WarmStone = new(.42f, .33f, .26f);
+        static readonly Color WarmStoneLight = new(.56f, .44f, .34f);
+
         void RebuildLayers(DescentLevel level)
         {
             foreach (Layer layer in layers)
@@ -244,9 +250,9 @@ namespace Horse.Gameplay.Descent
             float shade = 1f - .22f * depthLayer;
             // The same stonework as the walls of the board (Story/StoryWalls): dressed ashlar in running bond, a
             // Greek-key frieze and a cornice on every storey, pilasters between bays, in the board's grey stone.
-            Color stone = DescentMesh.Shade(Color.Lerp(level.Stone, Horse.Gameplay.Story.NordPalette.Stone, .5f), shade);
+            Color stone = DescentMesh.Shade(Color.Lerp(level.Stone, WarmStone, .5f), shade);
             Color mortar = DescentMesh.Shade(stone, .45f);
-            Color light = DescentMesh.Shade(Color.Lerp(stone, Horse.Gameplay.Story.NordPalette.StoneLight, .55f), 1.05f);
+            Color light = DescentMesh.Shade(Color.Lerp(stone, WarmStoneLight, .55f), 1.05f);
             const float zFrom = -14f, zTo = 46f, depth = .9f;
             float face = x + side * depth * .5f;
             // Mortar bed behind the blocks.
@@ -334,7 +340,7 @@ namespace Horse.Gameplay.Descent
             const float z = 38f;
             // One continuous wall of dressed stone, in the side walls' colour, faintly self-lit so the fog at the far
             // end of the shaft greys it instead of swallowing it into a black hole.
-            Color stone = DescentMesh.Shade(Color.Lerp(level.Stone, Horse.Gameplay.Story.NordPalette.Stone, .5f), .85f);
+            Color stone = DescentMesh.Shade(Color.Lerp(level.Stone, WarmStone, .5f), .85f);
             b.Box(new Vector3(0f, SegmentHeight * .5f, z + .6f), new Vector3(70f, SegmentHeight, 1f), DescentMesh.Shade(stone, .5f));
             const float course = 1.1f;
             int row = 0;
@@ -608,60 +614,125 @@ namespace Horse.Gameplay.Descent
 
         // ---------------------------------------------------------------- the painted Eye
 
-        // The shaft shows the painted Eye of the dialogue portraits (a fire iris caged in copper rings). The
-        // modelled lens, rings and corona above stay hidden and only come back for the endings, which break,
-        // cage and burn them piece by piece.
+        // The shaft shows the painted Eye of the dialogue portraits: a fire iris caged in seven copper rings,
+        // rendered in Blender (Art/GambitCutscenes/GambitEye.blend) as a seamless 48-frame loop in which every ring
+        // tumbles about its own diameter. Three sheets share the same ring motion: calm, "read you" and cracked, so
+        // a prediction or the endings switch faces without a jump. The modelled lens and corona stay hidden; the
+        // modelled rings only come back where an ending needs loose iron (cage bars, debris, the final sweep).
+        const int FlipColumns = 8, FlipFrames = 48, FlipCell = 256;
+        const float FlipPixelsPerUnit = 22.5f, FlipFps = 16f;
         SpriteRenderer painted;
-        Sprite paintedCalm, paintedRead;
-        bool paintedShown;
-        const float PaintedPixelsPerUnit = 90f;
+        Sprite[] calmFrames, readFrames, crackedFrames;
+        float frameClock;
+        int proceduralMask = -1;
 
         void BuildPaintedEye()
         {
-            paintedCalm = PaintedSprite("StoryPortraits/Eye");
-            paintedRead = PaintedSprite("StoryPortraits/Eye_Read");
-            if (!paintedCalm) return;
+            calmFrames = Flipbook("EyeFlipbook/EyeLoop_calm", "StoryPortraits/Eye");
+            if (calmFrames == null) return;
+            readFrames = Flipbook("EyeFlipbook/EyeLoop_read", "StoryPortraits/Eye_Read") ?? calmFrames;
+            crackedFrames = Flipbook("EyeFlipbook/EyeLoop_cracked", "StoryPortraits/Eye_Cracked") ?? calmFrames;
             var go = new GameObject("Painted Eye");
             go.transform.SetParent(eye, false);
             painted = go.AddComponent<SpriteRenderer>();
-            painted.sprite = paintedCalm;
+            painted.sprite = calmFrames[0];
             Shader sprites = Shader.Find("Sprites/Default");
             if (sprites) painted.sharedMaterial = new Material(sprites) { name = "Painted Eye (runtime)" };
             painted.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             painted.receiveShadows = false;
-            ShowPainted(true);
+            SetProcedural(false, false);
         }
 
-        static Sprite PaintedSprite(string path)
+        /// <summary>The loop's frames from an 8-column sheet; without the sheet, the single painted portrait.</summary>
+        static Sprite[] Flipbook(string sheetPath, string stillPath)
         {
-            var texture = Resources.Load<Texture2D>(path);
-            if (!texture) return null;
-            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f),
-                PaintedPixelsPerUnit, 0, SpriteMeshType.FullRect);
+            var sheet = Resources.Load<Texture2D>(sheetPath);
+            if (sheet && sheet.width >= FlipColumns * FlipCell)
+            {
+                var frames = new Sprite[FlipFrames];
+                for (int k = 0; k < FlipFrames; k++)
+                {
+                    int col = k % FlipColumns, row = k / FlipColumns;
+                    var rect = new Rect(col * FlipCell, sheet.height - (row + 1) * FlipCell, FlipCell, FlipCell);
+                    frames[k] = Sprite.Create(sheet, rect, new Vector2(.5f, .5f), FlipPixelsPerUnit, 0, SpriteMeshType.FullRect);
+                }
+                return frames;
+            }
+            var still = Resources.Load<Texture2D>(stillPath);
+            if (!still) return null;
+            return new[] { Sprite.Create(still, new Rect(0, 0, still.width, still.height), new Vector2(.5f, .5f),
+                FlipPixelsPerUnit * still.width / FlipCell, 0, SpriteMeshType.FullRect) };
         }
 
-        void ShowPainted(bool on)
+        void SetProcedural(bool ball, bool ironRings)
         {
-            if (!painted || paintedShown == on) return;
-            paintedShown = on;
-            painted.enabled = on;
-            eyeBall.gameObject.SetActive(!on);
-            if (corona) corona.gameObject.SetActive(!on);
+            int mask = (ball ? 1 : 0) | (ironRings ? 2 : 0);
+            if (mask == proceduralMask) return;
+            proceduralMask = mask;
+            eyeBall.gameObject.SetActive(ball);
+            if (corona) corona.gameObject.SetActive(ball);
             foreach (Transform ring in rings)
-                if (ring) ring.gameObject.SetActive(!on);
+                if (ring) ring.gameObject.SetActive(ironRings);
         }
 
-        void AnimatePaintedEye(Vector3 drift, Vector2 gaze, float lid)
+        void AnimatePaintedEye(float dt, Vector3 drift, Vector2 gaze, float lid)
         {
-            ShowPainted(ending == EyeEnding.None);
-            if (!paintedShown) return;
-            Transform t = painted.transform;
-            // It drifts, follows the hero a little, breathes and blinks; a prediction flashes the "read you" face.
-            t.localPosition = drift + new Vector3(gaze.x * 1.2f, gaze.y * 1.2f, 0f);
-            float breathe = 1f + .025f * Mathf.Sin(clock * 1.7f);
-            t.localScale = new Vector3(breathe, breathe * Mathf.Max(.04f, lid), 1f);
-            t.localRotation = Quaternion.Euler(0f, 0f, 3f * Mathf.Sin(clock * .41f));
-            painted.sprite = flare > .3f && paintedRead ? paintedRead : paintedCalm;
+            if (!painted) return;
+            float t = endingClock;
+            bool iron = ending == EyeEnding.Cage || (ending == EyeEnding.Shatter && t > 6f) || (ending == EyeEnding.Triumph && t > 6.5f);
+            SetProcedural(false, iron);
+
+            float fps = FlipFps * (1f + 1.5f * flare);
+            Sprite[] sheet = flare > .3f ? readFrames : calmFrames;
+            Color tint = Color.white;
+            float alpha = 1f, burst = 0f;
+            Vector3 shake = Vector3.zero;
+            switch (ending)
+            {
+                case EyeEnding.Watch:
+                    // The rings stop one by one, the fire cools to gold, then the lid closes and it only watches.
+                    fps *= 1f - Stage(0f, 3.5f, t);
+                    sheet = calmFrames;
+                    tint = Color.Lerp(Color.white, new Color(1f, .87f, .6f), Stage(3.5f, 7.5f, t));
+                    float sleep = Stage(8.5f, 11f, t);
+                    lid = Mathf.Min(lid, Mathf.Lerp(1f, .04f, sleep));
+                    alpha = 1f - .45f * sleep;
+                    break;
+                case EyeEnding.Shatter:
+                    // The rolls break off: it stutters, cracks, trembles white-hot, then bursts into loose iron.
+                    fps *= t < 3f ? (Mathf.Repeat(t, .38f) < .19f ? 2.5f : 0f) : 1.8f;
+                    sheet = t >= 3f ? crackedFrames : calmFrames;
+                    float crack = Stage(3f, 6f, t);
+                    shake = new Vector3(Mathf.Sin(t * 34f), Mathf.Cos(t * 29f), 0f) * .22f * crack;
+                    tint = Color.Lerp(Color.white, new Color(1f, .95f, .85f), crack);
+                    burst = Stage(6f, 6.7f, t);
+                    alpha = 1f - burst;
+                    break;
+                case EyeEnding.Cage:
+                    // The iron closes into bars around it; inside it burns angry red, still awake, then dims.
+                    float turn = Stage(4f, 8f, t);
+                    fps *= 1f + 1.5f * turn;
+                    sheet = turn > .5f ? readFrames : calmFrames;
+                    tint = Color.Lerp(Color.white, new Color(1f, .42f, .36f), turn);
+                    alpha = Mathf.Lerp(1f, .45f, Stage(9f, 12f, t));
+                    break;
+                case EyeEnding.Triumph:
+                    // It stops and stares, rises burning red with a beating heart, and its rings sweep past you.
+                    fps *= 1f - Stage(0f, 2f, t);
+                    sheet = readFrames;
+                    float beat = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 2.2f)), 10f);
+                    tint = Color.Lerp(Color.white, new Color(1f, .4f + .15f * beat, .34f), Stage(2f, 7f, t));
+                    break;
+            }
+
+            frameClock += dt * fps;
+            painted.sprite = sheet[(int)frameClock % sheet.Length];
+            painted.color = new Color(tint.r, tint.g, tint.b, alpha);
+            Transform tr = painted.transform;
+            tr.localPosition = drift + shake + new Vector3(gaze.x * 1.2f, gaze.y * 1.2f, 0f);
+            float breathe = (1f + .025f * Mathf.Sin(clock * 1.7f)) * (1f + .7f * burst);
+            tr.localScale = new Vector3(breathe, breathe * Mathf.Max(.04f, lid), 1f);
+            tr.localRotation = Quaternion.Euler(0f, 0f, 3f * Mathf.Sin(clock * .41f));
         }
 
         // ---------------------------------------------------------------- the corona of fire
@@ -865,7 +936,7 @@ namespace Horse.Gameplay.Descent
                 rings[i].localPosition = drift + new Vector3(0f, 0f, ((i % 3) - 1) * .35f);
             }
             ApplyEnding(dt, drift);
-            AnimatePaintedEye(drift, gaze, lid);
+            AnimatePaintedEye(dt, drift, gaze, lid);
             AnimateEmbers(dt);
             AnimateCorona();
         }
@@ -887,6 +958,7 @@ namespace Horse.Gameplay.Descent
             if (emberRoot) emberRoot.gameObject.SetActive(true);
             if (eyeBall) eyeBall.gameObject.SetActive(true);
             for (int i = 0; i < rings.Length; i++) if (rings[i]) rings[i].localScale = Vector3.one;
+            proceduralMask = -1;   // the painted Eye decides again which modelled parts this ending shows
         }
 
         static float Stage(float from, float to, float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, t));
