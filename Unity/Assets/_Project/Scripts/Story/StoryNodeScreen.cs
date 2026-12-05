@@ -57,10 +57,7 @@ namespace Horse.Gameplay.Story
 
         // Верхняя строка: глава и 4 секретных слова
         private Text _chapterTitleText;
-        private Text _statusCoinsText;
-        private Text _statusWitnessText;
-        private Text _statusAlibiText;
-        private Text _statusAlgoText;
+        private Text _statusLineText;
         private Button _evidenceToggleBtn;
 
         // Говорящий: портрет без рамки, имя, безумие
@@ -342,19 +339,25 @@ namespace Horse.Gameplay.Story
                 ? _currentView.Chapter.Title
                 : "Gambit's Eye";
 
-            _statusCoinsText.text = "Аукцион: " + _state.Coins + " " + Coins(_state.Coins) + ", сплочённость " + _state.TeamUnity + "%";
-            _statusWitnessText.text = "Свидетель: " + _state.SharedTestimonyCount + " из 4";
-            _statusWitnessText.color = _state.SharedTestimonyCount >= EndingResolver.MinWitnessCards
-                ? StoryUiStyle.MintAccent
-                : StoryUiStyle.IvoryText;
+            // One calm line under the chapter: each secret word in ivory, its value in its own colour.
+            string algo = _state.LastRun != null && _state.LastRun.HasRun
+                ? "угадал " + _state.LastRun.GuessedPercent + "%"
+                : "ждёт забега";
+            bool witness = _state.SharedTestimonyCount >= EndingResolver.MinWitnessCards;
+            var sb = new StringBuilder();
+            Stat(sb, "Алгоритм", algo, StoryUiStyle.EyeViolet);
+            Stat(sb, "Аукцион", _state.Coins + " " + Coins(_state.Coins), StoryUiStyle.AmberAccent);
+            Stat(sb, "Сплочённость", _state.TeamUnity + "%", StoryUiStyle.AmberAccent);
+            Stat(sb, "Свидетель", _state.SharedTestimonyCount + " из 4", witness ? StoryUiStyle.MintAccent : StoryUiStyle.IvoryText);
+            Stat(sb, "Алиби", _state.AlibiContradictionFound ? "вскрыто" : "не проверено",
+                _state.AlibiContradictionFound ? StoryUiStyle.MintAccent : StoryUiStyle.DangerAccent);
+            _statusLineText.text = sb.ToString();
+        }
 
-            _statusAlibiText.text = _state.AlibiContradictionFound ? "Алиби: противоречие найдено" : "Алиби: не проверено";
-            _statusAlibiText.color = _state.AlibiContradictionFound ? StoryUiStyle.MintAccent : StoryUiStyle.DangerAccent;
-
-            if (_state.LastRun != null && _state.LastRun.HasRun)
-                _statusAlgoText.text = "Алгоритм: угадал " + _state.LastRun.GuessedPercent + "%, блефов " + _state.LastRun.BluffCount;
-            else
-                _statusAlgoText.text = "Алгоритм: ещё не было забега";
+        private static void Stat(StringBuilder sb, string word, string value, Color color)
+        {
+            if (sb.Length > 0) sb.Append("<color=#8a7f6c>   ·   </color>");
+            sb.Append(word).Append("  <color=#").Append(ColorUtility.ToHtmlStringRGB(color)).Append('>').Append(value).Append("</color>");
         }
 
         private static string Coins(int n)
@@ -906,10 +909,9 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(_chapterTitleText.rectTransform, 0.03f, 0.9f, 0.6f, 0.975f);
             AddShade(_chapterTitleText);
 
-            _statusAlgoText = StatusText(root, "AlgoStat", StoryUiStyle.EyeViolet, 0.03f, 0.855f, 0.30f, 0.9f);
-            _statusCoinsText = StatusText(root, "AuctionStat", StoryUiStyle.AmberAccent, 0.30f, 0.855f, 0.60f, 0.9f);
-            _statusWitnessText = StatusText(root, "WitnessStat", StoryUiStyle.IvoryText, 0.60f, 0.855f, 0.76f, 0.9f);
-            _statusAlibiText = StatusText(root, "AlibiStat", StoryUiStyle.DangerAccent, 0.76f, 0.855f, 0.97f, 0.9f);
+            _statusLineText = StatusText(root, "StatusLine", StoryUiStyle.IvoryText, 0.03f, 0.86f, 0.70f, 0.905f);
+            _statusLineText.supportRichText = true;
+            _statusLineText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             _evidenceToggleBtn = StoryUiStyle.CreateButton(root, "BtnEvidence", "Журнал", 15,
                 StoryUiStyle.ButtonBg, StoryUiStyle.MintAccent, StoryUiStyle.MintAccent,
@@ -971,6 +973,8 @@ namespace Horse.Gameplay.Story
 
             _sceneTitleText = StoryUiStyle.CreateText(textCol, "SceneTitle", "", 14, StoryUiStyle.MutedText, TextAnchor.MiddleRight);
             StoryUiStyle.SetAnchors(_sceneTitleText.rectTransform, 0.5f, 0.84f, 1f, 1f);
+            // The scene tag ("Забег", "Архив") only repeated the chapter: the band keeps the speaker and the line.
+            _sceneTitleText.gameObject.SetActive(false);
 
             _bodyText = StoryUiStyle.CreateText(textCol, "BodyText", "", 20, StoryUiStyle.IvoryText, TextAnchor.UpperLeft);
             StoryUiStyle.SetAnchors(_bodyText.rectTransform, 0f, 0.52f, 1f, 0.84f);
