@@ -186,11 +186,12 @@ namespace Horse.Gameplay.Story
 
             if (_portraitRt)
             {
+                // Standing: it breathes in place and only hops once when picked, then lands.
                 float breathe = Mathf.Sin(_clock * 1.7f);
-                _portraitRt.anchoredPosition = _portraitBase + new Vector2(0f, 5f * breathe + 26f * hop);
-                _portraitRt.localRotation = Quaternion.Euler(0f, 0f, 3f * Mathf.Sin(_clock * .9f) - 6f * hop * Mathf.Sin(_selectHop * 9f));
-                float sq = .03f * breathe;
-                _portraitRt.localScale = new Vector3(1f - sq * .6f + .05f * hop, 1f + sq - .02f * hop, 1f);
+                _portraitRt.anchoredPosition = _portraitBase + new Vector2(0f, 18f * hop);
+                _portraitRt.localRotation = Quaternion.Euler(0f, 0f, 2f * Mathf.Sin(_clock * .9f) - 5f * hop * Mathf.Sin(_selectHop * 9f));
+                float sq = .025f * breathe;
+                _portraitRt.localScale = new Vector3(1f - sq * .6f + .04f * hop, 1f + sq - .02f * hop, 1f);
             }
 
             for (int i = 0; i < HeroCatalog.Count; i++)
@@ -201,10 +202,10 @@ namespace Horse.Gameplay.Story
                 bool active = i == (int)SelectedHero;
                 float phase = i * 1.37f;
                 float bob = Mathf.Sin(_clock * (2f + i * .13f) + phase);
-                float y = active ? 6f * bob + 10f * hop : 3f * bob;
-                rt.anchoredPosition = new Vector2(0f, y);
-                rt.localRotation = Quaternion.Euler(0f, 0f, (active ? 5f : 3.5f) * Mathf.Sin(_clock * 1.3f + phase));
-                float s = active ? 1.1f + .03f * bob : 1f + .015f * bob;
+                // On the ground: no drifting up and down; they sway on their feet, the chosen one hops once when picked.
+                rt.anchoredPosition = new Vector2(0f, active ? 10f * hop : 0f);
+                rt.localRotation = Quaternion.Euler(0f, 0f, (active ? 4f : 2.5f) * Mathf.Sin(_clock * 1.3f + phase));
+                float s = active ? 1.08f + .02f * bob : 1f + .01f * bob;
                 rt.localScale = Vector3.Lerp(rt.localScale, new Vector3(s, s, 1f), Mathf.Clamp01(dt * 10f));
             }
         }
@@ -275,7 +276,6 @@ namespace Horse.Gameplay.Story
             _portraitImg.raycastTarget = false;
             _portraitRt = portraitRt;
             _portraitBase = portraitRt.anchoredPosition;
-            StoneSkin.ShadowUnder(portraitRt, .55f, .04f);
 
             // Правая часть: описание класса, арки и пассивки
             RectTransform info = StoryUiStyle.CreateRect("HeroInfo", spotlight.transform);

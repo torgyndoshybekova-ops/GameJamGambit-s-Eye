@@ -73,6 +73,8 @@ namespace Horse.Gameplay.Story
 
         // Полоса диалога
         private RectTransform _band;
+        private AspectRatioFitter _portraitFitter;
+        private const float SpeakerFeet = .16f;
         private CanvasGroup _bandGroup;
         private Text _sceneTitleText;
         private Text _bodyText;
@@ -384,6 +386,8 @@ namespace Horse.Gameplay.Story
             string speakerName = string.IsNullOrEmpty(speaker) ? HeroCatalog.NameRu(_currentView.SpotlightHero) : speaker;
             _speakerNameText.text = speakerName;
             _portraitImg.sprite = StoryPortraitLoader.Load(portrait, _currentView.SpotlightHero);
+            if (_portraitFitter && _portraitImg.sprite)
+                _portraitFitter.aspectRatio = _portraitImg.sprite.rect.width / Mathf.Max(1f, _portraitImg.sprite.rect.height);
             _portraitImg.preserveAspect = true;
 
             // A new speaker steps in from the side; the same one hops: a new line has begun.
@@ -593,16 +597,14 @@ namespace Horse.Gameplay.Story
             float breathe = Mathf.Sin(_clock * 1.6f);
             float hop = Mathf.SmoothStep(0f, 1f, Mathf.Sin(Mathf.PI * (1f - _hop))) * _hop;
             float poke = Mathf.Sin(_poke * 9f) * _poke * _poke;
-            // Alive, not a picture: it bobs and sways, bounces while it speaks, hops now and then on its own.
+            // Alive but standing: the feet stay on the ground (the rig pivots at them). It breathes, sways and
+            // squashes while it speaks; only a new line makes it hop briefly, and it lands again.
             float talk = TextDone ? 0f : Mathf.Abs(Mathf.Sin(_clock * 11f));
-            float idleHop = Mathf.Repeat(_clock, 3.4f);
-            idleHop = idleHop < .45f ? Mathf.Sin(idleHop / .45f * Mathf.PI) : 0f;
-            float bob = 6f * breathe + 5f * talk + 12f * idleHop;
-            _speakerRig.anchoredPosition = new Vector2(-80f * (1f - enter), 14f * hop + bob);
-            float squash = .04f * talk + .06f * idleHop;
-            _speakerRig.localScale = new Vector3(1f + .02f * breathe - .05f * hop + .04f * poke - squash * .5f,
-                                                 1f - .015f * breathe + .07f * hop - .05f * poke + squash, 1f);
-            _speakerRig.localRotation = Quaternion.Euler(0f, 0f, 6f * poke + 3.5f * Mathf.Sin(_clock * .9f) + 2f * Mathf.Sin(_clock * 11f) * talk);
+            _speakerRig.anchoredPosition = new Vector2(-80f * (1f - enter), 8f * hop);
+            float squash = .035f * talk;
+            _speakerRig.localScale = new Vector3(1f + .02f * breathe - .05f * hop + .04f * poke + squash * .6f,
+                                                 1f - .02f * breathe + .07f * hop - .05f * poke - squash, 1f);
+            _speakerRig.localRotation = Quaternion.Euler(0f, 0f, 5f * poke + 2.5f * Mathf.Sin(_clock * .9f) + 1.5f * Mathf.Sin(_clock * 11f) * talk);
             _portraitImg.color = new Color(1f, 1f, 1f, enter);
 
             // The text is told letter by letter once the band is up.
@@ -912,14 +914,23 @@ namespace Horse.Gameplay.Story
             _evidenceToggleBtn = StoryUiStyle.CreateButton(root, "BtnEvidence", "Журнал", 15,
                 StoryUiStyle.ButtonBg, StoryUiStyle.MintAccent, StoryUiStyle.MintAccent,
                 ToggleEvidenceDrawer, out _, out _);
-            StoryUiStyle.SetAnchors(_evidenceToggleBtn.GetComponent<RectTransform>(), 0.86f, 0.915f, 0.97f, 0.97f);
+            // Left of the depth meter ("−590 м"), which owns the top-right corner.
+            StoryUiStyle.SetAnchors(_evidenceToggleBtn.GetComponent<RectTransform>(), 0.71f, 0.915f, 0.82f, 0.97f);
 
             // 2. The speaker stands at the left of the band, no frame around them.
             _speakerRig = StoryUiStyle.CreateRect("Speaker", root);
             StoryUiStyle.SetAnchors(_speakerRig, 0.13f, 0.05f, 0.33f, 0.7f);
             _speakerRig.pivot = new Vector2(.5f, 0f);
             RectTransform pRt = StoryUiStyle.CreateRect("PortraitImage", _speakerRig);
-            StoryUiStyle.SetAnchors(pRt, 0f, 0.16f, 1f, 1f);
+            // The picture stands on its feet line (16 % up the rig), not centred in the box: no floating.
+            pRt.anchorMin = new Vector2(0f, SpeakerFeet);
+            pRt.anchorMax = new Vector2(1f, SpeakerFeet);
+            pRt.pivot = new Vector2(.5f, 0f);
+            pRt.offsetMin = pRt.offsetMax = Vector2.zero;
+            _portraitFitter = pRt.gameObject.AddComponent<AspectRatioFitter>();
+            _portraitFitter.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
+            _portraitFitter.aspectRatio = 1f;
+            _speakerRig.pivot = new Vector2(.5f, SpeakerFeet);
             _portraitImg = pRt.gameObject.AddComponent<Image>();
             _portraitImg.preserveAspect = true;
             _portraitImg.raycastTarget = true;
