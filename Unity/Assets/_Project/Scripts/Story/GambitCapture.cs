@@ -145,6 +145,9 @@ namespace Horse.Gameplay.Story
         IEnumerator Dialog(CampaignDirector entry)
         {
             while (FindFirstObjectByType<GambitIntro>()) yield return Tick();
+            entry.CaptureOpen(HeroClass.Wizard, "chapter4", "chapter4.save");
+            yield return Hold(1.2f, "d00a_line_typing");
+            yield return Hold(3.5f, "d00b_line");
             entry.CaptureOpen(HeroClass.Wizard, "chapter4", "chapter4.archive");
             yield return Hold(4.5f, "d01_choices");
             entry.CaptureOpen(HeroClass.Wizard, "chapter2", "chapter2.closed");
@@ -158,6 +161,18 @@ namespace Horse.Gameplay.Story
             yield return Hold(.5f, "d03_roll_spin");
             yield return Hold(2.2f, "d04_roll_settled");
             yield return Hold(1.5f, "d05_roll_breathing");
+            screen.SkipRollAndContinue();
+            screen.Hide();
+            var select = FindFirstObjectByType<HeroSelectScreen>();
+            if (select)
+            {
+                select.Show(entry.State, HeroClass.Fighter);
+                yield return Hold(1.2f, "d06_captain_a");
+                select.SelectHero(HeroClass.Wizard);
+                yield return Hold(.25f, "d07_captain_hop");
+                yield return Hold(.9f, "d08_captain_b");
+                select.Hide();
+            }
         }
 
         // ---- The four endings, played on the Eye: two victories, two defeats
