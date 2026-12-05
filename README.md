@@ -4,6 +4,8 @@
 
 **Версия 1.0.6** · [Скачать с GitHub Releases](https://github.com/torgyndoshybekova-ops/GameJamGambit-s-Eye/releases/latest)
 
+> Сданная на джем версия — релиз [v1.0.6](https://github.com/torgyndoshybekova-ops/GameJamGambit-s-Eye/releases/tag/v1.0.6) (тег `v1.0.6`, коммит `8f15144`). Коммиты в main после 11:50 5 декабря сделаны после заморозки и в сданную сборку не входят.
+
 ## Команда
 
 Команда **Chiki Boyz**. Участники (по авторам коммитов):
