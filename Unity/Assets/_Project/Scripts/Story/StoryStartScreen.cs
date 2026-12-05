@@ -103,16 +103,15 @@ namespace Horse.Gameplay.Story
             shade.effectColor = new Color(0f, 0f, 0f, .8f);
             shade.effectDistance = new Vector2(2f, -2f);
 
-            // Title and motto above the Eye in the shaft, the buttons below it.
-            Text motto = StoryUiStyle.CreateText(veil.transform, "Motto", "«В этот раз бросьте иначе»", 26, StoryUiStyle.IvoryText, TextAnchor.MiddleCenter);
-            StoryUiStyle.SetAnchors(motto.rectTransform, .2f, .61f, .8f, .67f);
-
-            Button play = StoryUiStyle.CreateButton(veil.transform, "Play", "Играть", 26, StoryUiStyle.ButtonBg,
-                StoryUiStyle.IvoryText, StoryUiStyle.PrimaryAccent, Play, out _, out _);
-            StoryUiStyle.SetAnchors(play.GetComponent<RectTransform>(), .40f, .34f, .60f, .42f);
-            Button quit = StoryUiStyle.CreateButton(veil.transform, "Quit", "Выход", 22, StoryUiStyle.ButtonBg,
-                StoryUiStyle.IvoryText, StoryUiStyle.DividerGold, Quit, out _, out _);
-            StoryUiStyle.SetAnchors(quit.GetComponent<RectTransform>(), .43f, .24f, .57f, .31f);
+            // The title above the Eye in the shaft, the stone buttons below it (no motto: the Eye says enough).
+            Button play = StoryUiStyle.CreateButton(veil.transform, "Play", "Играть", 30, StoryUiStyle.ButtonBg,
+                StoryUiStyle.IvoryText, StoryUiStyle.PrimaryAccent, Play, out _, out Text playLabel);
+            StoryUiStyle.SetAnchors(play.GetComponent<RectTransform>(), .385f, .33f, .615f, .425f);
+            StoneSkin.Button(play, playLabel, chevron: true);
+            Button quit = StoryUiStyle.CreateButton(veil.transform, "Quit", "Выход", 24, StoryUiStyle.ButtonBg,
+                StoryUiStyle.IvoryText, StoryUiStyle.DividerGold, Quit, out _, out Text quitLabel);
+            StoryUiStyle.SetAnchors(quit.GetComponent<RectTransform>(), .42f, .23f, .58f, .305f);
+            StoneSkin.Button(quit, quitLabel);
 
             Text version = StoryUiStyle.CreateText(veil.transform, "Version", "v" + Application.version, 14, StoryUiStyle.MutedText, TextAnchor.LowerRight);
             StoryUiStyle.SetAnchors(version.rectTransform, .7f, .01f, .99f, .05f);
@@ -137,8 +136,9 @@ namespace Horse.Gameplay.Story
             void Item(string name, string caption, float y, Color border, Action click)
             {
                 Button b = StoryUiStyle.CreateButton(card.transform, name, caption, 22, StoryUiStyle.ButtonBg,
-                    StoryUiStyle.IvoryText, border, click, out _, out _);
+                    StoryUiStyle.IvoryText, border, click, out _, out Text label);
                 StoryUiStyle.SetAnchors(b.GetComponent<RectTransform>(), .15f, y, .85f, y + .17f);
+                StoneSkin.Button(b, label);
             }
             pauseCanvas.gameObject.SetActive(false);
         }
