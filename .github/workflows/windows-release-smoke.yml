@@ -9,8 +9,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 12
     env:
-      RELEASE_TAG: v1.0.4
-      ASSET_NAME: GambitsEye-v1.0.4-Windows.zip
+      RELEASE_TAG: v1.0.5
+      ASSET_NAME: Chiki_Boyz_GambitsEye_v1.0.5_Windows.zip
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Run the published Win64 player
@@ -29,7 +29,7 @@ jobs:
           $shots = Join-Path $trace 'shots'
           $log = Join-Path $trace 'player.log'
           $arguments = @(
-            '-force-d3d11', '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720',
+            '-force-d3d11', '-screen-fullscreen', '0', '-screen-width', '960', '-screen-height', '540',
             ('--gambit-walkthrough="{0}"' -f $report), ('--walk-shots="{0}"' -f $shots), '-logFile', ('"{0}"' -f $log)
           )
           $game = Start-Process -FilePath $exe[0].FullName -ArgumentList $arguments -WorkingDirectory $exe[0].DirectoryName -PassThru
@@ -45,10 +45,10 @@ jobs:
           }
           $walk = Get-Content $report -Encoding UTF8 -Raw
           if ($game.ExitCode -ne 0) { throw "Player exited with $($game.ExitCode)" }
-          foreach ($milestone in @('ГЛАВА chapter1', 'забег записан', 'ГЛАВА chapter3', 'КАМПАНИЯ ЗАВЕРШЕНА')) {
+          foreach ($milestone in @('версия 1.0.5; Development: False', 'интро завершилось', 'ГЛАВА chapter1', 'забег записан', 'глава III: в диалоге показан портрет Eye', 'КАМПАНИЯ ЗАВЕРШЕНА')) {
             if (!$walk.Contains($milestone)) { throw "Missing milestone $milestone" }
           }
-          foreach ($frame in @('01_start', '04_chapter1', '05_board_run', '08_ending')) {
+          foreach ($frame in @('00_intro', '01_start', '04_chapter1', '05_board_run', '05_chapter3_eye', '08_ending')) {
             if (!(Test-Path (Join-Path $shots ($frame + '.tga')))) { throw "Missing frame $frame" }
           }
       - name: Save Windows screenshots and report
