@@ -76,11 +76,9 @@ namespace Horse.Gameplay.Descent
             if (kit && kit.descentShader) shader = kit.descentShader;
             material = new Material(shader) { name = "Descent (runtime)", enableInstancing = false };
             // Hand-painted stone on the shaft walls (the fx pieces keep their own material without paint).
-            // Warm sandstone (Art/Scripts/gen_warm_stone.py, from StonePaint, BasaltGrain and FissureMask).
-            var paint = Resources.Load<Texture2D>("GambitPaint/StonePaintWarm");
-            if (!paint) paint = Resources.Load<Texture2D>("GambitPaint/StonePaint");
+            var paint = Resources.Load<Texture2D>("GambitPaint/StonePaint");
             if (paint) Shader.SetGlobalTexture("_GambitPaintTex", paint);
-            material.SetFloat("_PaintStrength", .7f);
+            material.SetFloat("_PaintStrength", .85f);
             chapter = start;
             from = to = DescentDepth.Get(start);
             DepthMeters = from.DepthMeters;
@@ -177,6 +175,7 @@ namespace Horse.Gameplay.Descent
             }
             AnimateMotes(dt, speedScale, fall);
             AnimateEye(dt);
+            AnimateTorches();
             ApplyGlobals(dt);
         }
 
@@ -203,8 +202,91 @@ namespace Horse.Gameplay.Descent
         static readonly Color WarmStone = new(.42f, .33f, .26f);
         static readonly Color WarmStoneLight = new(.56f, .44f, .34f);
 
+        // ---------------------------------------------------------------- torchlight
+
+        const float TorchY = 3.9f, TorchFirst = -14f + 4f, TorchStep = 16f;
+        static readonly Color TorchWarm = new(1f, .52f, .2f);
+        readonly List<Vector3> pendingHalos = new();
+        readonly List<(SpriteRenderer halo, float seed, float size)> halos = new();
+        static Sprite haloSprite;
+        static Material haloMaterial;
+
+        /// <summary>The stone around each torch catches its warm light; between torches the wall falls back to dark.</summary>
+        static Color TorchLit(Color c, float y, float z, int index)
+        {
+            float pool = 0f;
+            for (float tz = TorchFirst + (index % 2) * 8f; tz < 46f; tz += TorchStep)
+            {
+                float dy = (y - TorchY) / 2.4f, dz = (z - tz) / 3.4f;
+                pool += Mathf.Exp(-(dy * dy + dz * dz));
+            }
+            pool = Mathf.Clamp01(pool);
+            Color dark = DescentMesh.Shade(c, .72f);
+            return new Color(
+                Mathf.Lerp(dark.r, c.r * (1f + 1.1f * TorchWarm.r), pool),
+                Mathf.Lerp(dark.g, c.g * (1f + 1.1f * TorchWarm.g), pool),
+                Mathf.Lerp(dark.b, c.b * (1f + 1.1f * TorchWarm.b), pool), c.a);
+        }
+
+        static Sprite HaloSprite()
+        {
+            if (haloSprite) return haloSprite;
+            const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Torch halo" };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + .5f) / n * 2f - 1f, dy = (y + .5f) / n * 2f - 1f;
+                    float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(255 * a * a * a));
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            haloSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+            Shader sprites = Shader.Find("Sprites/Default");
+            if (sprites) haloMaterial = new Material(sprites) { name = "Torch halo (runtime)" };
+            return haloSprite;
+        }
+
+        void AddHalos(Transform segment)
+        {
+            Sprite sprite = HaloSprite();
+            foreach (Vector3 at in pendingHalos)
+            {
+                var go = new GameObject("Torch glow");
+                go.transform.SetParent(segment, false);
+                go.transform.localPosition = at;
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = sprite;
+                if (haloMaterial) sr.sharedMaterial = haloMaterial;
+                sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                float size = Random.Range(2.6f, 3.2f);
+                halos.Add((sr, Random.value * 100f, size));
+            }
+            pendingHalos.Clear();
+        }
+
+        /// <summary>Every torch flickers on its own; far down the shaft its glow sinks into the fog.</summary>
+        void AnimateTorches()
+        {
+            Vector3 cam = view ? view.transform.position : Vector3.zero;
+            Quaternion facing = view ? view.transform.rotation : Quaternion.identity;
+            foreach (var (halo, seed, size) in halos)
+            {
+                if (!halo) continue;
+                float flicker = .75f + .25f * Mathf.PerlinNoise(clock * 6f, seed) + .1f * Mathf.Sin(clock * 23f + seed);
+                float fade = view ? Mathf.Clamp01(1f - (Vector3.Distance(halo.transform.position, cam) - 8f) / 30f) : 1f;
+                halo.color = new Color(TorchWarm.r, TorchWarm.g, TorchWarm.b, .42f * flicker * fade);
+                halo.transform.localScale = Vector3.one * size * (.92f + .12f * flicker);
+                halo.transform.rotation = facing;
+            }
+        }
+
         void RebuildLayers(DescentLevel level)
         {
+            halos.Clear();
+            pendingHalos.Clear();
             foreach (Layer layer in layers)
             {
                 foreach (Transform segment in layer.segments) Destroy(segment.gameObject);
@@ -238,6 +320,7 @@ namespace Horse.Gameplay.Descent
                     renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                     renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
                     layer.segments.Add(go.transform);
+                    AddHalos(go.transform);
                 }
             }
         }
@@ -267,6 +350,7 @@ namespace Horse.Gameplay.Descent
                 {
                     float len = Range(r, 1.7f, 2.3f);
                     Color c = DescentMesh.Shade(stone, Range(r, .86f, 1.1f));
+                    if (depthLayer == 0) c = TorchLit(c, y + course * .5f, z + len * .5f, index);
                     float jut = depthLayer == 0 ? Range(r, -.04f, .04f) : 0f;
                     b.Box(new Vector3(face + side * jut, y + course * .5f, z + len * .5f), new Vector3(depth, course - .07f, len - .07f), c);
                     z += len;
@@ -287,7 +371,10 @@ namespace Horse.Gameplay.Descent
             // A torch on every other pilaster of the near wall, warm in every chapter.
             if (depthLayer == 0)
                 for (float z = zFrom + 4f + (index % 2) * 8f; z < zTo; z += 16f)
+                {
                     FireTorch(b, new Vector3(face - side * (depth * .5f + .3f), 3.4f, z), side);
+                    pendingHalos.Add(new Vector3(face - side * (depth * .5f + .5f), 3.4f + .5f, z));
+                }
             // Faint amber runes cut into some blocks, as before.
             for (int i = 0; i < 5; i++)
             {
