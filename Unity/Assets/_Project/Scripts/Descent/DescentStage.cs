@@ -25,6 +25,10 @@ namespace Horse.Gameplay.Descent
 
         Canvas hud;
         Text depthLabel;
+        Image depthArrow;
+        Sprite[] arrowFrames;
+        float arrowClock, tick;
+        int lastTens = int.MinValue;
         CanvasGroup hudGroup;
         Light key;
         Bloom bloom;
@@ -130,8 +134,26 @@ namespace Horse.Gameplay.Descent
             hudGroup.interactable = false;
             // Only the depth, no plate: the chapter name is already on the story screens.
             depthLabel = StoryUiStyle.CreateText(hud.transform, "Depth", "", 34, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleRight);
-            StoryUiStyle.SetAnchors(depthLabel.rectTransform, .80f, .915f, .985f, .99f);
+            StoryUiStyle.SetAnchors(depthLabel.rectTransform, .76f, .915f, .95f, .99f);
+            depthLabel.rectTransform.pivot = new Vector2(1f, .5f);
             depthLabel.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, .8f);
+            // Bronze chevrons sliding down beside the number (a 32-frame Blender loop, Art/GambitCutscenes/render_depth_chevrons.py).
+            var sheet = Resources.Load<Texture2D>("EyeFlipbook/DepthChevrons");
+            if (sheet)
+            {
+                const int cell = 128, columns = 8, frames = 32;
+                arrowFrames = new Sprite[frames];
+                for (int k = 0; k < frames; k++)
+                    arrowFrames[k] = Sprite.Create(sheet, new Rect(k % columns * cell, sheet.height - (k / columns + 1) * cell, cell, cell),
+                        new Vector2(.5f, .5f), 100f);
+                var arrow = new GameObject("Depth arrow", typeof(RectTransform), typeof(Image));
+                arrow.transform.SetParent(hud.transform, false);
+                depthArrow = arrow.GetComponent<Image>();
+                depthArrow.sprite = arrowFrames[0];
+                depthArrow.preserveAspect = true;
+                depthArrow.raycastTarget = false;
+                StoryUiStyle.SetAnchors(depthArrow.rectTransform, .952f, .915f, .992f, .99f);
+            }
         }
 
         /// <summary>Hide everything while an additive cutscene owns the screen.</summary>
@@ -257,6 +279,22 @@ namespace Horse.Gameplay.Descent
             float emphasis = Backdrop.IsDescending || hudHold > 0f ? 1f : 0f;
             depthLabel.fontSize = Mathf.RoundToInt(Mathf.Lerp(depthLabel.fontSize, 34 + 14 * emphasis, 1f - Mathf.Exp(-8f * dt)));
             depthLabel.color = Color.Lerp(StoryUiStyle.PrimaryAccent, StoryUiStyle.DangerAccent, Backdrop.FallStrength);
+            // Every ten metres the number throbs, like a mark scratched on the shaft wall going by.
+            int tens = Mathf.FloorToInt(Backdrop.DepthMeters / 10f);
+            if (lastTens != int.MinValue && tens != lastTens) tick = 1f;
+            lastTens = tens;
+            tick = Mathf.MoveTowards(tick, 0f, dt * 5f);
+            depthLabel.rectTransform.localScale = Vector3.one * (1f + .12f * tick * tick);
+            if (depthArrow)
+            {
+                // Idle: the chevrons drift slowly; falling: they race, faster the harder the fall.
+                float fps = Backdrop.IsDescending ? 22f + 26f * Backdrop.FallStrength : 6f;
+                arrowClock = (arrowClock + dt * fps) % arrowFrames.Length;
+                depthArrow.sprite = arrowFrames[(int)arrowClock];
+                Color c = Color.Lerp(Color.white, depthLabel.color, .3f);
+                depthArrow.color = new Color(c.r, c.g, c.b, 1f);
+                depthArrow.rectTransform.localScale = Vector3.one * (1f + .08f * tick);
+            }
         }
 
         void OnDestroy()

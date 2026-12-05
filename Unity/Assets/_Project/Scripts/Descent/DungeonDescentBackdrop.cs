@@ -529,8 +529,8 @@ namespace Horse.Gameplay.Descent
                 p = next;
                 radius *= .82f;
             }
-            // Roots feed on memories here: faint mint sap at the tips.
-            b.Ball(p, Vector3.one * .16f, DescentMesh.Glow(Horse.Gameplay.Story.NordPalette.WinterholdIce, .8f));
+            // Roots feed on memories here: a coal of sap at each tip.
+            b.Ball(p, Vector3.one * .16f, DescentMesh.Glow(RuneEmber, .8f));
         }
 
         static void Torch(DescentMesh b, Vector3 at, int side, Color flame)

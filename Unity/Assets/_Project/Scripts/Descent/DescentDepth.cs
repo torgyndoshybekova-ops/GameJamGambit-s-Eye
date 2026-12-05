@@ -63,7 +63,7 @@ namespace Horse.Gameplay.Descent
                 DescentProps.Chains),
             new(DescentChapter.Gallery, 120, "Глава I · Галерея предсказаний",
                 "#4a392b", "#e9e09f", "#0b0806", "#c8601f", "#d8b088", 9.5f, 48f, .36f, .54f, 6.2f, 7.0f,
-                DescentProps.Chains | DescentProps.Roots | DescentProps.Frescoes),
+                DescentProps.Chains | DescentProps.Roots),
             new(DescentChapter.Market, 230, "Глава II · Рынок последнего шанса",
                 "#46362a", "#e0c49a", "#0a0806", "#cc5a20", "#cfa47c", 9f, 44f, .42f, .62f, 5.0f, 6.6f,
                 DescentProps.Chains | DescentProps.BlueTorches | DescentProps.Roots),
