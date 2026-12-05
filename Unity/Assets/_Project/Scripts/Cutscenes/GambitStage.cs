@@ -26,7 +26,7 @@ namespace Horse.Gameplay.Gambit
             material.SetFloat("_Metallic", metal);
             material.SetFloat("_ShadeMin", .66f);
             material.SetFloat("_BacklightStrength", .30f);
-            material.SetColor("_RimColor", Hex("#69bcc8"));
+            material.SetColor("_RimColor", Hex("#d8935a")); // torch-warm rim, like the shaft
             material.SetColor("_EmissionColor", tint * emission);
             materials.Add(material);
             return material;
@@ -60,7 +60,7 @@ namespace Horse.Gameplay.Gambit
         {
             var camera = Group(parent, "Camera", Vector3.zero).gameObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = Hex("#080f1a");
+            camera.backgroundColor = Hex("#0b0705");
             camera.fieldOfView = fieldOfView;
             camera.nearClipPlane = .07f;
             camera.farClipPlane = 58f;
