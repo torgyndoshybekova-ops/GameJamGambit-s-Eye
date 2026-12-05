@@ -48,7 +48,7 @@ namespace Horse.Gameplay.Enemies
             if (open || disposed) return;
             open = true;
             jumped = landed = false;
-            foreach (var unit in units) unit.OnPlayerTurnStart(player);
+            foreach (var unit in units.ToArray()) if (unit && !disposed) unit.OnPlayerTurnStart(player);
         }
 
         public bool TryBeginJump()
@@ -62,7 +62,8 @@ namespace Horse.Gameplay.Enemies
         {
             if (!open || !jumped || landed) return;
             landed = true;
-            foreach (var unit in units) unit.OnPlayerLandedOn(player);
+            // A landing can trigger effects that spawn or retire units: walk a snapshot of the pack.
+            foreach (var unit in units.ToArray()) if (unit && !disposed) unit.OnPlayerLandedOn(player);
         }
 
         public void EndTurn()
@@ -74,7 +75,7 @@ namespace Horse.Gameplay.Enemies
 
         public void TickVisuals(float dt)
         {
-            foreach (var unit in units) unit.TickVisuals(dt);
+            foreach (var unit in units.ToArray()) if (unit) unit.TickVisuals(dt);
         }
 
         void Resolve(PackBEffect effect)
