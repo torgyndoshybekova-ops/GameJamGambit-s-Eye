@@ -534,27 +534,58 @@ namespace Horse.Gameplay.Descent
             eyeBall = new GameObject("Eyeball").transform;
             eyeBall.SetParent(eye, false);
             var b = new DescentMesh();
-            // The lens: a dark almond, dull red fire at the rim, then the hot orange iris.
+            // The lens: a dark almond rimmed with dull red fire, filled with streaks of flame drawn in towards the
+            // centre, as if the fire itself were the eye.
             b.Ball(Vector3.zero, new Vector3(LensWidth * 1.04f, LensHeight * 1.04f, 1.0f), EyeCoal);
             b.Ball(new Vector3(0, 0, -.22f), new Vector3(LensWidth, LensHeight, 1.1f), DescentMesh.Glow(new Color(.45f, .04f, .01f), .8f));
-            b.Ball(new Vector3(0, 0, -.42f), new Vector3(LensWidth * .74f, LensHeight * .8f, 1.0f), DescentMesh.Glow(new Color(.9f, .2f, .02f)));
+            b.Ball(new Vector3(0, 0, -.42f), new Vector3(LensWidth * .8f, LensHeight * .84f, 1.0f), DescentMesh.Glow(new Color(.7f, .12f, .015f)));
+            var streaks = new System.Random(4242);
+            for (int i = 0; i < 96; i++)
+            {
+                float a = (i + Range(streaks, -.4f, .4f)) * Mathf.PI * 2f / 96f;
+                float ex = Mathf.Cos(a) / (LensWidth * .4f), ey = Mathf.Sin(a) / (LensHeight * .42f);
+                float rim = 1f / Mathf.Sqrt(ex * ex + ey * ey);
+                float r0 = Range(streaks, 1.2f, 1.45f), r1 = rim * Range(streaks, .72f, 1f);
+                float mid = (r0 + r1) * .5f;
+                Color c = Color.Lerp(new Color(.6f, .07f, .01f), new Color(1f, .45f, .05f), Range(streaks, 0f, 1f));
+                b.Box(new Vector3(Mathf.Cos(a) * mid, Mathf.Sin(a) * mid, -.93f - .003f * (i % 4)),
+                    new Vector3(r1 - r0, Range(streaks, .05f, .12f), .02f), DescentMesh.Glow(c, Range(streaks, .75f, 1f)),
+                    Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg));
+            }
             AddPart("Fire lens", eyeBall, b, tint: true);
 
             // The core, its dark limbal ring and the slit follow the gaze together, as on the board.
             iris = new GameObject("Iris").transform;
             iris.SetParent(eyeBall, false);
             b.Clear();
-            b.Ball(new Vector3(0, 0, -.72f), new Vector3(2.3f, 2.5f, .5f), DescentMesh.Glow(new Color(1f, .45f, .05f)));
-            b.Ring(new Vector3(0, 0, -.84f), Quaternion.identity, 2.0f, .14f, 36, new Color(.2f, .05f, .02f, 0f));
+            // A cat's iris, yellow at the heart and orange at its dark edge, with fine streaks swirling slowly.
+            b.Ball(new Vector3(0, 0, -.92f), new Vector3(2.5f, 2.7f, .5f), DescentMesh.Glow(new Color(1f, .5f, .05f)));
+            b.Ball(new Vector3(0, 0, -.98f), new Vector3(1.8f, 2.3f, .4f), DescentMesh.Glow(new Color(1f, .82f, .25f)));
+            b.Ring(new Vector3(0, 0, -1.04f), Quaternion.identity, 1.3f, .12f, 40, new Color(.2f, .05f, .02f, 0f));
             AddPart("Core", iris, b, tint: true);
+            swirl = new GameObject("Iris streaks").transform;
+            swirl.SetParent(iris, false);
+            b.Clear();
+            for (int i = 0; i < 60; i++)
+            {
+                float a = (i + Range(streaks, -.3f, .3f)) * Mathf.PI * 2f / 60f;
+                float r0 = Range(streaks, .3f, .5f), r1 = Range(streaks, .9f, 1.22f);
+                float mid = (r0 + r1) * .5f;
+                Color c = Color.Lerp(new Color(1f, .85f, .35f), new Color(.85f, .22f, .02f), Range(streaks, 0f, 1f));
+                b.Box(new Vector3(Mathf.Cos(a) * mid, Mathf.Sin(a) * mid * 1.15f, -1.19f - .002f * (i % 3)),
+                    new Vector3(r1 - r0, Range(streaks, .03f, .07f), .02f), DescentMesh.Glow(c, Range(streaks, .8f, 1f)),
+                    Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg));
+            }
+            AddPart("Streaks", swirl, b, tint: true);
 
             pupil = new GameObject("Pupil").transform;
             pupil.SetParent(iris, false);
-            pupil.localPosition = new Vector3(0, 0, -1.08f);
+            pupil.localPosition = new Vector3(0, 0, -1.24f);
             b.Clear();
-            b.Box(Vector3.zero, new Vector3(.72f, 3.0f, .1f), new Color(.02f, .0f, .01f, 0));
-            b.Ball(new Vector3(0, 1.45f, 0), new Vector3(.44f, .6f, .1f), new Color(.02f, .0f, .01f, 0));
-            b.Ball(new Vector3(0, -1.45f, 0), new Vector3(.44f, .6f, .1f), new Color(.02f, .0f, .01f, 0));
+            // The slit opens on a pit: a black blade with pointed ends, edged with a thin white-hot glow.
+            b.Ball(new Vector3(0, 0, .03f), new Vector3(.84f, 3.8f, .06f), DescentMesh.Glow(new Color(1f, .62f, .16f), .9f));
+            b.Ball(Vector3.zero, new Vector3(.66f, 3.6f, .1f), new Color(.015f, .0f, .008f, 0));
+            b.Box(Vector3.zero, new Vector3(.4f, 2.6f, .12f), new Color(.015f, .0f, .008f, 0));
             AddPart("Slit", pupil, b);
 
             // Seven rings, as on the board: blackened iron with a thin glowing copper edge.
@@ -571,6 +602,69 @@ namespace Horse.Gameplay.Descent
                 ringTilt[i] = i * 37.7f;
             }
             BuildEmbers();
+            BuildCorona();
+        }
+
+        // ---------------------------------------------------------------- the corona of fire
+
+        Transform corona, swirl;
+        readonly List<(Transform tongue, float angle, float length, float phase)> tongues = new();
+
+        /// <summary>Tongues of fire all around the lens, longest on top because fire rises; they lick and lean.</summary>
+        void BuildCorona()
+        {
+            var b = new DescentMesh();
+            // One tongue, pointing up: red outside, then orange, a yellow heart near the base.
+            Color red = DescentMesh.Glow(new Color(.6f, .07f, .01f), .85f), orange = DescentMesh.Glow(new Color(.95f, .32f, .03f)),
+                yellow = DescentMesh.Glow(new Color(1f, .7f, .2f));
+            b.Ball(new Vector3(0, .3f, 0), new Vector3(.5f, .62f, .05f), red);
+            b.Ball(new Vector3(.04f, .62f, 0), new Vector3(.3f, .62f, .05f), red);
+            b.Ball(new Vector3(.08f, .92f, 0), new Vector3(.13f, .36f, .05f), red);
+            b.Ball(new Vector3(0, .26f, -.03f), new Vector3(.32f, .46f, .05f), orange);
+            b.Ball(new Vector3(.03f, .5f, -.03f), new Vector3(.17f, .4f, .05f), orange);
+            b.Ball(new Vector3(0, .2f, -.06f), new Vector3(.15f, .28f, .05f), yellow);
+            Mesh mesh = b.Build("Flame tongue");
+            meshes.Add(mesh);
+            corona = new GameObject("Corona").transform;
+            corona.SetParent(eye, false);
+            var rng = new System.Random(1717);
+            const int count = 64;
+            for (int i = 0; i < count; i++)
+            {
+                float a = (i + Range(rng, -.35f, .35f)) * Mathf.PI * 2f / count;
+                var go = new GameObject("Tongue", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(corona, false);
+                go.GetComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = go.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = eyeTint ? eyeTint : material;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                // Fire rises: long tongues on top, short ones underneath.
+                float up = Mathf.Sin(a);
+                float length = Range(rng, .9f, 1.8f) * (up > 0f ? 1f + 1.3f * up * up : 1f + .45f * up);
+                tongues.Add((go.transform, a, length, Range(rng, 0f, 100f)));
+            }
+        }
+
+        void AnimateCorona()
+        {
+            if (swirl) swirl.localRotation = Quaternion.Euler(0f, 0f, -clock * 7f);
+            if (!corona) return;
+            bool open = eyeBall.gameObject.activeSelf;
+            if (corona.gameObject.activeSelf != open) corona.gameObject.SetActive(open);
+            if (!open) return;
+            corona.localPosition = eyeBall.localPosition;
+            float roar = (1f + .7f * flare) * Mathf.Lerp(.2f, 1f, eyeBall.localScale.y);
+            foreach (var (tongue, a, length, phase) in tongues)
+            {
+                float flicker = Mathf.PerlinNoise(phase, clock * 2.4f);
+                float outward = a * Mathf.Rad2Deg - 90f;
+                // Each tongue curls up a little, as fire does, and sways in a slow draught.
+                float lean = Mathf.DeltaAngle(outward, 0f) * .3f + (Mathf.PerlinNoise(phase + 9f, clock * .8f) - .5f) * 36f;
+                tongue.localPosition = new Vector3(Mathf.Cos(a) * LensWidth * .47f, Mathf.Sin(a) * LensHeight * .47f, .25f);
+                tongue.localRotation = Quaternion.Euler(0f, 0f, outward + lean);
+                tongue.localScale = new Vector3(.7f + .4f * flicker, length * (.5f + flicker) * roar, 1f);
+            }
         }
 
         Material eyeTint;
@@ -697,7 +791,7 @@ namespace Horse.Gameplay.Descent
             {
                 // Deeper chapters burn redder; a prediction flashes white-hot.
                 // The descent shader brightens glow 1.6-2.4x: keep the fire under 1 so the tonemapper leaves it orange.
-                Color depth = Color.Lerp(Color.white, Color.Lerp(from.Eye, to.Eye, blend), .3f) * .55f;
+                Color depth = Color.Lerp(Color.white, Color.Lerp(from.Eye, to.Eye, blend), .25f) * .66f;
                 float pulse = 1f + .12f * Mathf.Sin(clock * 3.1f);
                 eyeTint.color = Color.Lerp(depth * pulse, Color.white * .8f, .45f * flare);
             }
@@ -713,6 +807,7 @@ namespace Horse.Gameplay.Descent
             }
             ApplyEnding(dt, drift);
             AnimateEmbers(dt);
+            AnimateCorona();
         }
 
         // ---------------------------------------------------------------- endings
