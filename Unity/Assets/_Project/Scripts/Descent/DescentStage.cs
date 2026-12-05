@@ -159,8 +159,11 @@ namespace Horse.Gameplay.Descent
         {
             BoardMode = board;
             key.enabled = board;
-            grade.saturation.Override(board ? -6f : -24f);
-            split.shadows.Override(board ? new Color(.5f, .5f, .5f) : NordPalette.WinterholdGlacier);
+            // The shaft is torch-lit: warm umber shadows and nearly full colour, so fire reads as fire (the old
+            // northern grade, -24 saturation and glacier-blue shadows, turned the stone green-grey).
+            grade.saturation.Override(board ? -6f : -4f);
+            split.shadows.Override(board ? new Color(.5f, .5f, .5f) : new Color(.6f, .47f, .36f));
+            bloom.threshold.Override(board ? .86f : .7f);
             Shader.SetGlobalVector(HorizonFadeId, board ? new Vector4(9f, 17f, 0f, 1f) : Vector4.zero);
             poseFromPosition = View.transform.localPosition;
             poseFromRotation = View.transform.localRotation;
