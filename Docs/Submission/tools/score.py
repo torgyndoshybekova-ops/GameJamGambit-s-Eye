@@ -69,12 +69,17 @@ def rush(t0, t1, gain=.35, rise=True):
         s.append(gain * lp * env)
     add(t0, s)
 
-# 1. Drone bed in D minor: D2, A2, D3 with slow beating; swells in the descent and the bestiary.
+# 1. Drone bed in D minor: D2, A2, D3 with slow beating; it swells in the fight with the Eye and at the title.
+fight0 = cue.get('БОЙ С ГЛАЗОМ', 45.8)
+shatter = cue.get('ЛИНЗА РАЗБИТА', fight0 + 13)
+title = cue.get('GAMBIT’S EYE', length - 5)
+
 def bed_level(x):
     level = .10
     if x < 3: level = .06 + .04 * x / 3
-    if 30 < x < 42: level = .14
-    if x > 55.5: level = .12 + .1 * min(1, (x - 55.5) / 8)
+    if fight0 < x < shatter: level = .12 + .08 * (x - fight0) / max(1, shatter - fight0)
+    if shatter <= x < shatter + 2: level = .05
+    if x > title - .5: level = .12 + .1 * min(1, (x - title + .5) / 3)
     if x > length - 2.5: level *= max(0, (length - x) / 2.5)
     return level
 
@@ -85,7 +90,7 @@ for k in range(N):
          .55 * math.sin(2 * math.pi * 110.0 * x) * lfo + .35 * math.sin(2 * math.pi * 146.83 * x + math.sin(x * .3)))
     buf[k] += bed_level(x) * v * .55
 
-# 2. Intro: the Eye's heartbeat, the fall, the title boom and the bell.
+# 2. Start screen: the Eye's heartbeat, the fall down the shaft, the title boom and the bell.
 for t in (0.6, 1.7, 2.8): heart(t, .45)
 rush(3.0, 7.2, .4)
 boom(7.2, 1.0)
@@ -95,40 +100,51 @@ bell(8.1, 880.0, .12)
 # 3. Captions: a hit on every secret word, a softer one on the others.
 words = {'АЛГОРИТМ', 'АУКЦИОН', 'СВИДЕТЕЛЬ', 'АЛИБИ'}
 for t, w in cues:
-    if w.startswith('GAMBIT'): continue
+    if w.startswith('GAMBIT') or w == 'ЛИНЗА РАЗБИТА': continue
     if w in words:
         boom(t, .7, 64, 38, .9); bell(t + .05, 440.0 if w != 'АЛИБИ' else 392.0, .14, 2.2)
+    elif w == 'ПРОЧИТАЛ':
+        boom(t, .5, 50, 30, .7); bell(t + .05, 311.1, .1, 1.6)   # low and sour: the Eye wins this one
+    elif w == 'ОБМАНУЛИ':
+        hit(t, .45); bell(t + .05, 880.0, .12, 1.4)             # bright: the Eye is wrong
     else:
         hit(t, .35)
 
-# 4. The run: a pulse on every move and a minor arpeggio above it.
-run0 = cue.get('АЛГОРИТМ', 14.3) + 3.2
+# 4. The run: a pulse on every jump and a minor arpeggio above it.
+run0 = cue.get('АЛГОРИТМ', 15.5) + 2.6
 arp = [293.66, 349.23, 440.0, 554.37, 440.0, 349.23]
 t = run0; i = 0
-while t < cue.get('ДОСЬЕ АЛГОРИТМА', 27.6):
-    thump(t, .32); pluck(t + .02, arp[i % len(arp)], .09)
+while t < cue.get('АУКЦИОН', 31.5) - .6:
+    thump(t, .3); pluck(t + .02, arp[i % len(arp)], .08)
     t += .62; i += 1
 
-# 5. Bestiary: seven strikes, seven deaths.
-b0 = cue.get('7 ГЕРОЕВ ПРОТИВ 7 ВРАГОВ', 30.2)
-heart(b0 + .1, .5)
-for c in range(7): hit(b0 + 1.35 + c * .315, .42); pluck(b0 + 1.35 + c * .315, 146.83 * (1 + c * .12), .05, .5)
-d0 = cue.get('У КАЖДОГО — СВОЯ СМЕРТЬ', 37.9)
-for c in range(7): boom(d0 + c * .323, .4, 90, 40, .35); hit(d0 + c * .323 + .02, .3)
-
-# 6. Auction coins, a heartbeat under the Witness and the Alibi.
-a0 = cue.get('АУКЦИОН', 42.1)
+# 5. Auction coins, a heartbeat under the Witness and the Alibi.
+a0 = cue.get('АУКЦИОН', 31.5)
 for c in range(5): bell(a0 + 2.0 + c * .11, 1318.5 + c * 90, .06, .6)
 for w in ('СВИДЕТЕЛЬ', 'АЛИБИ'):
     if w in cue:
         for k in range(3): heart(cue[w] + .6 + k * 1.15, .35)
 
-# 7. The descent: three falls toward −666 m, then the title.
-s0 = cue.get('СПУСК К ГЛАЗУ', 55.6)
-for k in range(3): rush(s0 + k * 2.7, s0 + k * 2.7 + 2.6, .3 + .06 * k); boom(s0 + k * 2.7 + 2.55, .45 + .1 * k, 60, 34, .8)
-t0 = cue.get('GAMBIT’S EYE', 63.8)
-boom(t0, 1.0, 55, 30, 1.8)
-bell(t0 + .9, 587.3, .32, 3.5); bell(t0 + .9, 293.66, .2, 3.5)
+# 6. The fight with the Eye: a heartbeat that quickens, a crack on the off-beats, then the lens breaks.
+t = fight0 + .4; gap = 1.0
+while t < shatter - .3:
+    heart(t, .42); pluck(t + .5, 146.83, .05, .4)
+    t += gap; gap = max(.45, gap * .93)
+rush(shatter - 2.2, shatter, .35)
+boom(shatter, 1.0, 62, 30, 1.6)
+for c in range(9):  # glass: high bells scattering
+    bell(shatter + .03 + c * .045, 1760 + c * 233, .07, .9)
+n = int(.6 * SR); burst = []
+for k in range(n):
+    x = k / SR
+    burst.append(.5 * (rnd.random() * 2 - 1) * math.exp(-x * 9))
+add(shatter, burst)
+
+# 7. An ending, then the title card.
+e0 = cue.get('ЧЕТЫРЕ ФИНАЛА', shatter + 3)
+for k, f in enumerate((293.66, 369.99, 440.0, 587.33)): bell(e0 + .2 + k * .55, f, .14, 2.6)
+boom(title, 1.0, 55, 30, 1.8)
+bell(title + .9, 587.3, .32, 3.5); bell(title + .9, 293.66, .2, 3.5)
 
 # Fade out and normalise.
 for k in range(max(0, N - int(1.5 * SR)), N): buf[k] *= (N - k) / (1.5 * SR)
