@@ -2,6 +2,7 @@ using System;
 using Horse.Core;
 using Horse.Gameplay.Descent;
 using Horse.Gameplay.Enemies;
+using Horse.Gameplay.Story.Eye;
 using UnityEngine;
 
 namespace Horse.Gameplay.Story
@@ -21,6 +22,7 @@ namespace Horse.Gameplay.Story
         readonly GameParams rules;
         readonly BoardTorches torches;
         readonly StoryWalls walls;
+        public GambitEyeView Eye { get; }
         GameSession session;
         MoveResult flight;
         int runSeed;
@@ -40,20 +42,22 @@ namespace Horse.Gameplay.Story
             ribbon = new RibbonView(stage.BoardRoot, theme, defaults, rules.Columns);
             enemies = new EnemyDirector(stage.BoardRoot, message => EnemyEvent?.Invoke(message));
             EnemyMotion.Impact += EnemyImpact;
+            DescentKit kit = DescentKit.Load();
+            if (kit && kit.HasBoardMaterials)
+                ribbon.ApplyStoryMasonry(kit.floorBasalt, kit.wallBasalt, kit.lavaCrackBed);
+            walls = new StoryWalls(stage.BoardRoot, rules.Columns, kit);
             torches = new BoardTorches(stage.BoardRoot);
-            BoardTorches.Repaint(ribbon);
-            walls = new StoryWalls(stage.BoardRoot, ribbon, rules.Columns);
+            Eye = GambitEyeView.Create(stage.BoardRoot, stage.View, ribbon.LandingPoint);
         }
 
         /// <summary>
-        /// The Dungeon theme, retuned for the story in the northern palette (NordPalette): grey stone, soot, snow-white
-        /// highlights, pale straw gold for the marks and one ember fire. A runtime copy, so the Ride scene and the
-        /// theme asset stay as they are.
+        /// Story-only Dungeon colours for the hero effects, move marks and flames.
+        /// The masonry uses the Lit materials in DescentKit.
         /// </summary>
         internal static ThemeData StoryTheme(ThemeData dungeon)
         {
             ThemeData nord = UnityEngine.Object.Instantiate(dungeon);
-            nord.name = "Dungeon (story, northern palette)";
+            nord.name = "Dungeon (story board)";
             nord.stoneColor = NordPalette.Step(NordPalette.WindhelmStone, .82f);
             nord.stoneDarkColor = NordPalette.Step(NordPalette.MorthalSoot, .4f);
             nord.dark = NordPalette.Step(NordPalette.DawnstarNight, .8f);
@@ -62,8 +66,8 @@ namespace Horse.Gameplay.Story
             nord.fogColor = NordPalette.Step(NordPalette.DawnstarNight, .26f);
             nord.fogMimicColor = NordPalette.Step(NordPalette.SolitudeBlood, .4f);
             nord.ivory = NordPalette.WinterholdSnow;
-            nord.mint = NordPalette.WinterholdSnow;
-            nord.amber = NordPalette.WhiterunStraw;
+            nord.mint = new Color32(255, 216, 171, 255);
+            nord.amber = new Color32(255, 181, 102, 255);
             nord.danger = NordPalette.Danger;
             nord.bluffGlow = NordPalette.WinterholdIce;
             nord.eyeColor = NordPalette.Fire;
@@ -121,6 +125,11 @@ namespace Horse.Gameplay.Story
             run.OnMoved += Moved;
             jumping = landBouncing = false;
             stage.SetBoardMode(true);
+            if (Eye)
+            {
+                stage.SetWorldEye(true);
+                Eye.Begin();
+            }
         }
 
         /// <summary>Call right after session.Start().</summary>
@@ -130,6 +139,7 @@ namespace Horse.Gameplay.Story
             ribbon.Pose(session.Horse.Col, session.Horse.Row, 0, 0, scroll);
             ribbon.UpdateMarkVisibility(session.Horse, snapReveal: true);
             ribbon.SetStartPulse(true);
+            torches.Tick(ribbon.ActorWorldPosition);
         }
 
         public void Detach()
@@ -142,8 +152,14 @@ namespace Horse.Gameplay.Story
             }
             session = null;
             enemies.Clear();
+            torches.Clear();
             ribbon.SetVisible(false);
             stage.SetBoardMode(false);
+            if (Eye)
+            {
+                Eye.End();
+                stage.SetWorldEye(false);
+            }
             stage.Backdrop.LookAt(null);
         }
 
@@ -161,8 +177,6 @@ namespace Horse.Gameplay.Story
             ribbon.SetMimicPhase(window.Phase == WavePhase.Mimic);
             ribbon.ShowMoves(session.GetLegalMoves(), window.IsFork, window.IsOpenPrediction ? window.OpenPrediction : null);
             ribbon.UpdateMarkVisibility(session.Horse, snapReveal: session.InputLog.Count == 0);
-            // Algorithm: whenever the Eye is sure of the next move, it turns to the hero and flares.
-            if (window.IsOpenPrediction || window.MimicConfidencePercent >= 60) stage.Backdrop.Predict();
         }
 
         /// <summary>The enemies may hold the hero (glue, grab): ask them before GameSession.TryMove.</summary>
@@ -213,8 +227,7 @@ namespace Horse.Gameplay.Story
             }
             ribbon.AnimateVisuals(dt);
             enemies.Tick(dt, ribbon.BoardOrigin);
-            stage.Backdrop.LookAt(ribbon.ActorWorldPosition);
-            torches.Tick(ribbon.BoardOrigin, ribbon.ActorWorldPosition);
+            torches.Tick(ribbon.ActorWorldPosition);
         }
 
         void AnimateJump()
@@ -262,7 +275,6 @@ namespace Horse.Gameplay.Story
                 // The Eye guessed the move: it flares, the board bites, the camera jolts.
                 ribbon.TriggerMimicBite(flight.To, Vector2.zero);
                 ribbon.TriggerTileImpact(flight.To, false, true, juice, theme.danger);
-                stage.Backdrop.Predict();
                 stage.Shake(.22f, .28f);
                 stage.Punch(.8f);
             }
@@ -294,6 +306,7 @@ namespace Horse.Gameplay.Story
             enemies.Dispose();
             ribbon.Dispose();
             walls.Dispose();
+            if (Eye) UnityEngine.Object.Destroy(Eye.gameObject);
             UnityEngine.Object.Destroy(theme);
         }
     }

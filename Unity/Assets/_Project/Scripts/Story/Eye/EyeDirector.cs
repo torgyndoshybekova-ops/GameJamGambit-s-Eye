@@ -7,14 +7,15 @@ using UnityEngine.UI;
 namespace Horse.Gameplay.Story.Eye
 {
     /// <summary>
-    /// Глаз Гамбита во время забега. Слушает GameSession (окна, ходы, конец) и показывает над доской:
-    /// настроение Глаза, «уверенность N%» до хода, реплику из eye_lines.json и (в финале) трещины линзы.
-    /// Работает и на доске StoryCampaign (StoryRunScreen), и в Ride (HorseGame.StorySessionStarted).
+    /// Глаз Гамбита слушает GameSession: управляет 3D-глазом над доской (SetConfidence, LookAt, React, Crack, Shatter),
+    /// выводит только субтитр реплики снизу (≤2 строки) и 5 точек трещин в финальном бою (без карточки и полосы уверенности).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class EyeDirector : MonoBehaviour
     {
         const int SortingOrder = 160;
+        const int MaxSubtitleLines = 2;
+        const int MaxSubtitleCharsPerLine = 62;
         const float LineSeconds = 3.2f;
         const float LingerSeconds = 2.8f;
 
@@ -25,6 +26,7 @@ namespace Horse.Gameplay.Story.Eye
 
         public bool IsAttached => session != null;
         public bool IsBoss { get; private set; }
+        public GambitEyeView WorldEye => worldEye;
         public string CurrentLine { get; private set; } = string.Empty;
         public string CurrentTrigger { get; private set; } = string.Empty;
         public bool IsOverlayVisible => canvas && canvas.gameObject.activeSelf;
@@ -42,9 +44,11 @@ namespace Horse.Gameplay.Story.Eye
         bool lowEnergyReported;
 
         Canvas canvas;
-        Image moodGlow, confidenceFill;
-        Text moodText, confidenceText, lineText, lensText;
-        readonly Image[] pips = new Image[EyeLens.MaxCracks];
+        Text lineText;
+        GameObject crackDotsRoot;
+        readonly Image[] crackDots = new Image[EyeLens.MaxCracks];
+        GambitEyeView worldEye;
+        static Sprite dotSprite;
 
         /// <summary>Готовит реплики и память. persistMemory=false — память только на время сессии (проверки).</summary>
         public void Configure(bool persistMemory)
@@ -59,12 +63,13 @@ namespace Horse.Gameplay.Story.Eye
         public void UseLines(EyeLineBook book) => Lines = book ?? EyeLineBook.FromJson(null);
 
         /// <summary>Подключиться к забегу до session.Start(), чтобы поймать первое окно.</summary>
-        public void Attach(GameSession run, StoryState storyState, string chapter, bool boss = false)
+        public void Attach(GameSession run, StoryState storyState, string chapter, bool boss = false, GambitEyeView worldEye = null)
         {
             if (run == null) return;
             if (Lines == null || Memory == null) Configure(persistMemory: true);
             Detach();
             session = run;
+            this.worldEye = worldEye;
             state = storyState;
             chapterId = chapter ?? string.Empty;
             IsBoss = boss;
@@ -79,6 +84,12 @@ namespace Horse.Gameplay.Story.Eye
             run.OnMoved += HandleMove;
             run.OnGameOver += HandleGameOver;
             run.OnExternalEnergySpent += HandleExternalEnergySpent;
+
+            if (this.worldEye)
+            {
+                this.worldEye.SetConfidence(0f);
+                this.worldEye.LookAt(null);
+            }
 
             int madness = storyState != null ? storyState.GetMadness(storyState.Captain) : 0;
             Show(true);
@@ -99,6 +110,7 @@ namespace Horse.Gameplay.Story.Eye
                 session.OnExternalEnergySpent -= HandleExternalEnergySpent;
                 session = null;
             }
+            worldEye = null;
             lingerTimer = 0f;
             Show(false);
         }
@@ -114,6 +126,12 @@ namespace Horse.Gameplay.Story.Eye
         {
             if (session == null || (IsBoss && Lens.IsShattered)) return;
             EyeBeat beat = Mind.OnWindow(window.IsMimic, window.MimicConfidencePercent, session.OpenPrediction.HasValue);
+            if (worldEye)
+            {
+                worldEye.SetConfidence(beat.Confidence / 100f);
+                // A sealed forecast must not point the player to its tile.
+                worldEye.LookAt(window.OpenPrediction?.Apply(window.From));
+            }
             Emit(beat, direction: window.OpenPrediction);
             CheckEnergy();
         }
@@ -123,14 +141,32 @@ namespace Horse.Gameplay.Story.Eye
             if (session == null || !result.Landed) return;
             int percent = Mind.Confidence;
             EyeBeat beat = Mind.OnMove(result.Outcome, result.Dir);
+            if (worldEye)
+            {
+                if (result.Outcome == MoveOutcome.Read)
+                {
+                    worldEye.LookAt(result.To);
+                    worldEye.React(EyeReaction.Read);
+                }
+                else if (result.Outcome == MoveOutcome.Fooled)
+                {
+                    worldEye.React(EyeReaction.Fooled);
+                }
+                else
+                {
+                    worldEye.LookAt(null);
+                }
+            }
             if (IsBoss && Lens.Register(result.Outcome))
             {
                 if (Lens.IsShattered)
                 {
+                    if (worldEye) worldEye.Shatter();
                     Emit(Mind.EndBoss(shattered: true), force: true);
                     LensShattered?.Invoke();
                     return;
                 }
+                if (worldEye) worldEye.Crack(Lens.Cracks);
                 // Трещина линзы важнее обычной реплики об обмане.
                 beat = new EyeBeat(beat.Mood, beat.Confidence, EyeTrigger.LensCrack);
             }
@@ -191,6 +227,7 @@ namespace Horse.Gameplay.Story.Eye
             ended.OnGameOver -= HandleGameOver;
             ended.OnExternalEnergySpent -= HandleExternalEnergySpent;
             session = null;
+            worldEye = null;
             // Последняя реплика ещё немного видна поверх экрана итогов.
             lingerTimer = LingerSeconds;
         }
@@ -260,17 +297,8 @@ namespace Horse.Gameplay.Story.Eye
                 lingerTimer -= dt;
                 if (lingerTimer <= 0f) Show(false);
             }
-            if (moodGlow && IsOverlayVisible)
-            {
-                // Глаз «дышит»: быстрее, когда боится или злится.
-                float speed = Mind.Mood is EyeMood.Afraid or EyeMood.Angry ? 7f : 2.2f;
-                Color c = MoodColor(Mind.Mood);
-                c.a = .6f + .3f * Mathf.Sin(Time.unscaledTime * speed);
-                moodGlow.color = c;
-            }
+            Refresh();
         }
-
-        // ------------------------------------------------------------------ Панель над доской
 
         void Show(bool visible)
         {
@@ -281,76 +309,139 @@ namespace Horse.Gameplay.Story.Eye
 
         void Refresh()
         {
-            if (!canvas) return;
-            moodText.text = "Глаз Гамбита: " + EyeMind.MoodTitleRu(Mind.Mood);
-            moodText.color = MoodColor(Mind.Mood);
-            bool deciding = Mind.Confidence > 0;
-            confidenceText.text = deciding ? "Уверенность " + Mind.Confidence + "%" : string.Empty;
-            confidenceFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(Mind.Confidence / 100f), 1f);
-            confidenceFill.color = Mind.Confidence >= 70 ? StoryUiStyle.DangerAccent : StoryUiStyle.EyeViolet;
-            lineText.text = lineTimer > 0f || !IsAttached ? CurrentLine : string.Empty;
-
-            lensText.gameObject.SetActive(IsBoss);
-            for (int i = 0; i < pips.Length; i++)
+            if (lineText)
             {
-                pips[i].gameObject.SetActive(IsBoss);
-                pips[i].color = i < Lens.Cracks ? StoryUiStyle.PrimaryAccent : NordPalette.WithAlpha(StoryUiStyle.MutedText, .25f);
+                string raw = lineTimer > 0f || !IsAttached ? CurrentLine : string.Empty;
+                lineText.text = FormatSubtitle(raw);
             }
-            if (IsBoss)
-                lensText.text = Lens.IsShattered ? "Линза разбита, впереди дуэль Алиби"
-                    : "Трещин на линзе " + Lens.Cracks + " из " + EyeLens.MaxCracks + ". Обманите Глаз";
+            if (crackDotsRoot)
+            {
+                crackDotsRoot.SetActive(IsBoss);
+                if (IsBoss)
+                {
+                    Color lit = StoryUiStyle.PrimaryAccent;
+                    Color dim = NordPalette.WithAlpha(StoryUiStyle.MutedText, .32f);
+                    for (int i = 0; i < crackDots.Length; i++)
+                    {
+                        if (crackDots[i]) crackDots[i].color = i < Lens.Cracks ? lit : dim;
+                    }
+                }
+            }
         }
 
         void Build()
         {
             if (canvas) return;
-            canvas = StoryUiStyle.CreateOverlayCanvas(transform, "EyeDirectorCanvas", SortingOrder);
+            canvas = StoryUiStyle.CreateOverlayCanvas(transform, "Eye subtitles", SortingOrder);
             var raycaster = canvas.GetComponent<GraphicRaycaster>();
-            if (raycaster) raycaster.enabled = false; // панель только показывает, клики идут на доску
+            if (raycaster) raycaster.enabled = false;
 
-            Image card = StoryUiStyle.CreatePanel(canvas.transform, "Eye card", NordPalette.WithAlpha(StoryUiStyle.CardBg, .94f));
-            StoryUiStyle.SetAnchors(card.rectTransform, .785f, .8f, .985f, .975f); // a small plate in the corner, clear of the windows
-            StoryUiStyle.AddBorder(card, StoryUiStyle.DividerGold, 1f);
+            // Субтитр реплики Глаза снизу над кнопками ходов (строго ≤ 2 строки, без карточки и полосы уверенности).
+            lineText = StoryUiStyle.CreateText(canvas.transform, "Line", "", 22, StoryUiStyle.PrimaryAccent,
+                TextAnchor.MiddleCenter, FontStyle.Italic);
+            StoryUiStyle.SetAnchors(lineText.rectTransform, .16f, .115f, .84f, .205f);
+            lineText.lineSpacing = 1.12f;
+            var outline = lineText.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(.015f, .008f, .007f, .95f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
 
-            moodGlow = StoryUiStyle.CreatePanel(card.transform, "Eye glow", StoryUiStyle.EyeViolet);
-            StoryUiStyle.SetAnchors(moodGlow.rectTransform, 0f, 1f, 0f, 1f); // no coloured top bar
+            // 5 точек трещин линзы в боссе (снизу по центру под субтитром).
+            RectTransform dotsRt = StoryUiStyle.CreateRect("BossCrackDots", canvas.transform);
+            dotsRt.anchorMin = dotsRt.anchorMax = new Vector2(.5f, .062f);
+            dotsRt.pivot = new Vector2(.5f, .5f);
+            dotsRt.sizeDelta = new Vector2(160f, 24f);
+            dotsRt.anchoredPosition = Vector2.zero;
+            crackDotsRoot = dotsRt.gameObject;
 
-            moodText = StoryUiStyle.CreateText(card.transform, "Mood", "", 14, StoryUiStyle.IvoryText, TextAnchor.MiddleLeft, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(moodText.rectTransform, .05f, .74f, .95f, .96f);
-
-            confidenceText = StoryUiStyle.CreateText(card.transform, "Confidence", "", 12, StoryUiStyle.MutedText);
-            StoryUiStyle.SetAnchors(confidenceText.rectTransform, .05f, .57f, .95f, .74f);
-
-            Image track = StoryUiStyle.CreatePanel(card.transform, "Confidence track", NordPalette.WithAlpha(StoryUiStyle.MutedText, .18f));
-            StoryUiStyle.SetAnchors(track.rectTransform, .05f, .52f, .95f, .56f);
-            confidenceFill = StoryUiStyle.CreatePanel(track.transform, "Confidence fill", StoryUiStyle.EyeViolet);
-            StoryUiStyle.SetAnchors(confidenceFill.rectTransform, 0f, 0f, 0f, 1f);
-
-            lineText = StoryUiStyle.CreateText(card.transform, "Line", "", 13, StoryUiStyle.PrimaryAccent, TextAnchor.UpperLeft);
-            StoryUiStyle.SetAnchors(lineText.rectTransform, .05f, .16f, .95f, .5f);
-            lineText.resizeTextForBestFit = true; lineText.resizeTextMinSize = 10; lineText.resizeTextMaxSize = 13;
-
-            lensText = StoryUiStyle.CreateText(card.transform, "Lens", "", 12, StoryUiStyle.AmberAccent);
-            StoryUiStyle.SetAnchors(lensText.rectTransform, .05f, .01f, .62f, .16f);
-            for (int i = 0; i < pips.Length; i++)
+            Sprite dot = DotSprite();
+            for (int i = 0; i < crackDots.Length; i++)
             {
-                pips[i] = StoryUiStyle.CreatePanel(card.transform, "Crack " + (i + 1), StoryUiStyle.MutedText);
-                float x = .66f + i * .062f;
-                StoryUiStyle.SetAnchors(pips[i].rectTransform, x, .06f, x + .045f, .15f);
-                pips[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                RectTransform rt = StoryUiStyle.CreateRect("Crack " + (i + 1), dotsRt);
+                rt.anchorMin = rt.anchorMax = new Vector2(.5f, .5f);
+                rt.pivot = new Vector2(.5f, .5f);
+                rt.sizeDelta = new Vector2(16f, 16f);
+                rt.anchoredPosition = new Vector2((i - 2) * 32f, 0f);
+                Image img = rt.gameObject.AddComponent<Image>();
+                img.sprite = dot;
+                img.color = NordPalette.WithAlpha(StoryUiStyle.MutedText, .32f);
+                img.raycastTarget = false;
+                var dotOutline = rt.gameObject.AddComponent<Outline>();
+                dotOutline.effectColor = new Color(.015f, .008f, .007f, .92f);
+                dotOutline.effectDistance = new Vector2(1.2f, -1.2f);
+                crackDots[i] = img;
             }
+            crackDotsRoot.SetActive(false);
         }
 
-        static Color MoodColor(EyeMood mood) => mood switch
+        /// <summary>Гарантирует, что субтитр Глаза занимает не более 2 строк.</summary>
+        public static string FormatSubtitle(string raw)
         {
-            EyeMood.Confident => StoryUiStyle.EyeViolet,
-            EyeMood.Triumphant or EyeMood.Victorious => StoryUiStyle.DangerAccent,
-            EyeMood.Cracked => StoryUiStyle.MintAccent,
-            EyeMood.Angry => StoryUiStyle.AmberAccent,
-            EyeMood.Afraid or EyeMood.Shattered => StoryUiStyle.PrimaryAccent,
-            _ => StoryUiStyle.IvoryText,
-        };
+            if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+            string[] words = raw.Replace('\r', ' ').Replace('\n', ' ')
+                .Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) return string.Empty;
 
+            var lines = new List<string>(MaxSubtitleLines);
+            string current = words[0];
+            bool truncated = false;
+            for (int i = 1; i < words.Length; i++)
+            {
+                string next = words[i];
+                if (current.Length + 1 + next.Length <= MaxSubtitleCharsPerLine)
+                {
+                    current += " " + next;
+                }
+                else if (lines.Count + 1 < MaxSubtitleLines)
+                {
+                    lines.Add(current);
+                    current = next;
+                }
+                else
+                {
+                    truncated = true;
+                    break;
+                }
+            }
+            lines.Add(current);
+
+            if (truncated)
+            {
+                string last = lines[lines.Count - 1];
+                if (last.Length >= MaxSubtitleCharsPerLine)
+                    last = last.Substring(0, MaxSubtitleCharsPerLine - 1).TrimEnd();
+                lines[lines.Count - 1] = last.TrimEnd('.', ',', ';', ':', '—', '-') + "…";
+            }
+            return string.Join("\n", lines);
+        }
+
+        static Sprite DotSprite()
+        {
+            if (dotSprite) return dotSprite;
+            const int size = 32;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "EyeCrackDot",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var px = new Color32[size * size];
+            float inv = 2f / size;
+            for (int y = 0; y < size; y++)
+            {
+                float py = (y + .5f) * inv - 1f;
+                for (int x = 0; x < size; x++)
+                {
+                    float pxC = (x + .5f) * inv - 1f;
+                    float r = Mathf.Sqrt(pxC * pxC + py * py);
+                    float a = Mathf.Clamp01((.86f - r) / .14f);
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            dotSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(.5f, .5f), 100f);
+            return dotSprite;
+        }
         void OnDestroy() => Detach();
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using Horse.Core;
 using UnityEngine;
+using Horse.Gameplay.Story.Eye;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -74,9 +75,9 @@ namespace Horse.Gameplay.Story
             if (session == null || !canvas || !canvas.gameObject.activeSelf) return;
             if (session.IsRunning && endRequested)
             {
-                // The run ends once the last jump has landed, not in the middle of its animation.
-                if (board == null || !board.IsJumping) session.Quit();
-                else session.Tick(Time.unscaledDeltaTime);
+                // Let the last jump land and the glass separate before the story resumes.
+                if (board == null || (!board.IsJumping && (!board.Eye || board.Eye.FinishedBreaking))) session.Quit();
+                else if (session.IsJumping) session.Tick(Time.unscaledDeltaTime);
             }
             else if (session.IsRunning)
             {
@@ -147,6 +148,8 @@ namespace Horse.Gameplay.Story
         /// <summary>Текущий забег (для EyeDirector и проверок); null до первого Open.</summary>
         public GameSession Session => session;
 
+        internal GambitEyeView EyeFor(GameSession run) => session == run ? board?.Eye : null;
+
         internal bool IsOpen => session != null && session.IsRunning && canvas && canvas.gameObject.activeSelf;
 
         /// <summary>Capture tooling: play the pick-th legal move (wraps), as if a key was pressed.</summary>
@@ -172,7 +175,7 @@ namespace Horse.Gameplay.Story
             if (session == null) return;
             // One short line; the how-to only until the first jump.
             status.text = ShortChapter() + ", " + (finalRun ? "ряд " + session.Horse.Row : "ряд " + session.Horse.Row + " из " + GoalRow) + ", энергия " + session.Energy +
-                (session.InputLog.Count == 0 ? "\nБуквой Г — на золотые метки" : "");
+                (session.InputLog.Count == 0 ? "\n" + OpeningHint() : "");
             prediction.text = session.OpenPrediction.HasValue
                 ? "Алгоритм ждёт " + Direction(session.OpenPrediction.Value) + ". Сломайте прогноз"
                 : "Алгоритм уверен на " + session.MimicConfidencePercent + "%";
@@ -205,6 +208,8 @@ namespace Horse.Gameplay.Story
             if (dot < 0) dot = chapterName.IndexOf(" • ", System.StringComparison.Ordinal);
             return dot > 0 ? chapterName.Substring(0, dot) : chapterName;
         }
+
+        string OpeningHint() => finalRun ? "Обманите Глаз пять раз, чтобы разбить линзу" : "Буквой Г — на золотые метки";
 
         static string Direction(JumpDir dir) => dir switch
         {

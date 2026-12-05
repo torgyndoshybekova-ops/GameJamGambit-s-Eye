@@ -226,12 +226,13 @@ namespace Horse.Gameplay.Story
             ThemeData dungeon = Resources.Load<ThemeData>("Dungeon");
             ThemeData dream = Resources.Load<ThemeData>("Dream");
             const int columns = 7, enemyRow = 2;
-            // The same look as the story board: northern theme, painted stone, torch light, modelled walls.
-            ThemeData nord = StoryBoard3D.StoryTheme(dungeon);
-            var ribbon = new RibbonView(stage.BoardRoot, nord, dream ? dream : dungeon, columns);
+            ThemeData theme = StoryBoard3D.StoryTheme(dungeon);
+            var ribbon = new RibbonView(stage.BoardRoot, theme, dream ? dream : dungeon, columns);
+            DescentKit kit = DescentKit.Load();
+            if (kit && kit.HasBoardMaterials)
+                ribbon.ApplyStoryMasonry(kit.floorBasalt, kit.wallBasalt, kit.lavaCrackBed);
+            var walls = new StoryWalls(stage.BoardRoot, columns, kit);
             var torches = new BoardTorches(stage.BoardRoot);
-            BoardTorches.Repaint(ribbon);
-            var walls = new StoryWalls(stage.BoardRoot, ribbon, columns);
             ribbon.SetVisible(true);
             ribbon.ResetRows(7);
             for (int row = -2; row < 16; row++) ribbon.SpawnRow(new RowData(row, 0, WavePhase.Calm, 0, 0, columns));
@@ -273,7 +274,7 @@ namespace Horse.Gameplay.Story
             ticker = dt =>
             {
                 ribbon.AnimateVisuals(dt);
-                torches.Tick(ribbon.BoardOrigin, board.position + new Vector3(3f, 0f, 1.5f));
+                torches.Tick(board.position + new Vector3(3f, 0f, 1.5f));
                 foreach (IEnemyUnit unit in units) unit.TickVisuals(dt);
             };
             EnemyMotion Body(int c) => ((Component)units[c]).GetComponent<EnemyMotion>();
@@ -348,7 +349,7 @@ namespace Horse.Gameplay.Story
                 torches.Dispose();
                 ribbon.Dispose();
                 walls.Dispose();
-                Destroy(nord);
+                Destroy(theme);
                 stage.SetBoardMode(false, instant: true);
                 foreach (Canvas canvas in hidden) if (canvas) canvas.enabled = true;
             }
