@@ -10,6 +10,7 @@ using Horse.Gameplay.Auction;
 using Horse.Gameplay.Gambit;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace Horse.Gameplay.Story
 {
@@ -29,7 +30,7 @@ namespace Horse.Gameplay.Story
         string reportPath, savePath, backupPath, shotsDir, pendingShot;
         float pendingSince;
         readonly HashSet<string> shots = new();
-        bool takeLast, finished, completed;
+        bool takeLast, finished, completed, sawIntro, finishedIntro, sawChapterThreeEye;
         float started, lastProgress;
         string lastSignature = string.Empty;
         readonly List<string> breaks = new();
@@ -41,6 +42,8 @@ namespace Horse.Gameplay.Story
 
         static readonly FieldInfo CurrentView = typeof(StoryNodeScreen).GetField("_currentView", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo LineIndex = typeof(StoryNodeScreen).GetField("_lineIndex", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo PortraitImage = typeof(StoryNodeScreen).GetField("_portraitImg", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo IntroClock = typeof(GambitIntro).GetField("clock", BindingFlags.Instance | BindingFlags.NonPublic);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
@@ -91,6 +94,7 @@ namespace Horse.Gameplay.Story
             SceneManager.sceneLoaded += (scene, mode) => Log("сцена загружена: " + scene.name + (mode == LoadSceneMode.Additive ? " (аддитивно)" : ""));
             SceneManager.sceneUnloaded += scene => Log("сцена выгружена: " + scene.name);
             GambitCutscene.CutsceneFinished += c => Log("катсцена закончилась: " + c);
+            Log($"версия {Application.version}; Development: {Debug.isDebugBuild}");
         }
 
         void Captured(string message, string stack, LogType type)
@@ -149,7 +153,21 @@ namespace Horse.Gameplay.Story
 
         void Drive()
         {
-            if (!director || FindFirstObjectByType<GambitIntro>() || CutsceneLoaded()) return;
+            if (!director) return;
+            var intro = FindFirstObjectByType<GambitIntro>();
+            if (intro)
+            {
+                if (!sawIntro) Log("интро началось");
+                sawIntro = true;
+                if (IntroElapsed(intro) >= 7.9f) Snap("00_intro");
+                return;
+            }
+            if (sawIntro && !finishedIntro)
+            {
+                finishedIntro = true;
+                Log("интро завершилось");
+            }
+            if (CutsceneLoaded()) return;
 
             if (director.StartScreen && director.StartScreen.IsVisible)
             {
@@ -183,6 +201,17 @@ namespace Horse.Gameplay.Story
             if (alibi.IsOpen && Snap("07_alibi")) return;
             if (alibi.IsOpen) { AnswerAlibi(alibi); return; }
 
+            if (director.TrialPanels && director.TrialPanels.IsOpen)
+            {
+                ContinueTrial();
+                return;
+            }
+            if (director.IsEyeDefeatVisible)
+            {
+                AcceptEyeDefeat();
+                return;
+            }
+
             StoryRunScreen run = director.RunScreen;
             if (run && run.IsOpen)
             {
@@ -202,6 +231,8 @@ namespace Horse.Gameplay.Story
                 var view = CurrentView?.GetValue(story) as StoryNodeView;
                 if (view == null) return;
                 int line = LineIndex != null ? (int)LineIndex.GetValue(story) : 0;
+                if (chapter == "chapter3" && view.Lines != null && line >= 0 && line < view.Lines.Count &&
+                    view.Lines[line].PortraitId == "Eye" && CheckEyePortrait(story)) return;
                 bool moreLines = view.Lines != null && line + 1 < view.Lines.Count;
                 if (moreLines || view.Choices.Count == 0) { story.AdvanceLineOrContinue(); return; }
                 // The least-picked choice wins (ties: first or last by --walk-choice), so hubs rotate their doors.
@@ -219,6 +250,69 @@ namespace Horse.Gameplay.Story
                 taken[key] = best + 1;
                 story.SelectChoice(pick);
             }
+        }
+
+        static float IntroElapsed(GambitIntro intro) => IntroClock?.GetValue(intro) is float value ? value : 0f;
+
+        void ContinueTrial()
+        {
+            var trial = director.TrialPanels;
+            if (director.State.CurrentChapterId == "chapter3")
+            {
+                for (int i = 0; i < EndingResolver.MinWitnessCards; i++)
+                {
+                    trial.SelectTestimony(i);
+                    trial.PublishTestimony();
+                }
+                Log("зал свидетелей, открыто карт: " + director.State.SharedTestimonyCount);
+            }
+            else
+            {
+                for (int i = 0; i < HeroCatalog.Count && !trial.CanClose; i++)
+                    trial.RollIntention(true);
+                Log("обряд семи намерений завершён");
+            }
+            if (trial.CanClose) trial.Close();
+            else
+            {
+                Break("испытание не разрешило продолжить: " + director.State.CurrentNodeId);
+                finished = true;
+            }
+        }
+
+        void AcceptEyeDefeat()
+        {
+            foreach (var button in director.GetComponentsInChildren<Button>())
+            {
+                Text label = button.GetComponentInChildren<Text>();
+                if (button.interactable && label && label.text == "Принять")
+                {
+                    Log("поражение у Глаза → «Принять»");
+                    button.onClick.Invoke();
+                    return;
+                }
+            }
+            Break("нет кнопки «Принять» после финального забега");
+            finished = true;
+        }
+
+        bool CheckEyePortrait(StoryNodeScreen story)
+        {
+            if (!sawChapterThreeEye)
+            {
+                var shown = PortraitImage?.GetValue(story) as Image;
+                var authored = Resources.Load<Sprite>("StoryPortraits/Eye");
+                Texture2D texture = authored ? authored.texture : Resources.Load<Texture2D>("StoryPortraits/Eye");
+                if (!shown || !shown.sprite || !texture || shown.sprite.texture != texture)
+                {
+                    Break("глава III: портрет Eye не показан в диалоге");
+                    finished = true;
+                    return true;
+                }
+                sawChapterThreeEye = true;
+                Log($"глава III: в диалоге показан портрет Eye ({texture.width}×{texture.height})");
+            }
+            return Snap("05_chapter3_eye");
         }
 
         /// <summary>With --walk-shots=DIR: hold on a screen for a moment, save one frame of it, then go on.</summary>
@@ -285,8 +379,9 @@ namespace Horse.Gameplay.Story
         {
             var b = new StringBuilder();
             b.Append("сцена ").Append(SceneManager.GetActiveScene().name);
-            if (FindFirstObjectByType<GambitIntro>()) b.Append(" · интро Gambit's Eye");
-            if (CutsceneLoaded()) b.Append(" · катсцена");
+            var intro = FindFirstObjectByType<GambitIntro>();
+            if (intro) b.Append(" · интро Gambit's Eye ").Append(Mathf.FloorToInt(IntroElapsed(intro)));
+            if (CutsceneLoaded()) b.Append(" · катсцена ").Append(Time.frameCount / 12);
             if (director)
             {
                 b.Append(" · глава ").Append(director.State.CurrentChapterId).Append(" узел ").Append(director.State.CurrentNodeId);
