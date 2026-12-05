@@ -59,7 +59,7 @@ namespace Horse.Gameplay.Story
                 testimony.Add((card, button.GetComponentInChildren<Text>()));
             }
 
-            detail = MechanicsUi.Label(frame, "Выберите дверь и решите, открывать ли показание.", .05f, .24f, .90f, .12f);
+            detail = MechanicsUi.Label(frame, string.Empty, .05f, .24f, .90f, .12f);
             primary = MechanicsUi.Button(frame, "Рассказать всем", .05f, .10f, .43f, .10f, PublishTestimony);
             proceed = MechanicsUi.Button(frame, "К голосу капитана", .52f, .10f, .43f, .10f, Close);
             RefreshTestimony();
@@ -91,11 +91,11 @@ namespace Horse.Gameplay.Story
 
         void RefreshTestimony()
         {
-            title.text = $"Свидетель · {state.SharedTestimonyCount}/{EndingResolver.MinWitnessCards}";
+            title.text = $"Свидетель, открыто {state.SharedTestimonyCount} из {EndingResolver.MinWitnessCards}";
             foreach (var item in testimony)
             {
                 bool shared = state.GetTestimony(item.Card.Id)?.SharedWithParty == true;
-                item.Label.text = HeroCatalog.NameRu(item.Card.Hero) + (shared ? "  ✓" : "");
+                item.Label.text = HeroCatalog.NameRu(item.Card.Hero) + (shared ? ", рассказано" : "");
             }
             if (selected >= 0) detail.text = testimony[selected].Card.Claim;
             primary.interactable = selected >= 0 && state.GetTestimony(testimony[selected].Card.Id)?.SharedWithParty != true;
@@ -126,7 +126,7 @@ namespace Horse.Gameplay.Story
             if (cost > 0) AuctionRewards.AddMadness(state, hero, cost);
             state.SetFlag("intent." + role + (first ? ".first" : ".second"));
             state.SetFlag("ritual_throws." + role);
-            feedback.text = $"{HeroCatalog.NameRu(hero)} · D20: {roll.NaturalRoll} → {roll.ClampedTotal}";
+            feedback.text = $"{HeroCatalog.NameRu(hero)} бросает D20: выпало {roll.NaturalRoll}, итог {roll.ClampedTotal}";
             changed();
             RefreshRitual();
         }
@@ -137,7 +137,7 @@ namespace Horse.Gameplay.Story
             int completed = 0;
             foreach (var hero in Heroes)
                 if (state.HasFlag("ritual_throws." + hero.Id)) completed++;
-            title.text = $"Семь намерений · {completed}/{Heroes.Length}";
+            title.text = $"Семь намерений, названо {completed} из {Heroes.Length}";
             primary.gameObject.SetActive(roller >= 0);
             secondary.gameObject.SetActive(roller >= 0);
             proceed.gameObject.SetActive(roller < 0);
@@ -147,7 +147,7 @@ namespace Horse.Gameplay.Story
                 return;
             }
             HeroCatalog.TryParse(Heroes[roller].Id, out HeroClass active);
-            detail.text = HeroCatalog.NameRu(active) + " · объявите намерение перед броском";
+            detail.text = HeroCatalog.NameRu(active) + ", объявите намерение перед броском";
             primary.GetComponentInChildren<Text>().text = Heroes[roller].First;
             secondary.GetComponentInChildren<Text>().text = Heroes[roller].Second;
         }

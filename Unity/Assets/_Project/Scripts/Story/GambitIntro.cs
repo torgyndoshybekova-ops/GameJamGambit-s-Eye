@@ -50,9 +50,9 @@ namespace Horse.Gameplay.Story
             inscription = Line("Inscription", "«В этот раз бросьте иначе»", 34, StoryUiStyle.DangerAccent, .1f, .36f, .9f, .48f);
             skip = Line("Skip", "Любая клавиша — пропустить", 16, StoryUiStyle.MutedText, .6f, .02f, .98f, .07f);
             skip.alignment = TextAnchor.MiddleRight;
-            var glow = title.gameObject.AddComponent<Outline>();
-            glow.effectColor = NordPalette.WithAlpha(NordPalette.Fire, .4f); // ember halo, the one warm colour
-            glow.effectDistance = new Vector2(3f, -3f);
+            var hardShadow = title.gameObject.AddComponent<Shadow>(); // a hard shadow, no glow
+            hardShadow.effectColor = new Color(0f, 0f, 0f, .8f);
+            hardShadow.effectDistance = new Vector2(2f, -2f);
             BuildDice();
             voice = gameObject.AddComponent<AudioSource>();
             voice.playOnAwake = false;

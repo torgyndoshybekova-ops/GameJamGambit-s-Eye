@@ -49,7 +49,8 @@ namespace Horse.Gameplay.Descent
 
     /// <summary>
     /// Depth by chapter, in the northern palette (Horse.Gameplay.Story.NordPalette): grey stone with pale straw runes
-    /// at the top, down to dried-blood rock lit by the pulsing Eye. Each chapter is darker and narrower than the last.
+    /// at the top, down to dried-blood rock lit by the pulsing Eye. The Eye burns ember orange at every depth (the
+    /// fire lens of the board), a little redder each chapter. Each chapter is darker and narrower than the last.
     /// </summary>
     public static class DescentDepth
     {
@@ -58,25 +59,25 @@ namespace Horse.Gameplay.Descent
         static readonly DescentLevel[] Levels =
         {
             new(DescentChapter.Prologue, 40, "Пролог · Бросок, которого не было",
-                "#3a3f40", "#e9e09f", "#0c0b10", "#ac6c38", "#a4b4bb", 10f, 52f, .30f, .45f, 7.5f, 7.4f,
+                "#3a3f40", "#e9e09f", "#0c0b10", "#c8601f", "#a4b4bb", 10f, 52f, .30f, .45f, 7.5f, 7.4f,
                 DescentProps.Chains),
             new(DescentChapter.Gallery, 120, "Глава I · Галерея предсказаний",
-                "#383d3d", "#e9e09f", "#0b0a0f", "#ac6c38", "#a4b4bb", 9.5f, 48f, .36f, .54f, 6.2f, 7.0f,
+                "#383d3d", "#e9e09f", "#0b0a0f", "#c8601f", "#a4b4bb", 9.5f, 48f, .36f, .54f, 6.2f, 7.0f,
                 DescentProps.Chains | DescentProps.Roots | DescentProps.Frescoes),
             new(DescentChapter.Market, 230, "Глава II · Рынок последнего шанса",
-                "#373c42", "#a4b4bb", "#0a0a10", "#a66e53", "#77909f", 9f, 44f, .42f, .62f, 5.0f, 6.6f,
+                "#373c42", "#a4b4bb", "#0a0a10", "#cc5a20", "#77909f", 9f, 44f, .42f, .62f, 5.0f, 6.6f,
                 DescentProps.Chains | DescentProps.BlueTorches | DescentProps.Roots),
             new(DescentChapter.Doors, 350, "Глава III · Зал семи дверей",
-                "#2f2d38", "#a9a7c0", "#09080e", "#a66e53", "#a9a7c0", 8.5f, 40f, .50f, .70f, 3.9f, 6.2f,
+                "#2f2d38", "#a9a7c0", "#09080e", "#d05322", "#a9a7c0", 8.5f, 40f, .50f, .70f, 3.9f, 6.2f,
                 DescentProps.Doors | DescentProps.Chains | DescentProps.BlueTorches),
             new(DescentChapter.Infirmary, 470, "Глава IV · Лазарет без живых",
-                "#34312f", "#e6ecec", "#0a0909", "#a66e53", "#b0b0b2", 8f, 36f, .58f, .80f, 3.0f, 5.8f,
+                "#34312f", "#e6ecec", "#0a0909", "#d24c22", "#b0b0b2", 8f, 36f, .58f, .80f, 3.0f, 5.8f,
                 DescentProps.Bones | DescentProps.Mirrors | DescentProps.Roots),
             new(DescentChapter.Heart, 590, "Глава V · Сердце Глаза",
-                "#3b211d", "#a66e53", "#0e0606", "#bb5c4f", "#b5b2b2", 7.5f, 32f, .66f, .90f, 2.2f, 5.4f,
+                "#3b211d", "#a66e53", "#0e0606", "#d8432a", "#b5b2b2", 7.5f, 32f, .66f, .90f, 2.2f, 5.4f,
                 DescentProps.Rings | DescentProps.Chains | DescentProps.Bones),
             new(DescentChapter.LastRoll, 666, "Глава VI · Последний бросок",
-                "#34221b", "#bb5c4f", "#0c0504", "#bb5c4f", "#a66e53", 7f, 29f, .74f, 1.00f, 1.6f, 5.1f,
+                "#34221b", "#bb5c4f", "#0c0504", "#e03a24", "#a66e53", 7f, 29f, .74f, 1.00f, 1.6f, 5.1f,
                 DescentProps.Rings | DescentProps.Chains),
         };
 

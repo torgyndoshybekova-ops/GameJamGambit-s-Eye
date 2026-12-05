@@ -91,7 +91,7 @@ namespace Horse.Gameplay.Story
             Save();
 
             OnFinalEyeRunStarted?.Invoke();
-            _fallbackRunScreen.SetChapterName("ГЛАВА VI · ПОСЛЕДНИЙ БРОСОК");
+            _fallbackRunScreen.SetChapterName("Глава VI · Последний бросок");
             _fallbackRunScreen.OpenFinal(State, _eye.Memory.Profile.Clone());
         }
 

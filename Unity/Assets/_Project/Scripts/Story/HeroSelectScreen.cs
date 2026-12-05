@@ -107,13 +107,13 @@ namespace Horse.Gameplay.Story
             }
             if (_heroNameText != null)
             {
-                _heroNameText.text = def.NameRu.ToUpperInvariant();
+                _heroNameText.text = def.NameRu;
                 _heroNameText.color = accent;
             }
-            if (_heroDieBadge != null) _heroDieBadge.text = "КОСТЬ  •  " + def.DieLabel.ToUpperInvariant();
-            if (_arcTitleText != null) _arcTitleText.text = "ЛИЧНАЯ АРКА: «" + def.ArcTitleRu + "»";
+            if (_heroDieBadge != null) _heroDieBadge.text = "Кость " + def.DieLabel;
+            if (_arcTitleText != null) _arcTitleText.text = "Личная история: «" + def.ArcTitleRu + "»";
             if (_arcSummaryText != null) _arcSummaryText.text = def.ArcSummaryRu;
-            if (_passiveTitleText != null) _passiveTitleText.text = "ПАССИВНАЯ СПОСОБНОСТЬ — " + def.PassiveTitleRu.ToUpperInvariant();
+            if (_passiveTitleText != null) _passiveTitleText.text = "Умение: " + def.PassiveTitleRu;
             if (_passiveDescText != null) _passiveDescText.text = def.PassiveDescriptionRu;
 
             if (_stateMetaText != null)
@@ -121,19 +121,19 @@ namespace Horse.Gameplay.Story
                 if (_boundState != null)
                 {
                     int mad = _boundState.GetMadness(hero);
-                    string capNote = _boundState.IsCapturedByEye(hero) ? " • ПОД КОНТРОЛЕМ ГЛАЗА" : "";
-                    _stateMetaText.text = "Безумие: " + mad + "/100" + capNote + "   |   Этап арки: " + _boundState.GetArcStage(hero);
+                    string capNote = _boundState.IsCapturedByEye(hero) ? ", во власти Глаза" : "";
+                    _stateMetaText.text = "Безумие " + mad + " из 100" + capNote + ", этап истории " + _boundState.GetArcStage(hero);
                     _stateMetaText.color = StoryUiStyle.MadnessColor(mad);
                 }
                 else
                 {
-                    _stateMetaText.text = "Клавиши 1–7 — выбрать героя   •   Enter — назначить капитаном";
+                    _stateMetaText.text = string.Empty;
                     _stateMetaText.color = StoryUiStyle.MutedText;
                 }
             }
 
             if (_confirmLabel != null)
-                _confirmLabel.text = "НАЗНАЧИТЬ КАПИТАНОМ: " + def.NameRu.ToUpperInvariant();
+                _confirmLabel.text = "Назначить капитаном: " + def.NameRu;
 
             for (int i = 0; i < HeroCatalog.Count; i++)
             {
@@ -181,22 +181,22 @@ namespace Horse.Gameplay.Story
 
             // Главный контейнер (адаптивно с отступами)
             Image frame = StoryUiStyle.CreatePanel(root, "HeroSelectFrame", StoryUiStyle.CardBg, raycast: false);
-            StoryUiStyle.SetAnchors(frame.rectTransform, 0.04f, 0.05f, 0.96f, 0.95f);
+            UiWindow.Make(frame.rectTransform, 1060f, 630f);
             StoryUiStyle.AddBorder(frame, StoryUiStyle.DividerGold, 2f);
 
             // Верхний заголовок
             Image header = StoryUiStyle.CreatePanel(frame.transform, "Header", StoryUiStyle.TopBarBg);
             StoryUiStyle.SetAnchors(header.rectTransform, 0f, 0.87f, 1f, 1f);
 
-            Text title = StoryUiStyle.CreateText(header.transform, "Title", "ВЫБОР КАПИТАНА ЭКСПЕДИЦИИ", 26, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Text title = StoryUiStyle.CreateText(header.transform, "Title", "Выбор капитана экспедиции", 26, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
             StoryUiStyle.SetAnchors(title.rectTransform, 0.14f, 0.36f, 0.86f, 0.94f);
 
             Text sub = StoryUiStyle.CreateText(header.transform, "Subtitle",
-                "Семь героев-D20 спускаются в петлю Глаза. Выберите того, чьи воспоминания поведут партию.",
+                string.Empty,
                 14, StoryUiStyle.MutedText, TextAnchor.MiddleCenter);
             StoryUiStyle.SetAnchors(sub.rectTransform, 0.12f, 0.06f, 0.88f, 0.42f);
 
-            _backButton = StoryUiStyle.CreateButton(header.transform, "BtnBack", "НАЗАД", 14,
+            _backButton = StoryUiStyle.CreateButton(header.transform, "BtnBack", "Назад", 15,
                 StoryUiStyle.ButtonBg, StoryUiStyle.IvoryText, StoryUiStyle.DividerGold,
                 RequestBack, out _, out _);
             StoryUiStyle.SetAnchors(_backButton.GetComponent<RectTransform>(), 0.018f, 0.22f, 0.12f, 0.78f);
@@ -222,10 +222,10 @@ namespace Horse.Gameplay.Story
             RectTransform info = StoryUiStyle.CreateRect("HeroInfo", spotlight.transform);
             StoryUiStyle.SetAnchors(info, 0.37f, 0.06f, 0.97f, 0.93f);
 
-            _heroNameText = StoryUiStyle.CreateText(info, "HeroName", "ВОИН", 32, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _heroNameText = StoryUiStyle.CreateText(info, "HeroName", "Воин", 32, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
             StoryUiStyle.SetAnchors(_heroNameText.rectTransform, 0f, 0.80f, 0.65f, 1f);
 
-            _heroDieBadge = StoryUiStyle.CreateText(info, "DieBadge", "КОСТЬ • D10", 15, StoryUiStyle.MintAccent, TextAnchor.MiddleRight, FontStyle.Bold);
+            _heroDieBadge = StoryUiStyle.CreateText(info, "DieBadge", "Кость D10", 15, StoryUiStyle.MintAccent, TextAnchor.MiddleRight, FontStyle.Bold);
             StoryUiStyle.SetAnchors(_heroDieBadge.rectTransform, 0.65f, 0.82f, 1f, 0.98f);
 
             _arcTitleText = StoryUiStyle.CreateText(info, "ArcTitle", "", 16, StoryUiStyle.IvoryText, TextAnchor.MiddleLeft, FontStyle.Bold);
@@ -248,7 +248,7 @@ namespace Horse.Gameplay.Story
             _stateMetaText = StoryUiStyle.CreateText(info, "StateMeta", "", 13, StoryUiStyle.MutedText, TextAnchor.MiddleLeft);
             StoryUiStyle.SetAnchors(_stateMetaText.rectTransform, 0f, 0f, 0.60f, 0.13f);
 
-            _confirmButton = StoryUiStyle.CreateButton(info, "BtnConfirm", "НАЗНАЧИТЬ КАПИТАНОМ", 16,
+            _confirmButton = StoryUiStyle.CreateButton(info, "BtnConfirm", "Назначить капитаном", 16,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
                 ConfirmSelection, out _, out _confirmLabel);
             StoryUiStyle.SetAnchors(_confirmButton.GetComponent<RectTransform>(), 0.58f, 0.0f, 1f, 0.14f);
@@ -283,7 +283,7 @@ namespace Horse.Gameplay.Story
                 Text lbl = StoryUiStyle.CreateText(cardBg.transform, "Name", def.NameRu, 15, StoryUiStyle.IvoryText, TextAnchor.MiddleCenter, FontStyle.Bold);
                 StoryUiStyle.SetAnchors(lbl.rectTransform, 0.04f, 0.11f, 0.96f, 0.28f);
 
-                Text die = StoryUiStyle.CreateText(cardBg.transform, "Die", (i + 1) + " • " + def.DieLabel, 12, accent, TextAnchor.MiddleCenter);
+                Text die = StoryUiStyle.CreateText(cardBg.transform, "Die", (i + 1) + ", " + def.DieLabel, 12, accent, TextAnchor.MiddleCenter);
                 StoryUiStyle.SetAnchors(die.rectTransform, 0.04f, 0.01f, 0.96f, 0.12f);
 
                 _heroButtons[i] = btn;

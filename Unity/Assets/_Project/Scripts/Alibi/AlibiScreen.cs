@@ -59,13 +59,13 @@ namespace Horse.Gameplay.Alibi
             if (canvas == null)
             {
                 frame = MechanicsUi.Frame(transform, "AlibiCanvas", out canvas);
-                MechanicsUi.Label(frame, "ДУЭЛЬ АЛИБИ", .04f, .89f, .65f, .08f, 27);
+                MechanicsUi.Label(frame, "Дуэль Алиби", .04f, .89f, .65f, .08f, 27);
                 status = MechanicsUi.Label(frame, "", .04f, .81f, .92f, .07f, 19);
                 claim = MechanicsUi.Label(frame, "", .04f, .63f, .92f, .17f, 22);
                 feedback = MechanicsUi.Label(frame, "", .04f, .07f, .92f, .12f, 18);
                 MechanicsUi.Button(frame, "Другое утверждение", .04f, .02f, .43f, .06f, NextClaim);
                 MechanicsUi.Button(frame, "Завершить дуэль", .53f, .02f, .43f, .06f, Close);
-                MechanicsUi.Button(frame, "Ещё карты →", .72f, .87f, .24f, .08f, () => { cardPage++; Refresh(); });
+                MechanicsUi.Button(frame, "Ещё карты", .72f, .87f, .24f, .08f, () => { cardPage++; Refresh(); });
             }
             canvas.gameObject.SetActive(true);
             current = 0;
@@ -112,9 +112,9 @@ namespace Horse.Gameplay.Alibi
 
         void Refresh()
         {
-            claim.text = "Глаз, утверждение " + (current + 1) + "/" + Duel.Claims.Count + ":\n«" + Duel.Claims[current].Text + "»";
-            status.text = "Ошибок: " + Duel.Mistakes + " • Безумие команды: " + state.AverageMadness +
-                " • " + (state.HasFlag(AlibiDuel.BrokenFlag) ? "Алиби сломано" : "Противоречие ещё не доказано");
+            claim.text = "Глаз утверждает (" + (current + 1) + " из " + Duel.Claims.Count + "):\n«" + Duel.Claims[current].Text + "»";
+            status.text = "Ошибок " + Duel.Mistakes + ", безумие команды " + state.AverageMadness +
+                ", " + (state.HasFlag(AlibiDuel.BrokenFlag) ? "Алиби сломано" : "Противоречие ещё не доказано");
             foreach (GameObject button in cardButtons)
             {
                 button.SetActive(false);

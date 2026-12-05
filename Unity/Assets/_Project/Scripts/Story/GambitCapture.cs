@@ -90,6 +90,7 @@ namespace Horse.Gameplay.Story
 
             // Intro.
             yield return Hold(1.4f, "01_intro_eye");
+            yield return Without("Shaft L3", "01p_without_back_wall");
             yield return Hold(3.2f, "02_intro_fall");
             yield return Hold(3.3f, "03_intro_title");
             yield return Hold(3.6f, "04_intro_inscription");
@@ -124,9 +125,78 @@ namespace Horse.Gameplay.Story
                     stage.Backdrop.Predict();
                     yield return Hold(.35f, $"{11 + c:00}_chapter_{(DescentChapter)c}");
                 }
+                yield return Endings(entry);
+                yield return HeartCutscene(entry);
             }
             Debug.Log("[GambitCapture] done: " + outDir);
             Application.Quit(0);
+        }
+
+        // ---- The four endings, played on the Eye: two victories, two defeats
+
+        IEnumerator Endings(CampaignDirector entry)
+        {
+            EndingSlidesScreen view = entry.EndingView;
+            if (!view) yield break;
+            // The ending view sits on the director with every other story screen: wake only its own canvas.
+            foreach (Canvas canvas in view.GetComponentsInChildren<Canvas>(true))
+                canvas.enabled = canvas.name == "EndingSlidesCanvas" || canvas.transform.parent?.name == "EndingSlidesCanvas";
+            var endings = new (StoryEnding ending, string title)[]
+            {
+                (StoryEnding.Witness, "Свидетель"), (StoryEnding.FreeFall, "Свободное падение"),
+                (StoryEnding.SeventhTurn, "Седьмой виток"), (StoryEnding.PerfectRoll, "Идеальный бросок"),
+            };
+            for (int i = 0; i < endings.Length; i++)
+            {
+                EndingEvaluation evaluation = EndingResolver.Resolve(entry.State, EndingChoice.SealAgain);
+                // A capture only: force the ending to show each one (the setters are internal to Horse.Core).
+                typeof(EndingEvaluation).GetProperty(nameof(EndingEvaluation.Ending)).SetValue(evaluation, endings[i].ending);
+                typeof(EndingEvaluation).GetProperty(nameof(EndingEvaluation.TitleRu)).SetValue(evaluation, endings[i].title);
+                view.Show(evaluation);
+                yield return Hold(2f, $"{18 + i:00}_ending_{endings[i].ending}_a");
+                yield return Hold(3f, $"{18 + i:00}_ending_{endings[i].ending}_b");
+                yield return Hold(2.5f, $"{18 + i:00}_ending_{endings[i].ending}_c");
+                yield return Hold(2.5f, $"{18 + i:00}_ending_{endings[i].ending}_d");
+                yield return Hold(2.5f, $"{18 + i:00}_ending_{endings[i].ending}_e");
+                view.Hide();
+                yield return Hold(.3f, null);
+            }
+        }
+
+        // Hides the shaft pieces whose name starts with the prefix for one still, to see what each one draws.
+        IEnumerator Without(string prefix, string shot)
+        {
+            var hidden = new System.Collections.Generic.List<Renderer>();
+            foreach (MeshRenderer renderer in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                if (renderer.enabled && renderer.name.StartsWith(prefix, StringComparison.Ordinal)) { renderer.enabled = false; hidden.Add(renderer); }
+            yield return Hold(.05f, shot);
+            foreach (Renderer renderer in hidden) if (renderer) renderer.enabled = true;
+        }
+
+        // ---- The Heart cutscene, played the way the campaign plays it before chapter V
+
+        IEnumerator HeartCutscene(CampaignDirector entry)
+        {
+            var play = typeof(CampaignDirector).GetMethod("PlayCutsceneOrContinue",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (play == null) yield break;
+            bool over = false;
+            play.Invoke(entry, new object[] { Horse.Gameplay.Gambit.GambitCutscene.Chapter.Heart, (Action)(() => over = true) });
+            Horse.Gameplay.Gambit.GambitCutscene cutscene = null;
+            for (float wait = 0f; !cutscene && wait < 10f; wait += Time.unscaledDeltaTime)
+            {
+                yield return Tick();
+                cutscene = FindFirstObjectByType<Horse.Gameplay.Gambit.GambitCutscene>();
+            }
+            if (!cutscene) yield break;
+            float[] at = { .6f, 3.5f, 8.2f, 11f, 15f, 20f, 24f, 27f, 28.6f };
+            for (int i = 0; i < at.Length; i++)
+            {
+                cutscene.CaptureSeek(at[i]);
+                yield return Hold(.25f, $"22_heart_{i}_{at[i]:0.0}s".Replace(',', '.'));
+            }
+            cutscene.Skip();
+            for (float wait = 0f; !over && wait < 5f; wait += Time.unscaledDeltaTime) yield return Tick();
         }
 
         // ---- Bestiary: seven heroes against seven enemies -------------------------------------------------
@@ -287,47 +357,76 @@ namespace Horse.Gameplay.Story
         }
 
         // ---- Trailer: one take, 60–90 s, every secret word named on screen -----------------------------------
+        // Start screen and the fall → captain → run with the Eye (read / fooled) → Auction → Witness → Alibi →
+        // the fight with the Eye (cracks, the lens breaks) → an ending → title card.
 
         IEnumerator Trailer(CampaignDirector entry)
         {
             BuildCaptions();
-            // Intro (about 11 s): the fall to the Eye and the title.
+            // 1. The start: the fall down the shaft to the Eye and the title (about 11 s).
             while (FindFirstObjectByType<GambitIntro>()) yield return Tick();
-            Caption("7 ГЕРОЕВ-КУБИКОВ D20", "капитан экспедиции решает, чьей костью бросать", 2.6f);
-            yield return Hold(2.8f, null);
 
-            // The run: the Algorithm predicts, the player breaks the prediction.
+            // 2. The captain: seven D20 heroes, one of them leads.
+            FindFirstObjectByType<StoryNodeScreen>()?.Hide();
+            var select = FindFirstObjectByType<HeroSelectScreen>();
+            if (select) select.Show(entry.State, HeroClass.Fighter);
+            yield return Hold(.4f, null);
+            Caption("7 ГЕРОЕВ-КУБИКОВ D20", "капитан экспедиции решает, чьей костью бросать", 3.4f, top: true);
+            yield return Hold(1.4f, null);
+            if (select) select.SelectHero(HeroClass.Wizard);
+            yield return Hold(2.2f, null);
+            if (select) select.Hide();
+
+            // 3. The run: the Eye reads the player, then the player fools it.
             entry.CaptureRun(HeroClass.Wizard);
             yield return Hold(.6f, null);
-            Caption("АЛГОРИТМ", "Глаз учится предугадывать ваш ход", 3.2f);
-            yield return Hold(2.6f, null);
-            StoryRunScreen run = entry.RunScreen;
-            for (int move = 0; move < 16 && run && run.IsOpen; move++)
-            {
-                if (move == 4) Caption("СЛОМАЙТЕ ПРОГНОЗ", "прыгайте буквой Г туда, где Глаз вас не ждёт", 3.2f);
-                if (move == 10) Caption("ВРАГИ НА ЛЕНТЕ", "у каждого свой ритм, удар и ответный бросок капитана", 3.2f);
-                run.CaptureMove(move * 7 + move / 3);
-                yield return Hold(.62f, null);
-            }
-            if (run && run.IsOpen) run.CaptureQuit();
-            Caption("ДОСЬЕ АЛГОРИТМА", "насколько хорошо Глаз вас прочитал", 2.2f);
+            Caption("АЛГОРИТМ", "Глаз учится на вас и называет ваш следующий ход", 3.2f);
             yield return Hold(2.4f, null);
+            StoryRunScreen run = entry.RunScreen;
+            // The Eye's two answers to a fork, named once each as they happen.
+            bool readShown = false, foolShown = false;
+            GameSession watched = Session(run);
+            void OnMoved(MoveResult result)
+            {
+                if (result.Outcome == MoveOutcome.Read && !readShown)
+                {
+                    readShown = true;
+                    Caption("ПРОЧИТАЛ", "вы прыгнули туда, где ждал Глаз: он становится сильнее", 2.6f);
+                }
+                else if (result.Outcome == MoveOutcome.Fooled && !foolShown)
+                {
+                    foolShown = true;
+                    Caption("ОБМАНУЛИ", "прыжок буквой Г туда, где Глаз вас не ждал", 2.6f);
+                }
+            }
+            if (watched != null) watched.OnMoved += OnMoved;
+            for (int move = 0; move < 22 && run && run.IsOpen && !(readShown && foolShown && move >= 12); move++)
+            {
+                bool fork = Session(run) is GameSession now && now.CurrentWindow.IsMimic;
+                int named = (readShown ? 1 : 0) + (foolShown ? 1 : 0);
+                // Read the first fork, fool the next one, then mix.
+                run.CaptureMove(PickMove(run, fool: readShown && (!foolShown || move % 2 == 1), move * 7 + move / 3));
+                yield return Hold(fork ? 1.2f : .55f, null);
+                // A new word on screen gets time to be read before the next jump.
+                if ((readShown ? 1 : 0) + (foolShown ? 1 : 0) > named) yield return Hold(1.6f, null);
+            }
+            if (watched != null) watched.OnMoved -= OnMoved;
+            if (run && run.IsOpen) run.CaptureQuit();
+            yield return Hold(1.2f, null);
             var dossier = FindFirstObjectByType<AlgorithmDossierScreen>();
             if (dossier) dossier.Hide();
 
-            yield return Bestiary(entry, trailer: true);
-
-            // Auction.
+            // 4. Auction.
             entry.CaptureAuction(HeroClass.Wizard);
             yield return Hold(.5f, null);
-            Caption("АУКЦИОН", "метки из забега становятся монетами: торгуйтесь за защиту героев", 3.6f);
+            Caption("АУКЦИОН", "метки из забега становятся монетами: торгуйтесь за защиту героев", 3.6f, top: true);
             yield return Hold(2f, null);
             var auction = FindFirstObjectByType<Horse.Gameplay.Auction.AuctionScreen>();
             try { if (auction && auction.IsOpen) auction.SubmitBid(); } catch (Exception error) { Debug.LogWarning(error.Message); }
             yield return Hold(2f, null);
             if (auction) foreach (Canvas c in auction.GetComponentsInChildren<Canvas>(true)) c.gameObject.SetActive(false);
 
-            // Witness.
+            // 5. Witness.
             entry.CaptureTestimony();
             entry.CaptureOpen(HeroClass.Wizard, "chapter3", "chapter3.entry");
             yield return Hold(.8f, null);
@@ -335,40 +434,116 @@ namespace Horse.Gameplay.Story
             if (node)
                 typeof(StoryNodeScreen).GetMethod("ToggleEvidenceDrawer",
                     System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(node, null);
-            Caption("СВИДЕТЕЛЬ", "карты показаний: кто из семерых видел, как Глаз делает ход", 3.6f);
+            Caption("СВИДЕТЕЛЬ", "карты показаний: кто из семерых видел, как Глаз делает ход", 3.6f, top: true);
             yield return Hold(3.8f, null);
             if (node) node.Hide();
 
-            // Alibi.
+            // 6. Alibi.
             entry.CaptureAlibi(HeroClass.Wizard);
             yield return Hold(.8f, null);
-            Caption("АЛИБИ", "финальная дуэль: докажите Глазу, что последний ход был вашим", 3.6f);
+            Caption("АЛИБИ", "докажите Глазу, что последний ход был вашим", 3.6f, top: true);
             yield return Hold(2f, null);
             var alibi = FindFirstObjectByType<Horse.Gameplay.Alibi.AlibiScreen>();
             try { if (alibi) alibi.NextClaim(); } catch (Exception error) { Debug.LogWarning(error.Message); }
             yield return Hold(1.8f, null);
+            if (alibi) foreach (Canvas c in alibi.GetComponentsInChildren<Canvas>(true)) c.gameObject.SetActive(false);
 
-            // The descent, chapter by chapter, toward −666 m.
-            DescentStage stage = entry.Descent;
-            foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
-                if (canvas.name != "Depth meter" && canvas != captions.canvas) canvas.enabled = false;
-            stage.SetBoardMode(false, instant: true);
-            stage.Backdrop.SetChapter(DescentChapter.Doors, animate: false);
-            Caption("СПУСК К ГЛАЗУ", "от −40 до −666 м: каждая глава темнее и теснее", 5.5f);
-            foreach (DescentChapter chapter in new[] { DescentChapter.Infirmary, DescentChapter.Heart, DescentChapter.LastRoll })
-            {
-                stage.Backdrop.SetChapter(chapter, animate: true);
-                stage.ShowDepthFor(3f);
-                yield return Hold(2.7f, null);
-                stage.Backdrop.Predict();
-            }
+            // 7. The fight with the Eye: every fooled prediction cracks the lens, the fifth breaks it.
+            yield return EyeFight(entry);
+
+            // 8. An ending: the Eye no longer decides for the heroes.
+            yield return TrailerEnding(entry);
 
             // End card.
-            stage.Backdrop.Predict();
-            stage.Punch(1f);
-            stage.Shake(.12f, .4f);
             Title("GAMBIT’S EYE", "«В этот раз бросьте иначе»\nАлгоритм · Аукцион · Свидетель · Алиби", 4.6f);
             yield return Hold(4.8f, null);
+        }
+
+        IEnumerator EyeFight(CampaignDirector entry)
+        {
+            const System.Reflection.BindingFlags Private =
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            entry.CaptureOpen(HeroClass.Wizard, CampaignDirector.FinalEyeChapterId, "chapter6.entry");
+            typeof(CampaignDirector).GetField("_finalEyeResumeNode", Private)?.SetValue(entry, "chapter6.entry");
+            var start = typeof(CampaignDirector).GetMethod("StartFinalEyeRun", Private);
+            if (start == null) yield break;
+            start.Invoke(entry, null);
+            yield return Hold(.8f, null);
+            Caption("БОЙ С ГЛАЗОМ", "каждый обман — трещина на линзе, пятый разбивает её", 3.4f);
+            StoryRunScreen run = entry.RunScreen;
+            Horse.Gameplay.Story.Eye.EyeDirector eye = entry.EyeView;
+            for (float t = 0f; t < 26f && run && run.IsOpen && eye && !eye.Lens.IsShattered; )
+            {
+                bool fork = Session(run) is GameSession now && now.CurrentWindow.IsMimic;
+                run.CaptureMove(PickMove(run, fool: true, (int)(t * 10f)));
+                float wait = fork ? 1.7f : .55f;
+                yield return Hold(wait, null);
+                t += wait;
+            }
+            if (eye && eye.Lens.IsShattered) Caption("ЛИНЗА РАЗБИТА", "Глаз больше не видит ваш следующий ход", 3f, top: true);
+            yield return Hold(3.2f, null);
+            if (run && run.IsOpen) run.CaptureQuit();
+            foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (canvas != captions.canvas && canvas.name != "Depth meter") canvas.enabled = false;
+        }
+
+        IEnumerator TrailerEnding(CampaignDirector entry)
+        {
+            EndingSlidesScreen view = entry.EndingView;
+            if (!view) yield break;
+            foreach (Canvas canvas in view.GetComponentsInChildren<Canvas>(true))
+                canvas.enabled = canvas.name == "EndingSlidesCanvas" || canvas.transform.parent?.name == "EndingSlidesCanvas";
+            EndingEvaluation evaluation = EndingResolver.Resolve(entry.State, EndingChoice.SealAgain);
+            typeof(EndingEvaluation).GetProperty(nameof(EndingEvaluation.Ending)).SetValue(evaluation, StoryEnding.Witness);
+            typeof(EndingEvaluation).GetProperty(nameof(EndingEvaluation.TitleRu)).SetValue(evaluation, "Свидетель");
+            view.Show(evaluation);
+            Caption("ЧЕТЫРЕ ФИНАЛА", "Свидетель · Свободное падение · Седьмой виток · Идеальный бросок", 3.6f, top: true);
+            yield return Hold(7.5f, null);
+            view.Hide();
+        }
+
+        static GameSession Session(StoryRunScreen run)
+        {
+            var field = typeof(StoryRunScreen).GetField("session",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            return run && field?.GetValue(run) is GameSession session && session.IsRunning ? session : null;
+        }
+
+        static JumpDir? Prediction(StoryRunScreen run) => Session(run)?.OpenPrediction;
+
+        static JumpDir? SealedPrediction(GameSession session)
+        {
+            const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            object pending = typeof(GameSession).GetField("_pendingMimic", Any)?.GetValue(session);
+            if (pending == null) return null;
+            Type type = pending.GetType();
+            object value = type.GetProperty("SealedPrediction", Any)?.GetValue(pending) ?? type.GetField("SealedPrediction", Any)?.GetValue(pending);
+            return value is JumpDir dir ? dir : null;
+        }
+
+        /// <summary>
+        /// The index for CaptureMove. With an open prediction: the predicted mark (read) or another mark (fooled).
+        /// On a hidden fork of the Eye: one of its two marks. Otherwise a move onto a mark.
+        /// </summary>
+        static int PickMove(StoryRunScreen run, bool fool, int seed)
+        {
+            GameSession session = Session(run);
+            if (session == null) return seed;
+            var legal = session.GetLegalMoves();
+            if (legal.Count == 0) return seed;
+            // A scripted take plays the part of a player who reads the Eye: it looks at the sealed prediction.
+            JumpDir? predicted = session.OpenPrediction ?? SealedPrediction(session);
+            for (int i = 0; i < legal.Count; i++)
+            {
+                int k = ((seed + i) % legal.Count + legal.Count) % legal.Count;
+                if (!legal[k].HasMark) continue;
+                if (predicted.HasValue && (legal[k].Dir == predicted.Value) == fool) continue;
+                return k;
+            }
+            for (int i = 0; i < legal.Count; i++)
+                if (legal[i].HasMark) return i;
+            return seed;
         }
 
         sealed class Captions
@@ -405,9 +580,13 @@ namespace Horse.Gameplay.Story
             captions.band.alpha = captions.title.alpha = 0f;
         }
 
-        void Caption(string word, string line, float seconds)
+        void Caption(string word, string line, float seconds, bool top = false)
         {
             if (captions == null) return;
+            // Over the board the band sits low (the Eye's card is top right); over a window it moves to the top.
+            var band = (RectTransform)captions.band.transform;
+            band.anchorMin = new Vector2(0f, top ? .8f : .07f);
+            band.anchorMax = new Vector2(1f, top ? .98f : .25f);
             Debug.Log($"[GambitCapture] cue {frame / (float)Fps:0.00} caption {word}");
             captions.word.text = word;
             captions.line.text = line;
