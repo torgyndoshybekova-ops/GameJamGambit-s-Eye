@@ -39,7 +39,7 @@ namespace Horse.Gameplay.Story
             if (shots == null && frames == null) return;
             if (Arg("--fresh-campaign") != null)
             {
-                string save = Path.Combine(Application.persistentDataPath, "gambit-campaign.json");
+                string save = Path.Combine(GambitDataPath.Root, "gambit-campaign.json");
                 if (File.Exists(save)) File.Delete(save);
             }
             var go = new GameObject("GambitCapture");
@@ -103,6 +103,19 @@ namespace Horse.Gameplay.Story
             yield return Hold(3.3f, "03_intro_title");
             yield return Hold(3.6f, "04_intro_inscription");
             while (FindFirstObjectByType<GambitIntro>()) yield return Tick();
+            // The start menu and the pause card (timeScale 0 there, so frames, not seconds).
+            var menu = FindFirstObjectByType<StoryStartScreen>();
+            if (menu)
+            {
+                menu.Show();
+                yield return Hold(1.2f, "04m_start_menu");
+                menu.Hide();
+                menu.Pause();
+                for (int i = 0; i < 40; i++) yield return null;
+                yield return new WaitForEndOfFrame();
+                File.WriteAllBytes(Path.Combine(outDir, "04p_pause.tga"), Grab());
+                menu.Resume();
+            }
             yield return Hold(1.6f, "05_captain_select");
 
             // The first run: Gallery of predictions, falling there from the prologue.
@@ -121,6 +134,7 @@ namespace Horse.Gameplay.Story
             DescentStage stage = entry.Descent;
             if (run && run.IsOpen) run.CaptureQuit();
             yield return Hold(1.2f, "10b_algorithm_dossier");
+            yield return MechanicsShots(entry);
             if (stage)
             {
                 foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
@@ -502,6 +516,30 @@ namespace Horse.Gameplay.Story
             yield return Hold(4.8f, null);
         }
 
+        /// <summary>The secret-word windows for the design review: Auction, the Witness journal, Alibi.</summary>
+        IEnumerator MechanicsShots(CampaignDirector entry)
+        {
+            var dossier = FindFirstObjectByType<AlgorithmDossierScreen>();
+            if (dossier) dossier.Hide();
+            entry.CaptureAuction(HeroClass.Wizard);
+            yield return Hold(1.4f, "10c_auction");
+            var auction = FindFirstObjectByType<Horse.Gameplay.Auction.AuctionScreen>();
+            if (auction) foreach (Canvas c in auction.GetComponentsInChildren<Canvas>(true)) c.gameObject.SetActive(false);
+            entry.CaptureTestimony();
+            entry.CaptureOpen(HeroClass.Wizard, "chapter3", "chapter3.entry");
+            yield return Hold(.8f, null);
+            var node = FindFirstObjectByType<StoryNodeScreen>();
+            if (node)
+                typeof(StoryNodeScreen).GetMethod("ToggleEvidenceDrawer",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(node, null);
+            yield return Hold(1.2f, "10d_witness_journal");
+            if (node) node.Hide();
+            entry.CaptureAlibi(HeroClass.Wizard);
+            yield return Hold(1.4f, "10e_alibi");
+            var alibi = FindFirstObjectByType<Horse.Gameplay.Alibi.AlibiScreen>();
+            if (alibi) foreach (Canvas c in alibi.GetComponentsInChildren<Canvas>(true)) c.gameObject.SetActive(false);
+        }
+
         IEnumerator EyeFight(CampaignDirector entry)
         {
             const System.Reflection.BindingFlags Private =
@@ -794,6 +832,33 @@ namespace Horse.Gameplay.Story
             Debug.Log("[GambitCapture] ffmpeg exit " + (encoder.HasExited ? encoder.ExitCode.ToString() : "timeout"));
             encoder = null;
             encoderInput = null;
+        }
+    }
+
+    /// <summary>
+    /// Where the campaign, the story state and the Eye's memory live: persistentDataPath, or the folder given by
+    /// --gambit-data=DIR. Captures and checks pass a scratch folder, so they never touch a player's save.
+    /// </summary>
+    public static class GambitDataPath
+    {
+        static string root;
+
+        public static string Root
+        {
+            get
+            {
+                if (root != null) return root;
+                root = Application.persistentDataPath;
+                foreach (string arg in System.Environment.GetCommandLineArgs())
+                {
+                    if (!arg.StartsWith("--gambit-data=", System.StringComparison.Ordinal)) continue;
+                    string dir = arg.Substring("--gambit-data=".Length).Trim('"');
+                    if (dir.Length == 0) continue;
+                    Directory.CreateDirectory(dir);
+                    root = dir;
+                }
+                return root;
+            }
         }
     }
 }

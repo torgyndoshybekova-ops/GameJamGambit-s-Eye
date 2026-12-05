@@ -242,7 +242,7 @@ namespace Horse.Gameplay.Story
             if (_initialized) return;
             _initialized = true;
 
-            _savePath = Path.Combine(Application.persistentDataPath, DefaultSaveFileName);
+            _savePath = Path.Combine(GambitDataPath.Root, DefaultSaveFileName);
             _horseGame = GetComponent<HorseGame>() ?? FindFirstObjectByType<HorseGame>();
 
             Manifest = StoryCatalogLoader.LoadCampaignManifest();

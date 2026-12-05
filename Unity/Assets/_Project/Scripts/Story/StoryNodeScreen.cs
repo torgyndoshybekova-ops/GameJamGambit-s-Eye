@@ -913,9 +913,10 @@ namespace Horse.Gameplay.Story
             _statusLineText.supportRichText = true;
             _statusLineText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            _evidenceToggleBtn = StoryUiStyle.CreateButton(root, "BtnEvidence", "Журнал", 15,
+            _evidenceToggleBtn = StoryUiStyle.CreateButton(root, "BtnEvidence", "Журнал", 17,
                 StoryUiStyle.ButtonBg, StoryUiStyle.MintAccent, StoryUiStyle.MintAccent,
-                ToggleEvidenceDrawer, out _, out _);
+                ToggleEvidenceDrawer, out _, out Text journalLabel);
+            StoneSkin.Button(_evidenceToggleBtn, journalLabel);
             // Left of the depth meter ("−590 м"), which owns the top-right corner.
             StoryUiStyle.SetAnchors(_evidenceToggleBtn.GetComponent<RectTransform>(), 0.71f, 0.915f, 0.82f, 0.97f);
 
@@ -1092,24 +1093,28 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.AddBorder(card, StoryUiStyle.MintAccent, 2f);
             StoneSkin.Frame(card);
 
-            Text title = StoryUiStyle.CreateText(card.transform, "Title", "Журнал: Свидетель, улики и Алиби", 26, StoryUiStyle.MintAccent, TextAnchor.MiddleLeft);
-            StoryUiStyle.SetAnchors(title.rectTransform, 0.06f, 0.85f, 0.94f, 0.94f);
+            Text title = StoryUiStyle.CreateText(card.transform, "Title", "Журнал: Свидетель, улики и Алиби", 26, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft);
+            title.font = StoryUiStyle.TitleFont;
+            StoryUiStyle.SetAnchors(title.rectTransform, 0.06f, 0.84f, 0.94f, 0.93f);
 
             _evidenceListText = StoryUiStyle.CreateText(card.transform, "List", "", 15, StoryUiStyle.IvoryText, TextAnchor.UpperLeft);
-            StoryUiStyle.SetAnchors(_evidenceListText.rectTransform, 0.04f, 0.24f, 0.96f, 0.86f);
+            StoryUiStyle.SetAnchors(_evidenceListText.rectTransform, 0.06f, 0.27f, 0.94f, 0.83f);
 
             _alibiStatusDetailText = StoryUiStyle.CreateText(card.transform, "AlibiDetail", "", 15, StoryUiStyle.AmberAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
-            StoryUiStyle.SetAnchors(_alibiStatusDetailText.rectTransform, 0.04f, 0.13f, 0.96f, 0.23f);
+            StoryUiStyle.SetAnchors(_alibiStatusDetailText.rectTransform, 0.06f, 0.17f, 0.94f, 0.26f);
 
-            _checkAlibiNowBtn = StoryUiStyle.CreateButton(card.transform, "BtnCheckAlibi", "Сопоставить Алиби", 16,
+            // Both actions in stone, clear of the rim at the bottom.
+            _checkAlibiNowBtn = StoryUiStyle.CreateButton(card.transform, "BtnCheckAlibi", "Сопоставить Алиби", 17,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
-                OnManualCheckAlibiClicked, out _, out _);
-            StoryUiStyle.SetAnchors(_checkAlibiNowBtn.GetComponent<RectTransform>(), 0.05f, 0.03f, 0.48f, 0.115f);
+                OnManualCheckAlibiClicked, out _, out Text checkLabel);
+            StoryUiStyle.SetAnchors(_checkAlibiNowBtn.GetComponent<RectTransform>(), 0.06f, 0.06f, 0.48f, 0.155f);
+            StoneSkin.Button(_checkAlibiNowBtn, checkLabel);
 
-            Button closeBtn = StoryUiStyle.CreateButton(card.transform, "BtnCloseEvidence", "Закрыть", 16,
+            Button closeBtn = StoryUiStyle.CreateButton(card.transform, "BtnCloseEvidence", "Закрыть", 17,
                 StoryUiStyle.ButtonBg, StoryUiStyle.IvoryText, StoryUiStyle.DividerGold,
-                () => _evidenceDrawerRoot.SetActive(false), out _, out _);
-            StoryUiStyle.SetAnchors(closeBtn.GetComponent<RectTransform>(), 0.52f, 0.03f, 0.95f, 0.115f);
+                () => _evidenceDrawerRoot.SetActive(false), out _, out Text closeLabel);
+            StoryUiStyle.SetAnchors(closeBtn.GetComponent<RectTransform>(), 0.52f, 0.06f, 0.94f, 0.155f);
+            StoneSkin.Button(closeBtn, closeLabel);
 
             _evidenceDrawerRoot.SetActive(false);
         }

@@ -83,12 +83,27 @@ namespace Horse.Gameplay.Story
             {
                 label.color = StoryUiStyle.PrimaryAccent;
                 label.font = StoryUiStyle.TitleFont;
-                if (chevron) label.gameObject.AddComponent<Chevron>();
+                // The title font's line is taller than the body's: on a low stone it must not be cut away.
+                label.verticalOverflow = VerticalWrapMode.Overflow;
+                if (chevron)
+                {
+                    // Its own mark inside the right point of the stone: appended to the caption, the title font's
+                    // wide spaces pushed it onto a second line or off the button.
+                    Text mark = StoryUiStyle.CreateText(button.transform, "Chevron", "›", label.fontSize + 8, StoryUiStyle.PrimaryAccent,
+                        TextAnchor.MiddleCenter, FontStyle.Bold);
+                    RectTransform rt = mark.rectTransform;
+                    rt.anchorMin = new Vector2(1f, 0f);
+                    rt.anchorMax = new Vector2(1f, 1f);
+                    rt.pivot = new Vector2(1f, .5f);
+                    rt.sizeDelta = new Vector2(22f, 0f);
+                    rt.anchoredPosition = new Vector2(-24f, 2f);
+                    mark.gameObject.AddComponent<ChevronNudge>();
+                }
             }
         }
 
         /// <summary>The D20 emblem on the top edge of a window, with the number on it, slowly glowing.</summary>
-        public static RectTransform Emblem(RectTransform window, string number = "20", float size = 64f)
+        public static RectTransform Emblem(RectTransform window, string number = "20", float size = 64f, float lift = 0f)
         {
             Load();
             if (!_emblem) return null;
@@ -96,7 +111,7 @@ namespace Horse.Gameplay.Story
             rt.anchorMin = rt.anchorMax = new Vector2(.5f, 1f);
             rt.pivot = new Vector2(.5f, .5f);
             rt.sizeDelta = new Vector2(size, size);
-            rt.anchoredPosition = new Vector2(0f, 2f);
+            rt.anchoredPosition = new Vector2(0f, 2f + lift);
             var img = rt.gameObject.AddComponent<Image>();
             img.sprite = _emblem;
             img.raycastTarget = false;
@@ -146,7 +161,121 @@ namespace Horse.Gameplay.Story
             return img;
         }
 
+        /// <summary>
+        /// The stone rim drawn just outside a window whose content already fills it edge to edge (the mechanics
+        /// windows): the content keeps its layout, the rim grows <paramref name="pad"/> units around it.
+        /// </summary>
+        public static bool FrameAround(Image panel, float pad = 26f, float scale = FrameScale)
+        {
+            if (!panel || !Available) return false;
+            Transform old = panel.transform.Find("Frame");
+            if (old) old.gameObject.SetActive(false);
+            foreach (Outline o in panel.GetComponents<Outline>()) o.enabled = false;
+            Color fill = panel.color;
+            panel.color = new Color(fill.r, fill.g, fill.b, 0f);
+            Image glow = Layer(panel.transform, "EmberGlow", _glow, pad, scale);
+            glow.gameObject.AddComponent<EmberPulse>();
+            Image rim = Layer(panel.transform, "StoneRim", _frame, pad, scale);
+            rim.transform.SetAsFirstSibling();
+            glow.transform.SetSiblingIndex(1);
+            var rt = (RectTransform)panel.transform;
+            Emblem(rt, "20", 62f, pad);
+            RectTransform star = Star(rt, 36f);
+            if (star) star.anchoredPosition += new Vector2(pad, pad);
+            return true;
+        }
+
+        static Image Layer(Transform parent, string name, Sprite sprite, float pad, float scale)
+        {
+            var rt = StoryUiStyle.CreateRect(name, parent);
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(-pad, -pad);
+            rt.offsetMax = new Vector2(pad, pad);
+            rt.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.type = Image.Type.Tiled;
+            img.pixelsPerUnitMultiplier = scale;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        static Sprite _line;
+
+        /// <summary>A gold hairline fading out at both ends, with the D20 emblem floating at its centre.</summary>
+        public static RectTransform Divider(Transform parent, float x0, float x1, float y, Color color, float emblem = 30f)
+        {
+            Load();
+            if (!_line)
+            {
+                var tex = new Texture2D(128, 4, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Divider line" };
+                for (int x = 0; x < 128; x++)
+                {
+                    float a = Mathf.Sin(Mathf.PI * x / 127f);
+                    for (int row = 0; row < 4; row++) tex.SetPixel(x, row, new Color(1f, 1f, 1f, a * a * (row == 0 || row == 3 ? .3f : 1f)));
+                }
+                tex.Apply();
+                _line = Sprite.Create(tex, new Rect(0, 0, 128, 4), new Vector2(.5f, .5f), 100f);
+            }
+            var rt = StoryUiStyle.CreateRect("Divider", parent);
+            rt.anchorMin = new Vector2(x0, y);
+            rt.anchorMax = new Vector2(x1, y);
+            rt.sizeDelta = new Vector2(0f, 3f);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = _line;
+            img.color = color;
+            img.raycastTarget = false;
+            if (_emblem && emblem > 0f)
+            {
+                var gem = StoryUiStyle.CreateRect("DividerEmblem", rt);
+                gem.anchorMin = gem.anchorMax = new Vector2(.5f, .5f);
+                gem.sizeDelta = new Vector2(emblem, emblem);
+                var g = gem.gameObject.AddComponent<Image>();
+                g.sprite = _emblem;
+                g.raycastTarget = false;
+                gem.gameObject.AddComponent<EmblemFloat>();
+            }
+            return rt;
+        }
+
+        /// <summary>A title that glows and cools slowly, like metal over coals.</summary>
+        public static void Breathe(Text text, Color bright)
+        {
+            if (!text) return;
+            var breath = text.gameObject.AddComponent<TextBreath>();
+            breath.Base = text.color;
+            breath.Bright = bright;
+        }
+
         // ---------------------------------------------------------------- small living parts
+
+        /// <summary>The chevron nudges forward now and then, inviting the click.</summary>
+        sealed class ChevronNudge : MonoBehaviour
+        {
+            RectTransform _rt;
+            Vector2 _base;
+            void Awake() { _rt = (RectTransform)transform; _base = _rt.anchoredPosition; }
+            void Update()
+            {
+                float k = Mathf.Repeat(Time.unscaledTime, 1.6f);
+                float dx = k < .45f ? Mathf.Sin(k / .45f * Mathf.PI) * 5f : 0f;
+                _rt.anchoredPosition = _base + new Vector2(dx, 0f);
+            }
+        }
+
+        sealed class TextBreath : MonoBehaviour
+        {
+            public Color Base, Bright;
+            Text _text;
+            void Awake() { _text = GetComponent<Text>(); }
+            void Update()
+            {
+                float s = .5f + .5f * Mathf.Sin(Time.unscaledTime * 1.1f);
+                Color c = Color.Lerp(Base, Bright, s * s);
+                _text.color = new Color(c.r, c.g, c.b, _text.color.a);
+            }
+        }
 
         /// <summary>The ember seam and cracks breathe like coals: a slow swell with a little flicker.</summary>
         sealed class EmberPulse : MonoBehaviour

@@ -47,9 +47,10 @@ namespace Horse.Gameplay.Gambit
             random = new System.Random(5);
             stones = new[]
             {
-                stage.Surface("#3d4954"), stage.Surface("#46525c"), stage.Surface("#36414b"), stage.Surface("#4e5960"),
+                stage.Surface("#4b3a2d"), stage.Surface("#55412f"), stage.Surface("#45352a"), stage.Surface("#5c4634"),
             };
-            Color baseStone = GambitStage.Hex("#46525c");
+            // Warm sandstone, the same as the shaft above: the Heart is the bottom of that shaft, not another world.
+            Color baseStone = GambitStage.Hex("#55412f");
             warmStones = new Material[3];
             for (int i = 0; i < warmStones.Length; i++)
             {
@@ -58,13 +59,13 @@ namespace Horse.Gameplay.Gambit
                 warmStones[i] = stage.Surface(tint, .12f + .22f * k);
                 warmed.Add((warmStones[i], tint * (.12f + .22f * k)));
             }
-            mortar = stage.Surface("#151b23");
-            trim = stage.Surface("#6a737b");
-            iron = stage.Surface("#26282c", 0f, .45f);
+            mortar = stage.Surface("#140d09");
+            trim = stage.Surface("#76624c");
+            iron = stage.Surface("#2e2621", 0f, .45f);
             bronzeTrim = stage.Surface("#9a7048", .12f, .55f);
             flameOuter = stage.Surface("#ff8a2a", 1.4f);
             flameInner = stage.Surface("#ffe08a", 2.2f);
-            rune = stage.Surface("#93d7d9", .7f);
+            rune = stage.Surface("#f0a850", .7f);
             dustMote = stage.Surface("#e8d9b8", .9f);
             cloth = stage.Surface("#6b2420");
             gold = stage.Surface("#d6a24e", .35f, .6f);
@@ -73,6 +74,7 @@ namespace Horse.Gameplay.Gambit
             paintable.Add(mortar);
             paintable.Add(trim);
             paintable.Add(cloth);
+            paintable.Add(iron);
             glowBlock = new MaterialPropertyBlock();
         }
 
@@ -402,17 +404,58 @@ namespace Horse.Gameplay.Gambit
                 if (!paintShader || !paintTexture) { paintable.Clear(); return null; }
                 Shader.SetGlobalTexture("_GambitPaintTex", paintTexture);
             }
-            bool warm = System.Array.IndexOf(warmStones, source) >= 0;
+            bool warm = warmStones != null && System.Array.IndexOf(warmStones, source) >= 0;
             Color tint = source.color * (warm ? 1.45f : 1.3f);
             made = new Material(paintShader) { name = "Painted " + source.name, hideFlags = HideFlags.DontSave };
             made.SetColor("_Color", tint);
             made.SetFloat("_Glow", 0f);
             made.SetFloat("_VertexWeight", 1f);
-            made.SetFloat("_PaintStrength", source == cloth ? .6f : .95f);
+            made.SetFloat("_PaintStrength", source == cloth ? .6f : source == iron ? .55f : .95f);
             made.SetFloat("_PaintScale", source == cloth ? 1.4f : .55f);
             paintOf[source] = made;
             painted.Add((made, tint, warm));
             return made;
+        }
+
+        SpriteRenderer paintedLens;
+        Sprite[] lensFrames;
+        Material lensMaterial;
+
+        /// <summary>The Eye of the shaft (the Blender loop) burns in the lens instead of a blue glass ball.</summary>
+        void BuildPaintedLens()
+        {
+            var sheet = Resources.Load<Texture2D>("EyeFlipbook/EyeLoop_calm");
+            Shader sprites = Shader.Find("Sprites/Default");
+            if (!sheet || !lens || !sprites) return;
+            const int cell = 256, columns = 8, frames = 48;
+            lensFrames = new Sprite[frames];
+            for (int k = 0; k < frames; k++)
+                lensFrames[k] = Sprite.Create(sheet, new Rect(k % columns * cell, sheet.height - (k / columns + 1) * cell, cell, cell),
+                    new Vector2(.5f, .5f), 100f);
+            float size = 1.2f;
+            foreach (Renderer r in lens.GetComponentsInChildren<Renderer>(true))
+            {
+                size = Mathf.Max(size, r.bounds.size.y);
+                r.enabled = false;
+            }
+            var go = new GameObject("Painted lens");
+            go.transform.SetParent(pavilion, false);
+            paintedLens = go.AddComponent<SpriteRenderer>();
+            paintedLens.sprite = lensFrames[0];
+            lensMaterial = new Material(sprites) { name = "Painted lens", hideFlags = HideFlags.DontSave };
+            paintedLens.sharedMaterial = lensMaterial;
+            go.transform.localScale = Vector3.one * (size * 1.5f / 2.56f);
+            // One Eye only: the old housing above the rings would be a second one.
+            if (eye) eye.gameObject.SetActive(false);
+        }
+
+        void AnimatePaintedLens(float t)
+        {
+            if (!paintedLens || !lens || !view) return;
+            paintedLens.sprite = lensFrames[(int)(t * 16f) % lensFrames.Length];
+            Vector3 cam = view.transform.position;
+            Vector3 at = lens.position + (cam - lens.position).normalized * .1f;
+            paintedLens.transform.SetPositionAndRotation(at, Quaternion.LookRotation(at - cam, Vector3.up));
         }
 
         Transform memoryLightsRoot;
@@ -428,7 +471,7 @@ namespace Horse.Gameplay.Gambit
         void AnimateVision(float t)
         {
             if (glowBlock == null) return;
-            Color runeGlow = GambitStage.Hex("#93d7d9");
+            Color runeGlow = GambitStage.Hex("#f0a850");
             for (int i = 0; i < ringRunes.Count; i++)
             {
                 float phase = Mathf.Repeat(i / (float)ringRunes.Count - t * .18f, 1f);
@@ -463,6 +506,7 @@ namespace Horse.Gameplay.Gambit
 
         void ReleaseBaked()
         {
+            if (lensMaterial) Destroy(lensMaterial);
             foreach (Mesh mesh in baked) if (mesh) Destroy(mesh);
             baked.Clear();
             foreach (Material material in paintOf.Values) if (material) Destroy(material);

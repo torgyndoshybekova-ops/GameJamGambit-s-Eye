@@ -65,7 +65,7 @@ namespace Horse.Gameplay.Gambit
 #endif
             stage = new GambitStage(surface);
             view = GambitStage.Camera(transform);
-            GambitStage.Light(transform, GambitStage.Hex("#a5c9e3"), 1.30f, new Vector3(36, 31, 16));
+            GambitStage.Light(transform, GambitStage.Hex("#ffd3a1"), 1.25f, new Vector3(36, 31, 16)); // warm key, as in the torch-lit shaft
             if (chapter == Chapter.Prologue) BuildGate();
             else BuildHeart();
             CreateInterface();
@@ -131,12 +131,12 @@ namespace Horse.Gameplay.Gambit
 
         void BuildGate()
         {
-            var stone = stage.Surface("#384957");
-            var masonry = stage.Surface("#526a76");
-            var mortar = stage.Surface("#0a131f");
-            var edge = stage.Surface("#455e6a");
+            var stone = stage.Surface("#4b3a2d");
+            var masonry = stage.Surface("#5e4835");
+            var mortar = stage.Surface("#140d09");
+            var edge = stage.Surface("#55412f");
             var bronze = stage.Surface("#b48548", .10f, .48f);
-            var socket = stage.Surface("#17292e", .06f);
+            var socket = stage.Surface("#2a1a10", .06f);
             oath = stage.Surface("#c9a76b", .58f, .3f);
             pavilion = GambitStage.Group(transform, "The gate", Vector3.zero);
             leftGate = GambitStage.Group(pavilion, "Left gate leaf", new Vector3(-1.98f, 0, .14f));
@@ -297,7 +297,7 @@ namespace Horse.Gameplay.Gambit
         void BuildHeart()
         {
             HeartPalette();
-            oath = stage.Surface("#93d7d9", .34f);
+            oath = stage.Surface("#e6b478", .34f); // the seven echoes glow like warm bone, not ice
             warning = stage.Surface("#e58b5b", .44f);
             pavilion = GambitStage.Group(transform, "Heart chamber", Vector3.zero);
             BuildChamber(pavilion);
@@ -310,6 +310,7 @@ namespace Horse.Gameplay.Gambit
             Instantiate(eyeModel, eye, false);
             for (int i = 0; i < 7; ++i) rings[i] = Find(heart, $"Ring_{i + 1:00}");
             lens = Find(heart, "Lens");
+            BuildPaintedLens();
 
             memory = GambitStage.Group(transform, "First expedition reconstruction", Vector3.zero);
             BuildVision(memory);
@@ -366,6 +367,7 @@ namespace Horse.Gameplay.Gambit
                 }
                 if (lens) lens.localRotation = Quaternion.Euler(0f, 0f, 12f * Mathf.Sin(t * 1.8f));
                 eye.localRotation = Quaternion.Euler(0, 180f + Mathf.Lerp(-16f, 11f, close), 0);
+                AnimatePaintedLens(t);
                 heart.localPosition = new Vector3(0, 2.62f + .06f * Mathf.Sin(t * 1.3f), -.15f);
             }
             AnimateFire(t);
@@ -377,10 +379,11 @@ namespace Horse.Gameplay.Gambit
             var topLeft = new Vector2(0, 1);
             GambitHud.Label(root, "Chapter", chapter == Chapter.Prologue ? "Пролог" : "Сердце Глаза",
                 topLeft, new Vector2(28, -24), new Vector2(370, 42), 19, GambitHud.Brass);
-            GambitHud.Action(root, "Пропустить", Vector2.one, new Vector2(-28, -24), new Vector2(154, 42), Skip);
+            var skipButton = GambitHud.Action(root, "Пропустить", Vector2.one, new Vector2(-28, -24), new Vector2(170, 48), Skip);
+            Horse.Gameplay.Story.StoneSkin.Button(skipButton, skipButton.GetComponentInChildren<UnityEngine.UI.Text>());
             fade = GambitHud.Box(root, "Fade", Vector2.zero, Vector2.one, new Vector2(.5f, .5f), Vector2.zero, Vector2.zero, Color.black)
                 .GetComponent<Image>();
-            var black = new Color(.05f, .08f, .12f, .91f);
+            var black = new Color(.045f, .03f, .022f, .9f); // warm soot, like the stone windows
             captionBand = GambitHud.Box(root, "Subtitles", Vector2.zero, Vector2.right, Vector2.zero,
                 Vector2.zero, new Vector2(0, 140), black);
             captionText = GambitHud.Label(captionBand, "Subtitle", "", new Vector2(.5f, .5f), Vector2.zero,

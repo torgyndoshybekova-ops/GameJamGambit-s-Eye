@@ -26,7 +26,7 @@ namespace Horse.Gameplay.Story.Eye
         /// <summary>Память в persistentDataPath; persist=false — только в памяти (проверки, запись трейлера).</summary>
         public static EyeMemory Open(bool persist)
         {
-            var memory = new EyeMemory(persist ? Path.Combine(Application.persistentDataPath, FileName) : null);
+            var memory = new EyeMemory(persist ? Path.Combine(GambitDataPath.Root, FileName) : null);
             memory.Load();
             return memory;
         }

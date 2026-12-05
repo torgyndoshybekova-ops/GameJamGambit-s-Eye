@@ -22,6 +22,7 @@ namespace Horse.Gameplay.Story
         Image shade;
         Text lead, title, skip;
         readonly Transform[] dice = new Transform[HeroCatalog.Count];
+        readonly Light[] lamps = new Light[HeroCatalog.Count];
         readonly Vector3[] spin = new Vector3[HeroCatalog.Count];
         AudioSource voice;
         float clock;
@@ -45,7 +46,10 @@ namespace Horse.Gameplay.Story
             shade = StoryUiStyle.CreatePanel(canvas.transform, "Shade", Color.black, true);
             StoryUiStyle.Stretch(shade.rectTransform);
             lead = Line("Lead", "Семеро героев спускаются к Глазу,\nкоторый учится предугадывать их решения.", 30,
-                StoryUiStyle.IvoryText, .1f, .40f, .9f, .60f);
+                StoryUiStyle.IvoryText, .1f, .12f, .9f, .30f);
+            var leadShade = lead.gameObject.AddComponent<Shadow>(); // below the Eye, never over its fire
+            leadShade.effectColor = new Color(0f, 0f, 0f, .9f);
+            leadShade.effectDistance = new Vector2(2f, -2f);
             title = Line("Title", "GAMBIT’S EYE", 104, StoryUiStyle.PrimaryAccent, .05f, .50f, .95f, .72f);
             skip = Line("Skip", "Любая клавиша — пропустить", 16, StoryUiStyle.MutedText, .6f, .02f, .98f, .07f);
             skip.alignment = TextAnchor.MiddleRight;
@@ -93,6 +97,15 @@ namespace Horse.Gameplay.Story
                 float angle = i * Mathf.PI * 2f / HeroCatalog.Count;
                 die.localPosition = new Vector3(Mathf.Cos(angle) * 3.4f, 16f + i * 2.2f, 4f + Mathf.Sin(angle) * 2.2f);
                 spin[i] = new Vector3((float)random.NextDouble() * 300f - 150f, (float)random.NextDouble() * 300f - 150f, 90f);
+                // A warm light rides with each die on the camera's side: without it the heroes fall as black shapes.
+                var lamp = new GameObject("Die light").AddComponent<Light>();
+                lamp.transform.SetParent(transform, false);
+                lamp.type = LightType.Point;
+                lamp.color = new Color(1f, .7f, .42f);
+                lamp.range = 4.5f;
+                lamp.intensity = 3.2f;
+                lamp.shadows = LightShadows.None;
+                lamps[i] = lamp;
                 dice[i++] = die;
             }
         }
@@ -131,6 +144,12 @@ namespace Horse.Gameplay.Story
                 die.localPosition = p;
                 die.Rotate(spin[i] * dt, Space.Self);
                 die.gameObject.SetActive(t > 0f && t < 1f);
+                if (lamps[i])
+                {
+                    Vector3 eye = stage.View ? stage.View.transform.position : die.position + Vector3.up;
+                    lamps[i].transform.position = die.position + (eye - die.position).normalized * 1.6f;
+                    lamps[i].enabled = die.gameObject.activeSelf;
+                }
             }
             if (clock >= Duration) Finish();
         }
@@ -155,6 +174,7 @@ namespace Horse.Gameplay.Story
             stage.SetHudVisible(true);
             stage.ShowDepthFor(2.5f);
             foreach (Transform die in dice) if (die) Destroy(die.gameObject);
+            foreach (Light lamp in lamps) if (lamp) Destroy(lamp.gameObject);
             Destroy(canvas.gameObject);
             if (voice) voice.Stop();
             Finished?.Invoke();

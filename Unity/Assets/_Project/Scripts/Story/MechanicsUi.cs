@@ -18,6 +18,8 @@ namespace Horse.Gameplay.Story
             if (plain) StoryUiStyle.SetAnchors(frame.rectTransform, .06f, .06f, .94f, .94f);
             else UiWindow.Make(frame.rectTransform, 800f, 550f);
             StoryUiStyle.AddBorder(frame, StoryUiStyle.PrimaryAccent);
+            // Auction, Witness and Alibi sit in the same carved stone as the story windows.
+            if (!plain) StoneSkin.FrameAround(frame);
             return frame.rectTransform;
         }
 
@@ -31,8 +33,11 @@ namespace Horse.Gameplay.Story
         public static Button Button(Transform parent, string text, float x, float y, float width, float height, Action click)
         {
             Button button = StoryUiStyle.CreateButton(parent, "Action", text, 18, StoryUiStyle.ButtonBg,
-                StoryUiStyle.IvoryText, StoryUiStyle.PrimaryAccent, () => click(), out _, out _);
+                StoryUiStyle.IvoryText, StoryUiStyle.PrimaryAccent, () => click(), out _, out Text label);
             StoryUiStyle.SetAnchors(button.GetComponent<RectTransform>(), x, y, x + width, y + height);
+            // Stone for the window's actions (550-unit windows: 30 units is the stone's least height); the thin
+            // card rows of a list stay flat, and so do buttons on a gameplay HUD.
+            if (height * 550f >= 30f && !StoryUiStyle.InPlain(parent)) StoneSkin.Button(button, label);
             return button;
         }
     }

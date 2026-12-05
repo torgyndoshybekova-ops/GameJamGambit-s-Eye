@@ -69,7 +69,7 @@ namespace Horse.Gameplay.Story
 
         void MoveSaveAside()
         {
-            savePath = Path.Combine(Application.persistentDataPath, CampaignDirector.DefaultSaveFileName);
+            savePath = Path.Combine(GambitDataPath.Root, CampaignDirector.DefaultSaveFileName);
             backupPath = savePath + ".walkthrough-backup";
             if (File.Exists(savePath)) File.Copy(savePath, backupPath, true);
             if (File.Exists(savePath)) File.Delete(savePath);

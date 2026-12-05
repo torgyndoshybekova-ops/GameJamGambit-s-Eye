@@ -189,7 +189,8 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.Stretch(dim.rectTransform);
 
             Image card = StoryUiStyle.CreatePanel(root, "DossierCard", StoryUiStyle.CardBg);
-            UiWindow.Make(card.rectTransform, 820f, 610f);
+            // Lifted and a little shorter: the Eye's subtitle (.115-.205 of the screen) stays readable under it.
+            UiWindow.Make(card.rectTransform, 820f, 520f, 62f);
             StoryUiStyle.AddBorder(card, StoryUiStyle.EyeViolet, 2f);
             // The carved stone rim with its ember seam, like the story windows; everything steps inside the rim.
             bool stone = StoneSkin.Frame(card);

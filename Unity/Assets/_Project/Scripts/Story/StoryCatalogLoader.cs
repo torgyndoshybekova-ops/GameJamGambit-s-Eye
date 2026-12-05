@@ -479,7 +479,7 @@ namespace Horse.Gameplay.Story
 
         public StorySaveStore(string directory = null, string fileName = "story-state.json")
         {
-            string dir = string.IsNullOrEmpty(directory) ? Application.persistentDataPath : directory;
+            string dir = string.IsNullOrEmpty(directory) ? GambitDataPath.Root : directory;
             _path = Path.Combine(dir, fileName);
             Data = Load();
         }

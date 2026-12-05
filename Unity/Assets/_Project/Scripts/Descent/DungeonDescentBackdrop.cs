@@ -175,6 +175,7 @@ namespace Horse.Gameplay.Descent
             }
             AnimateMotes(dt, speedScale, fall);
             AnimateEye(dt);
+            AnimateTorches();
             ApplyGlobals(dt);
         }
 
@@ -197,8 +198,145 @@ namespace Horse.Gameplay.Descent
 
         // ---------------------------------------------------------------- walls
 
+        // Warm sandstone, not the green-grey of the board: the shaft reads brown and torch-lit all the way down.
+        static readonly Color WarmStone = new(.42f, .33f, .26f);
+        static readonly Color WarmStoneLight = new(.56f, .44f, .34f);
+
+        // ---------------------------------------------------------------- torchlight
+
+        const float TorchY = 3.9f, TorchFirst = -14f + 4f, TorchStep = 16f;
+        static readonly Color TorchWarm = new(1f, .52f, .2f);
+        readonly List<Vector3> pendingHalos = new();
+        readonly List<(SpriteRenderer halo, float seed, float size)> halos = new();
+        readonly List<(SpriteRenderer flame, float seed)> flames = new();
+        static Sprite haloSprite, flameSprite;
+        static Material haloMaterial;
+
+        /// <summary>The stone around each torch catches its warm light; between torches the wall falls back to dark.</summary>
+        static Color TorchLit(Color c, float y, float z, int index)
+        {
+            float pool = 0f;
+            for (float tz = TorchFirst + (index % 2) * 8f; tz < 46f; tz += TorchStep)
+            {
+                float dy = (y - TorchY) / 2.4f, dz = (z - tz) / 3.4f;
+                pool += Mathf.Exp(-(dy * dy + dz * dz));
+            }
+            pool = Mathf.Clamp01(pool);
+            Color dark = DescentMesh.Shade(c, .72f);
+            return new Color(
+                Mathf.Lerp(dark.r, c.r * (1f + 1.1f * TorchWarm.r), pool),
+                Mathf.Lerp(dark.g, c.g * (1f + 1.1f * TorchWarm.g), pool),
+                Mathf.Lerp(dark.b, c.b * (1f + 1.1f * TorchWarm.b), pool), c.a);
+        }
+
+        static Sprite HaloSprite()
+        {
+            if (haloSprite) return haloSprite;
+            const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Torch halo" };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + .5f) / n * 2f - 1f, dy = (y + .5f) / n * 2f - 1f;
+                    float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(255 * a * a * a));
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            haloSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+            Shader sprites = Shader.Find("Sprites/Default");
+            if (sprites) haloMaterial = new Material(sprites) { name = "Torch halo (runtime)" };
+            return haloSprite;
+        }
+
+        /// <summary>A teardrop of fire: white-gold core, orange body, red tips, soft edges.</summary>
+        static Sprite FlameSprite()
+        {
+            if (flameSprite) return flameSprite;
+            const int w = 32, h = 64;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Torch flame" };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float v = (y + .5f) / h, u = (x + .5f) / w * 2f - 1f;
+                    // Round at the bottom, pointed at the top.
+                    float width = Mathf.Sin(Mathf.PI * Mathf.Pow(v, .6f)) * Mathf.Lerp(1f, .25f, v);
+                    float edge = Mathf.Clamp01(1f - Mathf.Abs(u) / Mathf.Max(.01f, width));
+                    float a = Mathf.SmoothStep(0f, 1f, edge) * Mathf.SmoothStep(0f, .15f, v);
+                    float heat = edge * (1f - v);
+                    Color c = Color.Lerp(new Color(.9f, .2f, .04f), new Color(1f, .62f, .18f), Mathf.Clamp01(heat * 2f));
+                    c = Color.Lerp(c, new Color(1f, .95f, .75f), Mathf.Clamp01(heat * 2.2f - 1f));
+                    px[y * w + x] = new Color(c.r, c.g, c.b, a);
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            flameSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, .1f), h);
+            return flameSprite;
+        }
+
+        void AddHalos(Transform segment)
+        {
+            Sprite sprite = HaloSprite();
+            Sprite fire = FlameSprite();
+            foreach (Vector3 at in pendingHalos)
+            {
+                var go = new GameObject("Torch glow");
+                go.transform.SetParent(segment, false);
+                go.transform.localPosition = at;
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = sprite;
+                if (haloMaterial) sr.sharedMaterial = haloMaterial;
+                sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                float size = Random.Range(3.4f, 4.2f);
+                float seed = Random.value * 100f;
+                halos.Add((sr, seed, size));
+                var flameGo = new GameObject("Torch flame");
+                flameGo.transform.SetParent(segment, false);
+                flameGo.transform.localPosition = at + new Vector3(0f, -.25f, 0f);
+                var fr = flameGo.AddComponent<SpriteRenderer>();
+                fr.sprite = fire;
+                if (haloMaterial) fr.sharedMaterial = haloMaterial;
+                fr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                fr.sortingOrder = 1;
+                flames.Add((fr, seed));
+            }
+            pendingHalos.Clear();
+        }
+
+        /// <summary>Every torch flickers on its own; far down the shaft its glow sinks into the fog.</summary>
+        void AnimateTorches()
+        {
+            Vector3 cam = view ? view.transform.position : Vector3.zero;
+            Quaternion facing = view ? view.transform.rotation : Quaternion.identity;
+            foreach (var (halo, seed, size) in halos)
+            {
+                if (!halo) continue;
+                float flicker = .75f + .25f * Mathf.PerlinNoise(clock * 6f, seed) + .1f * Mathf.Sin(clock * 23f + seed);
+                float fade = view ? Mathf.Clamp01(1f - (Vector3.Distance(halo.transform.position, cam) - 8f) / 30f) : 1f;
+                halo.color = new Color(TorchWarm.r, TorchWarm.g, TorchWarm.b, .5f * flicker * fade);
+                halo.transform.localScale = Vector3.one * size * (.92f + .12f * flicker);
+                halo.transform.rotation = facing;
+            }
+            foreach (var (flame, seed) in flames)
+            {
+                if (!flame) continue;
+                // The flame licks: it stretches, narrows and sways, never twice the same.
+                float n = Mathf.PerlinNoise(clock * 7f, seed), m = Mathf.PerlinNoise(seed, clock * 9f);
+                float fade = view ? Mathf.Clamp01(1f - (Vector3.Distance(flame.transform.position, cam) - 12f) / 34f) : 1f;
+                flame.color = new Color(1f, 1f, 1f, fade);
+                flame.transform.localScale = new Vector3(.42f * (.85f + .3f * m), .8f * (.8f + .45f * n), 1f);
+                Vector3 toCam = view ? flame.transform.position - cam : Vector3.forward;
+                flame.transform.rotation = Quaternion.LookRotation(toCam, Vector3.up) * Quaternion.Euler(0f, 0f, 9f * (m - .5f));
+            }
+        }
+
         void RebuildLayers(DescentLevel level)
         {
+            halos.Clear();
+            flames.Clear();
+            pendingHalos.Clear();
             foreach (Layer layer in layers)
             {
                 foreach (Transform segment in layer.segments) Destroy(segment.gameObject);
@@ -232,6 +370,7 @@ namespace Horse.Gameplay.Descent
                     renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                     renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
                     layer.segments.Add(go.transform);
+                    AddHalos(go.transform);
                 }
             }
         }
@@ -244,9 +383,9 @@ namespace Horse.Gameplay.Descent
             float shade = 1f - .22f * depthLayer;
             // The same stonework as the walls of the board (Story/StoryWalls): dressed ashlar in running bond, a
             // Greek-key frieze and a cornice on every storey, pilasters between bays, in the board's grey stone.
-            Color stone = DescentMesh.Shade(Color.Lerp(level.Stone, Horse.Gameplay.Story.NordPalette.Stone, .5f), shade);
+            Color stone = DescentMesh.Shade(Color.Lerp(level.Stone, WarmStone, .5f), shade);
             Color mortar = DescentMesh.Shade(stone, .45f);
-            Color light = DescentMesh.Shade(Color.Lerp(stone, Horse.Gameplay.Story.NordPalette.StoneLight, .55f), 1.05f);
+            Color light = DescentMesh.Shade(Color.Lerp(stone, WarmStoneLight, .55f), 1.05f);
             const float zFrom = -14f, zTo = 46f, depth = .9f;
             float face = x + side * depth * .5f;
             // Mortar bed behind the blocks.
@@ -261,6 +400,7 @@ namespace Horse.Gameplay.Descent
                 {
                     float len = Range(r, 1.7f, 2.3f);
                     Color c = DescentMesh.Shade(stone, Range(r, .86f, 1.1f));
+                    if (depthLayer == 0) c = TorchLit(c, y + course * .5f, z + len * .5f, index);
                     float jut = depthLayer == 0 ? Range(r, -.04f, .04f) : 0f;
                     b.Box(new Vector3(face + side * jut, y + course * .5f, z + len * .5f), new Vector3(depth, course - .07f, len - .07f), c);
                     z += len;
@@ -281,13 +421,16 @@ namespace Horse.Gameplay.Descent
             // A torch on every other pilaster of the near wall, warm in every chapter.
             if (depthLayer == 0)
                 for (float z = zFrom + 4f + (index % 2) * 8f; z < zTo; z += 16f)
+                {
                     FireTorch(b, new Vector3(face - side * (depth * .5f + .3f), 3.4f, z), side);
+                    pendingHalos.Add(new Vector3(face - side * (depth * .5f + .5f), 3.4f + .5f, z));
+                }
             // Faint amber runes cut into some blocks, as before.
             for (int i = 0; i < 5; i++)
             {
                 if (r.NextDouble() > .5f) continue;
                 b.Box(new Vector3(face - side * (depth * .5f + .02f), Range(r, .6f, friezeBottom - .4f), Range(r, zFrom, zTo)),
-                    new Vector3(.06f, .07f, Range(r, .6f, 1.6f)), DescentMesh.Glow(level.Rune, .35f));
+                    new Vector3(.06f, .07f, Range(r, .6f, 1.6f)), DescentMesh.Glow(RuneEmber, .7f));
             }
 
             DescentProps props = level.Props;
@@ -334,7 +477,7 @@ namespace Horse.Gameplay.Descent
             const float z = 38f;
             // One continuous wall of dressed stone, in the side walls' colour, faintly self-lit so the fog at the far
             // end of the shaft greys it instead of swallowing it into a black hole.
-            Color stone = DescentMesh.Shade(Color.Lerp(level.Stone, Horse.Gameplay.Story.NordPalette.Stone, .5f), .85f);
+            Color stone = DescentMesh.Shade(Color.Lerp(level.Stone, WarmStone, .5f), .85f);
             b.Box(new Vector3(0f, SegmentHeight * .5f, z + .6f), new Vector3(70f, SegmentHeight, 1f), DescentMesh.Shade(stone, .5f));
             const float course = 1.1f;
             int row = 0;
@@ -359,6 +502,9 @@ namespace Horse.Gameplay.Descent
                     Torch(b, new Vector3(Range(r, -24f, 24f), Range(r, 2f, 5f), z - 1.2f), 0, Horse.Gameplay.Story.NordPalette.WinterholdIce);
         }
 
+        // Runes and chain weights smoulder like coals; pale rune colour at half glow read as white sticks.
+        static readonly Color RuneEmber = new(.62f, .32f, .12f);
+
         static void Chain(DescentMesh b, Vector3 top, float length, DescentLevel level)
         {
             Color iron = DescentMesh.Shade(new Color(.42f, .44f, .46f), .9f);
@@ -368,7 +514,7 @@ namespace Horse.Gameplay.Descent
                 Quaternion turn = Quaternion.Euler(0, i % 2 == 0 ? 0 : 90, 0);
                 b.Box(top + Vector3.down * (i * .32f), new Vector3(.18f, .3f, .05f), iron, turn);
             }
-            b.Box(top + Vector3.down * (links * .32f + .1f), new Vector3(.22f, .22f, .22f), DescentMesh.Glow(level.Rune, .6f));
+            b.Box(top + Vector3.down * (links * .32f + .1f), new Vector3(.22f, .22f, .22f), DescentMesh.Glow(RuneEmber, .8f));
         }
 
         static void Root(DescentMesh b, Vector3 start, int side, System.Random r, DescentLevel level)
@@ -383,8 +529,8 @@ namespace Horse.Gameplay.Descent
                 p = next;
                 radius *= .82f;
             }
-            // Roots feed on memories here: faint mint sap at the tips.
-            b.Ball(p, Vector3.one * .16f, DescentMesh.Glow(Horse.Gameplay.Story.NordPalette.WinterholdIce, .8f));
+            // Roots feed on memories here: a coal of sap at each tip.
+            b.Ball(p, Vector3.one * .16f, DescentMesh.Glow(RuneEmber, .8f));
         }
 
         static void Torch(DescentMesh b, Vector3 at, int side, Color flame)
@@ -404,8 +550,8 @@ namespace Horse.Gameplay.Descent
             Vector3 outward = Vector3.left * side;
             b.Box(at, new Vector3(.14f, .42f, .14f), iron);
             b.Box(at + outward * .2f + Vector3.up * .22f, new Vector3(.26f, .1f, .26f), iron);
-            b.Ball(at + outward * .2f + Vector3.up * .45f, new Vector3(.2f, .38f, .2f), DescentMesh.Glow(new Color(.6f, .2f, .04f)));
-            b.Ball(at + outward * .26f + Vector3.up * .4f, new Vector3(.11f, .2f, .11f), DescentMesh.Glow(new Color(.55f, .38f, .12f)));
+            // The flame itself is a flickering sprite (see AnimateTorches); here only its glowing coals.
+            b.Ball(at + outward * .2f + Vector3.up * .3f, new Vector3(.16f, .1f, .16f), DescentMesh.Glow(new Color(.6f, .22f, .05f)));
             // Warm light on the stone behind the flame.
             b.Box(at - outward * .06f + Vector3.up * .5f, new Vector3(.02f, 1.3f, 1.1f), DescentMesh.Glow(new Color(.16f, .08f, .03f), .35f));
         }
@@ -428,7 +574,7 @@ namespace Horse.Gameplay.Descent
             Quaternion face = Quaternion.Euler(0, 90 * side, 0);
             b.Box(at + Vector3.up * 1.4f, new Vector3(1.4f, 3f, .2f), new Color(.3f, .26f, .2f, 0), face);
             b.Box(at + Vector3.up * 1.4f + face * new Vector3(0, 0, -.08f), new Vector3(1.1f, 2.6f, .08f),
-                DescentMesh.Glow(Horse.Gameplay.Story.NordPalette.WinterholdGlacier, .45f), face);
+                DescentMesh.Glow(new Color(.3f, .2f, .13f), .3f), face); // old bronze, catching the torchlight
         }
 
         static void Bones(DescentMesh b, Vector3 at, System.Random r, DescentLevel level)
@@ -447,17 +593,20 @@ namespace Horse.Gameplay.Descent
 
         static void Fresco(DescentMesh b, Vector3 at, DescentLevel level)
         {
-            Color plaster = DescentMesh.Shade(new Color(.55f, .48f, .38f), 1f);
-            b.Box(at + new Vector3(0, 2.6f, .2f), new Vector3(12f, 5.4f, .3f), plaster);
-            Color paint = DescentMesh.Glow(level.Rune, .55f);
+            // A relief cut into the stone, not a painted poster: dark slab, raised figures, an ember-lit eye.
+            Color slab = DescentMesh.Shade(Color.Lerp(level.Stone, WarmStone, .5f), .55f);
+            b.Box(at + new Vector3(0, 2.6f, .2f), new Vector3(12f, 5.4f, .3f), slab);
+            b.Box(at + new Vector3(0, 2.6f, .12f), new Vector3(11.4f, 4.8f, .1f), DescentMesh.Shade(slab, .75f));
+            Color paint = DescentMesh.Shade(WarmStoneLight, 1.45f);
             for (int i = 0; i < 7; i++)
             {
                 Vector3 p = at + new Vector3(-4.5f + i * 1.5f, 1.1f, 0);
                 b.Add(DescentMesh.Capsule, p, Quaternion.identity, new Vector3(.45f, .7f, .1f), paint);
                 b.Ball(p + Vector3.up * .95f, new Vector3(.36f, .36f, .1f), paint);
             }
-            b.Ball(at + new Vector3(0, 4f, 0), new Vector3(3.6f, 1.3f, .1f), DescentMesh.Glow(new Color(.9f, .86f, .72f), .6f));
-            b.Ball(at + new Vector3(0, 4f, -.05f), new Vector3(1.1f, 1.1f, .1f), DescentMesh.Glow(level.Eye));
+            b.Ball(at + new Vector3(0, 4f, 0), new Vector3(3.6f, 1.3f, .1f), DescentMesh.Shade(slab, 1.35f));
+            b.Ball(at + new Vector3(0, 4f, -.04f), new Vector3(3.2f, 1.05f, .1f), DescentMesh.Glow(new Color(.32f, .1f, .03f), .45f));
+            b.Ball(at + new Vector3(0, 4f, -.07f), new Vector3(1.1f, 1.1f, .1f), DescentMesh.Glow(level.Eye * .8f, .8f));
             b.Box(at + new Vector3(0, 4f, -.1f), new Vector3(.18f, .9f, .1f), new Color(.02f, .01f, .02f, 0));
         }
 
@@ -466,7 +615,8 @@ namespace Horse.Gameplay.Descent
         void BuildMotes()
         {
             var b = new DescentMesh();
-            b.Box(Vector3.zero, Vector3.one, DescentMesh.Glow(Color.white));
+            // Deep orange: the shader doubles glow, so brighter values burn out to white sticks.
+            b.Box(Vector3.zero, Vector3.one, DescentMesh.Glow(new Color(.7f, .28f, .06f)));
             Mesh mesh = b.Build("Mote");
             meshes.Add(mesh);
             var root = new GameObject("Rising motes").transform;
@@ -500,7 +650,7 @@ namespace Horse.Gameplay.Descent
                 if (p.y < Bottom * .4f) p.y = Top;
                 p.x = Mathf.Clamp(p.x, -half, half);
                 mote.transform.localPosition = p;
-                float stretch = 1f + 9f * Mathf.Max(fall, Mathf.Clamp01(Mathf.Max(extraSpeed, Mathf.Abs(endingSpeed)) / 6f));
+                float stretch = 1f + 2.5f * Mathf.Max(fall, Mathf.Clamp01(Mathf.Max(extraSpeed, Mathf.Abs(endingSpeed)) / 6f));
                 mote.transform.localScale = new Vector3(mote.size, mote.size * stretch, mote.size);
             }
         }
@@ -608,60 +758,125 @@ namespace Horse.Gameplay.Descent
 
         // ---------------------------------------------------------------- the painted Eye
 
-        // The shaft shows the painted Eye of the dialogue portraits (a fire iris caged in copper rings). The
-        // modelled lens, rings and corona above stay hidden and only come back for the endings, which break,
-        // cage and burn them piece by piece.
+        // The shaft shows the painted Eye of the dialogue portraits: a fire iris caged in seven copper rings,
+        // rendered in Blender (Art/GambitCutscenes/GambitEye.blend) as a seamless 48-frame loop in which every ring
+        // tumbles about its own diameter. Three sheets share the same ring motion: calm, "read you" and cracked, so
+        // a prediction or the endings switch faces without a jump. The modelled lens and corona stay hidden; the
+        // modelled rings only come back where an ending needs loose iron (cage bars, debris, the final sweep).
+        const int FlipColumns = 8, FlipFrames = 48, FlipCell = 256;
+        const float FlipPixelsPerUnit = 22.5f, FlipFps = 16f;
         SpriteRenderer painted;
-        Sprite paintedCalm, paintedRead;
-        bool paintedShown;
-        const float PaintedPixelsPerUnit = 90f;
+        Sprite[] calmFrames, readFrames, crackedFrames;
+        float frameClock;
+        int proceduralMask = -1;
 
         void BuildPaintedEye()
         {
-            paintedCalm = PaintedSprite("StoryPortraits/Eye");
-            paintedRead = PaintedSprite("StoryPortraits/Eye_Read");
-            if (!paintedCalm) return;
+            calmFrames = Flipbook("EyeFlipbook/EyeLoop_calm", "StoryPortraits/Eye");
+            if (calmFrames == null) return;
+            readFrames = Flipbook("EyeFlipbook/EyeLoop_read", "StoryPortraits/Eye_Read") ?? calmFrames;
+            crackedFrames = Flipbook("EyeFlipbook/EyeLoop_cracked", "StoryPortraits/Eye_Cracked") ?? calmFrames;
             var go = new GameObject("Painted Eye");
             go.transform.SetParent(eye, false);
             painted = go.AddComponent<SpriteRenderer>();
-            painted.sprite = paintedCalm;
+            painted.sprite = calmFrames[0];
             Shader sprites = Shader.Find("Sprites/Default");
             if (sprites) painted.sharedMaterial = new Material(sprites) { name = "Painted Eye (runtime)" };
             painted.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             painted.receiveShadows = false;
-            ShowPainted(true);
+            SetProcedural(false, false);
         }
 
-        static Sprite PaintedSprite(string path)
+        /// <summary>The loop's frames from an 8-column sheet; without the sheet, the single painted portrait.</summary>
+        static Sprite[] Flipbook(string sheetPath, string stillPath)
         {
-            var texture = Resources.Load<Texture2D>(path);
-            if (!texture) return null;
-            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f),
-                PaintedPixelsPerUnit, 0, SpriteMeshType.FullRect);
+            var sheet = Resources.Load<Texture2D>(sheetPath);
+            if (sheet && sheet.width >= FlipColumns * FlipCell)
+            {
+                var frames = new Sprite[FlipFrames];
+                for (int k = 0; k < FlipFrames; k++)
+                {
+                    int col = k % FlipColumns, row = k / FlipColumns;
+                    var rect = new Rect(col * FlipCell, sheet.height - (row + 1) * FlipCell, FlipCell, FlipCell);
+                    frames[k] = Sprite.Create(sheet, rect, new Vector2(.5f, .5f), FlipPixelsPerUnit, 0, SpriteMeshType.FullRect);
+                }
+                return frames;
+            }
+            var still = Resources.Load<Texture2D>(stillPath);
+            if (!still) return null;
+            return new[] { Sprite.Create(still, new Rect(0, 0, still.width, still.height), new Vector2(.5f, .5f),
+                FlipPixelsPerUnit * still.width / FlipCell, 0, SpriteMeshType.FullRect) };
         }
 
-        void ShowPainted(bool on)
+        void SetProcedural(bool ball, bool ironRings)
         {
-            if (!painted || paintedShown == on) return;
-            paintedShown = on;
-            painted.enabled = on;
-            eyeBall.gameObject.SetActive(!on);
-            if (corona) corona.gameObject.SetActive(!on);
+            int mask = (ball ? 1 : 0) | (ironRings ? 2 : 0);
+            if (mask == proceduralMask) return;
+            proceduralMask = mask;
+            eyeBall.gameObject.SetActive(ball);
+            if (corona) corona.gameObject.SetActive(ball);
             foreach (Transform ring in rings)
-                if (ring) ring.gameObject.SetActive(!on);
+                if (ring) ring.gameObject.SetActive(ironRings);
         }
 
-        void AnimatePaintedEye(Vector3 drift, Vector2 gaze, float lid)
+        void AnimatePaintedEye(float dt, Vector3 drift, Vector2 gaze, float lid)
         {
-            ShowPainted(ending == EyeEnding.None);
-            if (!paintedShown) return;
-            Transform t = painted.transform;
-            // It drifts, follows the hero a little, breathes and blinks; a prediction flashes the "read you" face.
-            t.localPosition = drift + new Vector3(gaze.x * 1.2f, gaze.y * 1.2f, 0f);
-            float breathe = 1f + .025f * Mathf.Sin(clock * 1.7f);
-            t.localScale = new Vector3(breathe, breathe * Mathf.Max(.04f, lid), 1f);
-            t.localRotation = Quaternion.Euler(0f, 0f, 3f * Mathf.Sin(clock * .41f));
-            painted.sprite = flare > .3f && paintedRead ? paintedRead : paintedCalm;
+            if (!painted) return;
+            float t = endingClock;
+            bool iron = ending == EyeEnding.Cage || (ending == EyeEnding.Shatter && t > 6f) || (ending == EyeEnding.Triumph && t > 6.5f);
+            SetProcedural(false, iron);
+
+            float fps = FlipFps * (1f + 1.5f * flare);
+            Sprite[] sheet = flare > .3f ? readFrames : calmFrames;
+            Color tint = Color.white;
+            float alpha = 1f, burst = 0f;
+            Vector3 shake = Vector3.zero;
+            switch (ending)
+            {
+                case EyeEnding.Watch:
+                    // The rings stop one by one, the fire cools to gold, then the lid closes and it only watches.
+                    fps *= 1f - Stage(0f, 3.5f, t);
+                    sheet = calmFrames;
+                    tint = Color.Lerp(Color.white, new Color(1f, .87f, .6f), Stage(3.5f, 7.5f, t));
+                    float sleep = Stage(8.5f, 11f, t);
+                    lid = Mathf.Min(lid, Mathf.Lerp(1f, .04f, sleep));
+                    alpha = 1f - .45f * sleep;
+                    break;
+                case EyeEnding.Shatter:
+                    // The rolls break off: it stutters, cracks, trembles white-hot, then bursts into loose iron.
+                    fps *= t < 3f ? (Mathf.Repeat(t, .38f) < .19f ? 2.5f : 0f) : 1.8f;
+                    sheet = t >= 3f ? crackedFrames : calmFrames;
+                    float crack = Stage(3f, 6f, t);
+                    shake = new Vector3(Mathf.Sin(t * 34f), Mathf.Cos(t * 29f), 0f) * .22f * crack;
+                    tint = Color.Lerp(Color.white, new Color(1f, .95f, .85f), crack);
+                    burst = Stage(6f, 6.7f, t);
+                    alpha = 1f - burst;
+                    break;
+                case EyeEnding.Cage:
+                    // The iron closes into bars around it; inside it burns angry red, still awake, then dims.
+                    float turn = Stage(4f, 8f, t);
+                    fps *= 1f + 1.5f * turn;
+                    sheet = turn > .5f ? readFrames : calmFrames;
+                    tint = Color.Lerp(Color.white, new Color(1f, .42f, .36f), turn);
+                    alpha = Mathf.Lerp(1f, .45f, Stage(9f, 12f, t));
+                    break;
+                case EyeEnding.Triumph:
+                    // It stops and stares, rises burning red with a beating heart, and its rings sweep past you.
+                    fps *= 1f - Stage(0f, 2f, t);
+                    sheet = readFrames;
+                    float beat = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 2.2f)), 10f);
+                    tint = Color.Lerp(Color.white, new Color(1f, .4f + .15f * beat, .34f), Stage(2f, 7f, t));
+                    break;
+            }
+
+            frameClock += dt * fps;
+            painted.sprite = sheet[(int)frameClock % sheet.Length];
+            painted.color = new Color(tint.r, tint.g, tint.b, alpha);
+            Transform tr = painted.transform;
+            tr.localPosition = drift + shake + new Vector3(gaze.x * 1.2f, gaze.y * 1.2f, 0f);
+            float breathe = (1f + .025f * Mathf.Sin(clock * 1.7f)) * (1f + .7f * burst);
+            tr.localScale = new Vector3(breathe, breathe * Mathf.Max(.04f, lid), 1f);
+            tr.localRotation = Quaternion.Euler(0f, 0f, 3f * Mathf.Sin(clock * .41f));
         }
 
         // ---------------------------------------------------------------- the corona of fire
@@ -865,7 +1080,7 @@ namespace Horse.Gameplay.Descent
                 rings[i].localPosition = drift + new Vector3(0f, 0f, ((i % 3) - 1) * .35f);
             }
             ApplyEnding(dt, drift);
-            AnimatePaintedEye(drift, gaze, lid);
+            AnimatePaintedEye(dt, drift, gaze, lid);
             AnimateEmbers(dt);
             AnimateCorona();
         }
@@ -887,6 +1102,7 @@ namespace Horse.Gameplay.Descent
             if (emberRoot) emberRoot.gameObject.SetActive(true);
             if (eyeBall) eyeBall.gameObject.SetActive(true);
             for (int i = 0; i < rings.Length; i++) if (rings[i]) rings[i].localScale = Vector3.one;
+            proceduralMask = -1;   // the painted Eye decides again which modelled parts this ending shows
         }
 
         static float Stage(float from, float to, float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, t));
