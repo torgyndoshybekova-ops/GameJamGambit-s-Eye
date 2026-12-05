@@ -1,0 +1,60 @@
+name: Windows release playthrough
+on:
+  push:
+    branches: [codex/v1.0.5-windows-smoke]
+permissions:
+  contents: read
+jobs:
+  playthrough:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      RELEASE_TAG: v1.0.4
+      ASSET_NAME: GambitsEye-v1.0.4-Windows.zip
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Run the published Win64 player
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $trace = Join-Path $env:GITHUB_WORKSPACE 'windows-smoke'
+          $package = Join-Path $env:RUNNER_TEMP 'gambit-release'
+          New-Item -ItemType Directory $trace,$package | Out-Null
+          gh release download $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --pattern $env:ASSET_NAME --dir $package
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to download release ZIP' }
+          Expand-Archive -LiteralPath (Join-Path $package $env:ASSET_NAME) -DestinationPath $package
+          $exe = @(Get-ChildItem -Path $package -Recurse -File -Filter 'GambitsEye.exe')
+          if ($exe.Count -ne 1) { throw 'Expected exactly one GambitsEye.exe' }
+          $report = Join-Path $trace 'walkthrough.txt'
+          $shots = Join-Path $trace 'shots'
+          $log = Join-Path $trace 'player.log'
+          $arguments = @(
+            '-force-d3d11', '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720',
+            ('--gambit-walkthrough="{0}"' -f $report), ('--walk-shots="{0}"' -f $shots), '-logFile', ('"{0}"' -f $log)
+          )
+          $game = Start-Process -FilePath $exe[0].FullName -ArgumentList $arguments -WorkingDirectory $exe[0].DirectoryName -PassThru
+          try {
+            Wait-Process -Id $game.Id -Timeout 420
+            $game.Refresh()
+          } catch {
+            if (!$game.HasExited) { $game.Kill() }
+            throw
+          } finally {
+            if (Test-Path $report) { Get-Content $report -Encoding UTF8 -Tail 90 | Write-Output }
+            if (Test-Path $log) { Get-Content $log -Encoding UTF8 -Tail 15 | Write-Output }
+          }
+          $walk = Get-Content $report -Encoding UTF8 -Raw
+          if ($game.ExitCode -ne 0) { throw "Player exited with $($game.ExitCode)" }
+          foreach ($milestone in @('ГЛАВА chapter1', 'забег записан', 'ГЛАВА chapter3', 'КАМПАНИЯ ЗАВЕРШЕНА')) {
+            if (!$walk.Contains($milestone)) { throw "Missing milestone $milestone" }
+          }
+          foreach ($frame in @('01_start', '04_chapter1', '05_board_run', '08_ending')) {
+            if (!(Test-Path (Join-Path $shots ($frame + '.tga')))) { throw "Missing frame $frame" }
+          }
+      - name: Save Windows screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-playthrough
+          path: windows-smoke/
+          if-no-files-found: warn
