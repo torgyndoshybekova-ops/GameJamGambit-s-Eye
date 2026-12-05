@@ -125,6 +125,7 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.Stretch(dim.rectTransform);
             Image card = StoryUiStyle.CreatePanel(dim.transform, "Card", StoryUiStyle.CardBg, true);
             StoryUiStyle.SetAnchors(card.rectTransform, .36f, .28f, .64f, .72f);
+            card.gameObject.AddComponent<UiWindow>();
             StoryUiStyle.AddBorder(card, StoryUiStyle.PrimaryAccent, 2f);
 
             Text title = StoryUiStyle.CreateText(card.transform, "Title", "Пауза", 34, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter);

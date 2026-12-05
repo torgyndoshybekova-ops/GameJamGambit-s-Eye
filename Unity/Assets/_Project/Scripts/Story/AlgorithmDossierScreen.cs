@@ -93,42 +93,37 @@ namespace Horse.Gameplay.Story
                 ? StoryUiStyle.DangerAccent
                 : (guessed >= 45 ? StoryUiStyle.AmberAccent : StoryUiStyle.MintAccent);
 
-            _styleVerdictText.text = "Ваш стиль: " + snapshot.StyleTitleRu + ". " + snapshot.StyleDescriptionRu;
+            _styleVerdictText.text = "Стиль: " + snapshot.StyleTitleRu;
 
             _metricGuessedVal.text = totalForks > 0 ? guessed + "%" : "—";
             _metricGuessedVal.color = _headlineText.color;
-            _metricGuessedSub.text = totalForks > 0
-                ? ("Прочитан " + snapshot.ReadCount + ", обманул " + snapshot.FooledCount)
-                : "Развилок Глаза не было";
+            _metricGuessedSub.text = totalForks > 0 ? snapshot.ReadCount + " из " + totalForks : string.Empty;
 
             _metricBluffsVal.text = snapshot.BluffCount.ToString();
             _metricBluffsVal.color = snapshot.BluffCount > 0 ? StoryUiStyle.EyeViolet : StoryUiStyle.IvoryText;
 
             _metricStreakVal.text = snapshot.BestFooledStreak.ToString();
             _metricScoreVal.text = snapshot.Score.ToString();
-            _metricScoreSub.text = "Пройдено рядов: " + snapshot.Distance;
+            _metricScoreSub.text = string.Empty;
 
             // Прямой механический расчёт влияния Алгоритма на броски D20 в следующей сюжетной сцене
             int guessedMod = D20Roll.AlgorithmGuessedModifier(guessed, true);
             int bluffMod = D20Roll.AlgorithmBluffModifier(snapshot.BluffCount, true);
             int algoTotal = guessedMod + bluffMod;
 
-            _algoEffectTitle.text = "Алгоритм меняет следующие броски D20 на " + FormatSigned(algoTotal);
+            _algoEffectTitle.text = "Следующие броски D20: " + FormatSigned(algoTotal);
             _algoEffectTitle.color = algoTotal > 0 ? StoryUiStyle.MintAccent : (algoTotal < 0 ? StoryUiStyle.DangerAccent : StoryUiStyle.PrimaryAccent);
 
             string captainNote = string.Empty;
             if (state != null)
             {
                 if (state.Captain == HeroClass.Wizard && guessedMod < 0)
-                    captainNote = "\nКапитан-Волшебник («Поправка формулы») ослабит штраф Алгоритма ещё на 1.";
+                    captainNote = ", капитан +1";
                 else if (state.Captain == HeroClass.Sorcerer && snapshot.BluffCount >= 1)
-                    captainNote = "\nКапитан-Чародей («Срыв прогноза») даст ещё +1 за блефы.";
+                    captainNote = ", капитан +1";
             }
 
-            _algoEffectBody.text =
-                "Точность прогноза Глаза (" + guessed + "%): " + FormatSigned(guessedMod) + " к D20" +
-                "\nБлефы против высокой уверенности (" + snapshot.BluffCount + "): " + FormatSigned(bluffMod) + " к D20" +
-                captainNote;
+            _algoEffectBody.text = "Прогноз " + FormatSigned(guessedMod) + ", блефы " + FormatSigned(bluffMod) + captainNote;
 
             // Нижняя строка состояния партии (7 героев, Свидетель, Алиби, Аукцион)
             if (state != null)
@@ -154,7 +149,7 @@ namespace Horse.Gameplay.Story
             }
             else
             {
-                _partySummaryHeader.text = "Безумие отряда появится после начала кампании";
+                _partySummaryHeader.text = string.Empty;
                 for (int i = 0; i < HeroCatalog.Count; i++)
                 {
                     _heroMadnessLabels[i].text = HeroCatalog.NameRu((HeroClass)i) + "\n0%";
@@ -194,7 +189,7 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.Stretch(dim.rectTransform);
 
             Image card = StoryUiStyle.CreatePanel(root, "DossierCard", StoryUiStyle.CardBg);
-            StoryUiStyle.SetAnchors(card.rectTransform, 0.08f, 0.06f, 0.92f, 0.94f);
+            UiWindow.Make(card.rectTransform, 820f, 610f);
             StoryUiStyle.AddBorder(card, StoryUiStyle.EyeViolet, 2f);
 
             // Верхняя полоса заголовка
@@ -224,9 +219,9 @@ namespace Horse.Gameplay.Story
 
             _metricGuessedVal = BuildMetricTile(metricsRow, 0, "Угадано Глазом", out _metricGuessedSub);
             _metricBluffsVal = BuildMetricTile(metricsRow, 1, "Блефы против Глаза", out Text bluffsSub);
-            bluffsSub.text = "Срыв прогноза ≥70%";
+            bluffsSub.text = string.Empty;
             _metricStreakVal = BuildMetricTile(metricsRow, 2, "Лучшая серия", out Text streakSub);
-            streakSub.text = "Обманул подряд";
+            streakSub.text = string.Empty;
             _metricScoreVal = BuildMetricTile(metricsRow, 3, "Счёт забега", out _metricScoreSub);
 
             // Блок механики «Алгоритм → D20»

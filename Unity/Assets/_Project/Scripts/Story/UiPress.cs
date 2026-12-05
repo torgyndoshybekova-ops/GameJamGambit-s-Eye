@@ -22,7 +22,7 @@ namespace Horse.Gameplay.Story
         public void OnPointerEnter(PointerEventData e)
         {
             over = true;
-            if (Live) target = 1.035f;
+            if (Live) target = 1.02f;
             if (Live) StoryAmbience.Tick(.35f);
         }
 
@@ -31,11 +31,11 @@ namespace Horse.Gameplay.Story
         public void OnPointerDown(PointerEventData e)
         {
             if (!Live) return;
-            target = .95f;
+            target = .97f;
             StoryAmbience.Tick(1f);
         }
 
-        public void OnPointerUp(PointerEventData e) => target = over && Live ? 1.035f : 1f;
+        public void OnPointerUp(PointerEventData e) => target = over && Live ? 1.02f : 1f;
 
         void OnDisable()
         {
@@ -47,11 +47,14 @@ namespace Horse.Gameplay.Story
         void Update()
         {
             if (Mathf.Abs(scale - target) < .0005f && Mathf.Abs(velocity) < .001f) return;
-            // A small spring: quick, with a hint of overshoot.
+            // A critically damped spring: it glides to the target without overshoot or wobble.
             float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
-            velocity += (target - scale) * 420f * dt;
-            velocity *= Mathf.Exp(-22f * dt);
-            scale += velocity * dt;
+            const float omega = 18f;
+            float x = scale - target;
+            float decay = Mathf.Exp(-omega * dt);
+            float next = (x + (velocity + omega * x) * dt) * decay;
+            velocity = (velocity - omega * (velocity + omega * x) * dt) * decay;
+            scale = target + next;
             transform.localScale = new Vector3(scale, scale, 1f);
         }
     }

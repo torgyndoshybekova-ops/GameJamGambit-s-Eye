@@ -192,9 +192,7 @@ namespace Horse.Gameplay.Story
                 string alibiStr = CurrentEvaluation.AlibiContradictionFound ? "Алиби вскрыто" : "Алиби не вскрыто";
                 _verdictStatsText.text =
                     "Свидетель " + CurrentEvaluation.SharedTestimonyCards + " из 4, " +
-                    alibiStr.ToLowerInvariant() + ", улик " + CurrentEvaluation.ClueCount +
-                    ", сплочённость " + CurrentEvaluation.TeamUnity + "%" +
-                    ", среднее безумие " + CurrentEvaluation.AverageMadness + "%";
+                    alibiStr.ToLowerInvariant() + ", улик " + CurrentEvaluation.ClueCount;
             }
 
             _prevBtn.gameObject.SetActive(idx > 0);
@@ -259,7 +257,8 @@ namespace Horse.Gameplay.Story
 
             // Epilogue text: one band along the bottom, like the dialogue.
             Image frame = StoryUiStyle.CreatePanel(root, "EndingFrame", NordPalette.WithAlpha(StoryUiStyle.CardBg, .94f));
-            StoryUiStyle.SetAnchors(frame.rectTransform, 0.05f, 0.04f, 0.95f, 0.36f);
+            StoryUiStyle.SetAnchors(frame.rectTransform, 0.17f, 0.04f, 0.83f, 0.34f);
+            frame.gameObject.AddComponent<UiWindow>();
             StoryUiStyle.AddBorder(frame, StoryUiStyle.DividerGold, 2f);
             _cardBorder = StoryUiStyle.FrameOf(frame) ?? frame;
 
