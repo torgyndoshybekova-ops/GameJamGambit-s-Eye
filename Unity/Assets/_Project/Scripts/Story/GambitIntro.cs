@@ -9,8 +9,8 @@ namespace Horse.Gameplay.Story
 {
     /// <summary>
     /// Opening of the campaign, about 11 s, skippable with any key or click. The Eye opens in the fog,
-    /// the camera falls down the shaft with the seven dice heroes, the title lands with the gate inscription
-    /// "В этот раз бросьте иначе". Built in code on the descent stage, no scene of its own.
+    /// the camera falls down the shaft with the seven dice heroes, and the title lands.
+    /// Built in code on the descent stage, no scene of its own.
     /// </summary>
     public sealed class GambitIntro : MonoBehaviour
     {
@@ -20,7 +20,7 @@ namespace Horse.Gameplay.Story
         DescentStage stage;
         Canvas canvas;
         Image shade;
-        Text lead, title, inscription, skip;
+        Text lead, title, skip;
         readonly Transform[] dice = new Transform[HeroCatalog.Count];
         readonly Vector3[] spin = new Vector3[HeroCatalog.Count];
         AudioSource voice;
@@ -47,7 +47,6 @@ namespace Horse.Gameplay.Story
             lead = Line("Lead", "Семеро героев спускаются к Глазу,\nкоторый учится предугадывать их решения.", 30,
                 StoryUiStyle.IvoryText, .1f, .40f, .9f, .60f);
             title = Line("Title", "GAMBIT’S EYE", 104, StoryUiStyle.PrimaryAccent, .05f, .50f, .95f, .72f);
-            inscription = Line("Inscription", "«В этот раз бросьте иначе»", 34, StoryUiStyle.DangerAccent, .1f, .36f, .9f, .48f);
             skip = Line("Skip", "Любая клавиша — пропустить", 16, StoryUiStyle.MutedText, .6f, .02f, .98f, .07f);
             skip.alignment = TextAnchor.MiddleRight;
             var hardShadow = title.gameObject.AddComponent<Shadow>(); // a hard shadow, no glow
@@ -120,7 +119,6 @@ namespace Horse.Gameplay.Story
             Fade(lead, Mathf.InverseLerp(.8f, 1.6f, clock) * (1f - Mathf.InverseLerp(2.9f, 3.4f, clock)));
             Fade(title, Mathf.InverseLerp(7.2f, 7.7f, clock));
             title.transform.localScale = Vector3.one * (1f + .35f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(7.2f, 7.9f, clock))));
-            Fade(inscription, Mathf.InverseLerp(8.1f, 8.9f, clock));
             Fade(skip, .7f * (1f - end));
 
             for (int i = 0; i < dice.Length; i++)
