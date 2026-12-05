@@ -60,6 +60,7 @@ namespace Horse.Gameplay.Story
         private void Update()
         {
             if (!IsVisible) return;
+            AnimateDice(Time.unscaledDeltaTime);
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
 
@@ -95,6 +96,7 @@ namespace Horse.Gameplay.Story
         public void SelectHero(HeroClass hero)
         {
             BuildIfNeeded();
+            if (hero != SelectedHero) _selectHop = 0f;
             SelectedHero = hero;
             HeroDefinition def = HeroCatalog.Get(hero);
             Color accent = StoryUiStyle.HeroAccentColor(hero);
@@ -167,6 +169,46 @@ namespace Horse.Gameplay.Story
             OnBackRequested?.Invoke();
         }
 
+        // ---------------------------------------------------------------- living dice
+        private float _clock, _selectHop = 1f;
+        private RectTransform _portraitRt;
+        private Vector2 _portraitBase;
+
+        /// <summary>
+        /// The seven dice are alive, not pictures: each bobs and sways on its own beat, the chosen one stands taller
+        /// and bounces, and the big portrait breathes and hops when a new captain is picked.
+        /// </summary>
+        private void AnimateDice(float dt)
+        {
+            _clock += dt;
+            _selectHop = Mathf.Min(1f, _selectHop + dt / .55f);
+            float hop = Mathf.Sin(_selectHop * Mathf.PI) * (1f - _selectHop * .3f);
+
+            if (_portraitRt)
+            {
+                float breathe = Mathf.Sin(_clock * 1.7f);
+                _portraitRt.anchoredPosition = _portraitBase + new Vector2(0f, 5f * breathe + 26f * hop);
+                _portraitRt.localRotation = Quaternion.Euler(0f, 0f, 3f * Mathf.Sin(_clock * .9f) - 6f * hop * Mathf.Sin(_selectHop * 9f));
+                float sq = .03f * breathe;
+                _portraitRt.localScale = new Vector3(1f - sq * .6f + .05f * hop, 1f + sq - .02f * hop, 1f);
+            }
+
+            for (int i = 0; i < HeroCatalog.Count; i++)
+            {
+                Image thumb = _heroThumbs[i];
+                if (!thumb) continue;
+                RectTransform rt = thumb.rectTransform;
+                bool active = i == (int)SelectedHero;
+                float phase = i * 1.37f;
+                float bob = Mathf.Sin(_clock * (2f + i * .13f) + phase);
+                float y = active ? 6f * bob + 10f * hop : 3f * bob;
+                rt.anchoredPosition = new Vector2(0f, y);
+                rt.localRotation = Quaternion.Euler(0f, 0f, (active ? 5f : 3.5f) * Mathf.Sin(_clock * 1.3f + phase));
+                float s = active ? 1.1f + .03f * bob : 1f + .015f * bob;
+                rt.localScale = Vector3.Lerp(rt.localScale, new Vector3(s, s, 1f), Mathf.Clamp01(dt * 10f));
+            }
+        }
+
         private void BuildIfNeeded()
         {
             if (_built) return;
@@ -183,10 +225,24 @@ namespace Horse.Gameplay.Story
             Image frame = StoryUiStyle.CreatePanel(root, "HeroSelectFrame", StoryUiStyle.CardBg, raycast: false);
             UiWindow.Make(frame.rectTransform, 1060f, 630f);
             StoryUiStyle.AddBorder(frame, StoryUiStyle.DividerGold, 2f);
+            bool stone = StoneSkin.Frame(frame);
+            if (stone)
+            {
+                StoneSkin.Emblem(frame.rectTransform, "20", 70f);
+                StoneSkin.Star(frame.rectTransform, 40f);
+            }
 
             // Верхний заголовок
             Image header = StoryUiStyle.CreatePanel(frame.transform, "Header", StoryUiStyle.TopBarBg);
             StoryUiStyle.SetAnchors(header.rectTransform, 0f, 0.87f, 1f, 1f);
+            if (stone)
+            {
+                // The stone rim is the window's top: the header bar steps inside it and keeps no fill of its own.
+                StoryUiStyle.SetAnchors(header.rectTransform, 0.03f, 0.855f, 0.97f, 0.955f);
+                header.color = new Color(0f, 0f, 0f, 0f);
+                Transform hf = header.transform.Find("Frame");
+                if (hf) hf.gameObject.SetActive(false);
+            }
 
             Text title = StoryUiStyle.CreateText(header.transform, "Title", "Выбор капитана экспедиции", 26, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
             StoryUiStyle.SetAnchors(title.rectTransform, 0.14f, 0.36f, 0.86f, 0.94f);
@@ -203,7 +259,7 @@ namespace Horse.Gameplay.Story
 
             // Центральная карточка выбранного героя
             Image spotlight = StoryUiStyle.CreatePanel(frame.transform, "Spotlight", StoryUiStyle.CardInnerBg);
-            StoryUiStyle.SetAnchors(spotlight.rectTransform, 0.03f, 0.33f, 0.97f, 0.84f);
+            StoryUiStyle.SetAnchors(spotlight.rectTransform, 0.04f, 0.33f, 0.96f, 0.84f);
             _spotlightBorder = StoryUiStyle.CreatePanel(spotlight.transform, "AccentTopLine", StoryUiStyle.PrimaryAccent);
             StoryUiStyle.SetAnchors(_spotlightBorder.rectTransform, 0f, 0.985f, 1f, 1f);
 
@@ -217,6 +273,9 @@ namespace Horse.Gameplay.Story
             _portraitImg = portraitRt.gameObject.AddComponent<Image>();
             _portraitImg.preserveAspect = true;
             _portraitImg.raycastTarget = false;
+            _portraitRt = portraitRt;
+            _portraitBase = portraitRt.anchoredPosition;
+            StoneSkin.ShadowUnder(portraitRt, .55f, .04f);
 
             // Правая часть: описание класса, арки и пассивки
             RectTransform info = StoryUiStyle.CreateRect("HeroInfo", spotlight.transform);
@@ -251,11 +310,17 @@ namespace Horse.Gameplay.Story
             _confirmButton = StoryUiStyle.CreateButton(info, "BtnConfirm", "Назначить капитаном", 16,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
                 ConfirmSelection, out _, out _confirmLabel);
-            StoryUiStyle.SetAnchors(_confirmButton.GetComponent<RectTransform>(), 0.58f, 0.0f, 1f, 0.14f);
+            StoryUiStyle.SetAnchors(_confirmButton.GetComponent<RectTransform>(), 0.52f, 0.0f, 1f, 0.15f);
+            // The whole "Назначить капитаном: Волшебник" must fit: it shrinks instead of being cut.
+            _confirmLabel.resizeTextForBestFit = true;
+            _confirmLabel.resizeTextMinSize = 10;
+            _confirmLabel.resizeTextMaxSize = 16;
+            _confirmLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+            StoneSkin.Button(_confirmButton, _confirmLabel, chevron: false);
 
             // Нижняя линейка всех 7 героев
             RectTransform roster = StoryUiStyle.CreateRect("HeroRoster7", frame.transform);
-            StoryUiStyle.SetAnchors(roster, 0.03f, 0.035f, 0.97f, 0.305f);
+            StoryUiStyle.SetAnchors(roster, 0.04f, 0.06f, 0.96f, 0.31f);
 
             float step = 1f / HeroCatalog.Count;
             for (int i = 0; i < HeroCatalog.Count; i++)

@@ -494,7 +494,7 @@ namespace Horse.Gameplay.Story
             main.verticalOverflow = VerticalWrapMode.Overflow;
             sub.verticalOverflow = VerticalWrapMode.Overflow;
             float rowPx = ((RectTransform)_choicesContainer.transform).rect.height * rowH;
-            bool twoLines = rowPx >= main.fontSize + sub.fontSize + 10f;
+            bool twoLines = rowPx >= main.fontSize + sub.fontSize + 5f;
 
             // The consequence stays on one line; it may run under the badge column when there is no badge.
             bool badge = !string.IsNullOrEmpty(_choiceBadgeLabels[i].text);
@@ -593,9 +593,16 @@ namespace Horse.Gameplay.Story
             float breathe = Mathf.Sin(_clock * 1.6f);
             float hop = Mathf.SmoothStep(0f, 1f, Mathf.Sin(Mathf.PI * (1f - _hop))) * _hop;
             float poke = Mathf.Sin(_poke * 9f) * _poke * _poke;
-            _speakerRig.anchoredPosition = new Vector2(-80f * (1f - enter), 14f * hop + 2f * breathe);
-            _speakerRig.localScale = new Vector3(1f + .015f * breathe - .05f * hop + .04f * poke, 1f - .012f * breathe + .07f * hop - .05f * poke, 1f);
-            _speakerRig.localRotation = Quaternion.Euler(0f, 0f, 6f * poke + 1.2f * Mathf.Sin(_clock * .8f));
+            // Alive, not a picture: it bobs and sways, bounces while it speaks, hops now and then on its own.
+            float talk = TextDone ? 0f : Mathf.Abs(Mathf.Sin(_clock * 11f));
+            float idleHop = Mathf.Repeat(_clock, 3.4f);
+            idleHop = idleHop < .45f ? Mathf.Sin(idleHop / .45f * Mathf.PI) : 0f;
+            float bob = 6f * breathe + 5f * talk + 12f * idleHop;
+            _speakerRig.anchoredPosition = new Vector2(-80f * (1f - enter), 14f * hop + bob);
+            float squash = .04f * talk + .06f * idleHop;
+            _speakerRig.localScale = new Vector3(1f + .02f * breathe - .05f * hop + .04f * poke - squash * .5f,
+                                                 1f - .015f * breathe + .07f * hop - .05f * poke + squash, 1f);
+            _speakerRig.localRotation = Quaternion.Euler(0f, 0f, 6f * poke + 3.5f * Mathf.Sin(_clock * .9f) + 2f * Mathf.Sin(_clock * 11f) * talk);
             _portraitImg.color = new Color(1f, 1f, 1f, enter);
 
             // The text is told letter by letter once the band is up.
@@ -930,6 +937,12 @@ namespace Horse.Gameplay.Story
             StoryUiStyle.SetAnchors(band.rectTransform, 0.15f, 0.03f, 0.85f, 0.43f);
             StoryUiStyle.AddBorder(band, StoryUiStyle.DividerGold, 2f);
             _band = band.rectTransform;
+            // Carved stone with a breathing ember seam, the D20 on its top edge and the compass star in the corner.
+            if (StoneSkin.Frame(band))
+            {
+                StoneSkin.Emblem(_band, "20", 66f);
+                StoneSkin.Star(_band, 38f);
+            }
             _bandGroup = band.gameObject.AddComponent<CanvasGroup>();
             // Clicking anywhere on the band tells the line to the end, then moves on.
             var bandClick = band.gameObject.AddComponent<Button>();
@@ -939,9 +952,10 @@ namespace Horse.Gameplay.Story
             _speakerRig.SetAsLastSibling();
 
             RectTransform textCol = StoryUiStyle.CreateRect("DialogueColumn", band.transform);
-            StoryUiStyle.SetAnchors(textCol, 0.27f, 0.06f, 0.97f, 0.94f);
+            StoryUiStyle.SetAnchors(textCol, 0.27f, 0.1f, 0.95f, 0.88f);
 
-            _speakerNameText = StoryUiStyle.CreateText(textCol, "SpeakerName", "", 20, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _speakerNameText = StoryUiStyle.CreateText(textCol, "SpeakerName", "", 22, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _speakerNameText.font = StoryUiStyle.TitleFont;
             StoryUiStyle.SetAnchors(_speakerNameText.rectTransform, 0f, 0.84f, 0.5f, 1f);
 
             _sceneTitleText = StoryUiStyle.CreateText(textCol, "SceneTitle", "", 14, StoryUiStyle.MutedText, TextAnchor.MiddleRight);
@@ -954,13 +968,14 @@ namespace Horse.Gameplay.Story
             _nextLineBtn = StoryUiStyle.CreateButton(textCol, "BtnNextLine", "Дальше", 16,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
                 UserAdvance, out _, out _nextLineBtnLabel);
-            StoryUiStyle.SetAnchors(_nextLineBtn.GetComponent<RectTransform>(), 0.8f, 0f, 1f, 0.16f);
+            StoryUiStyle.SetAnchors(_nextLineBtn.GetComponent<RectTransform>(), 0.76f, 0f, 1f, 0.2f);
+            StoneSkin.Button(_nextLineBtn, _nextLineBtnLabel);
 
             // Under the band, left: the speaker's name plate and madness.
             _heroMadnessText = StoryUiStyle.CreateText(band.transform, "MadnessLbl", "", 13, StoryUiStyle.MintAccent, TextAnchor.MiddleCenter);
-            StoryUiStyle.SetAnchors(_heroMadnessText.rectTransform, 0.01f, 0.08f, 0.255f, 0.17f);
+            StoryUiStyle.SetAnchors(_heroMadnessText.rectTransform, 0.03f, 0.12f, 0.255f, 0.21f);
             Image madTrack = StoryUiStyle.CreatePanel(band.transform, "MadTrack", NordPalette.WithAlpha(NordPalette.Step(NordPalette.MorthalSoot, 0.7f), 0.9f));
-            StoryUiStyle.SetAnchors(madTrack.rectTransform, 0.03f, 0.045f, 0.235f, 0.065f);
+            StoryUiStyle.SetAnchors(madTrack.rectTransform, 0.05f, 0.095f, 0.235f, 0.115f);
             _heroMadnessFill = StoryUiStyle.CreatePanel(madTrack.transform, "MadFill", StoryUiStyle.MintAccent);
             StoryUiStyle.SetAnchors(_heroMadnessFill.rectTransform, 0f, 0f, 0f, 1f);
 
@@ -1024,7 +1039,8 @@ namespace Horse.Gameplay.Story
             _linearContinueBtn = StoryUiStyle.CreateButton(textCol, "BtnLinearContinue", "Продолжить", 18,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
                 UserAdvance, out _, out _linearContinueLabel);
-            StoryUiStyle.SetAnchors(_linearContinueBtn.GetComponent<RectTransform>(), 0.62f, 0f, 1f, 0.2f);
+            StoryUiStyle.SetAnchors(_linearContinueBtn.GetComponent<RectTransform>(), 0.62f, 0f, 1f, 0.22f);
+            StoneSkin.Button(_linearContinueBtn, _linearContinueLabel);
             _linearContinueBtn.gameObject.AddComponent<CanvasGroup>();
 
             // 6. Панель «Свидетель и Алиби»
@@ -1059,9 +1075,10 @@ namespace Horse.Gameplay.Story
             Image card = StoryUiStyle.CreatePanel(dim.transform, "EvidenceCard", StoryUiStyle.CardBg);
             UiWindow.Make(card.rectTransform, 780f, 520f);
             StoryUiStyle.AddBorder(card, StoryUiStyle.MintAccent, 2f);
+            StoneSkin.Frame(card);
 
             Text title = StoryUiStyle.CreateText(card.transform, "Title", "Журнал: Свидетель, улики и Алиби", 26, StoryUiStyle.MintAccent, TextAnchor.MiddleLeft);
-            StoryUiStyle.SetAnchors(title.rectTransform, 0.04f, 0.88f, 0.96f, 0.97f);
+            StoryUiStyle.SetAnchors(title.rectTransform, 0.06f, 0.85f, 0.94f, 0.94f);
 
             _evidenceListText = StoryUiStyle.CreateText(card.transform, "List", "", 15, StoryUiStyle.IvoryText, TextAnchor.UpperLeft);
             StoryUiStyle.SetAnchors(_evidenceListText.rectTransform, 0.04f, 0.24f, 0.96f, 0.86f);
@@ -1093,9 +1110,10 @@ namespace Horse.Gameplay.Story
             Image card = StoryUiStyle.CreatePanel(dim.transform, "D20RollCard", StoryUiStyle.CardBg);
             UiWindow.Make(card.rectTransform, 820f, 560f);
             StoryUiStyle.AddBorder(card, StoryUiStyle.PrimaryAccent, 2f);
+            if (StoneSkin.Frame(card)) StoneSkin.Star(card.rectTransform, 40f);
 
             _rollPromptText = StoryUiStyle.CreateText(card.transform, "Prompt", "Бросок D20", 26, StoryUiStyle.PrimaryAccent, TextAnchor.MiddleCenter);
-            StoryUiStyle.SetAnchors(_rollPromptText.rectTransform, 0.04f, 0.88f, 0.96f, 0.97f);
+            StoryUiStyle.SetAnchors(_rollPromptText.rectTransform, 0.06f, 0.85f, 0.94f, 0.94f);
 
             // 3D-окно модели DiceHero_D20 (слева), без рамки
             Image vpFrame = StoryUiStyle.CreatePanel(card.transform, "D20Viewport", StoryUiStyle.CardInnerBg);
@@ -1126,7 +1144,8 @@ namespace Horse.Gameplay.Story
             _rollContinueBtn = StoryUiStyle.CreateButton(card.transform, "BtnRollContinue", "Продолжить", 17,
                 StoryUiStyle.PrimaryAccent, StoryUiStyle.DarkInk, Color.white,
                 OnRollContinueClicked, out _, out _rollContinueLabel);
-            StoryUiStyle.SetAnchors(_rollContinueBtn.GetComponent<RectTransform>(), 0.28f, 0.03f, 0.72f, 0.115f);
+            StoryUiStyle.SetAnchors(_rollContinueBtn.GetComponent<RectTransform>(), 0.28f, 0.06f, 0.72f, 0.16f);
+            StoneSkin.Button(_rollContinueBtn, _rollContinueLabel);
 
             _rollOverlayRoot.SetActive(false);
         }
